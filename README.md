@@ -24,3 +24,5 @@
 + Speaking of ForwardTesting. I see a lot of comming issues which i dont know about now, but has to be addressed ASAP later, to get the algorithm running. **How to deal with OpenPositions, OpenOrders as well as the whole process of communication between algorithm and broker is unknown for now!!!**
 
 + Propper **ErrorHandling** is needed, but will be developed on the job, in order to account for all technical risk.
+
++ Implement **NotificationSystem** which notfies us about signals, entries, exits etc. via Telegram or Email. The former is more attractive because a tamplate for it exits allready.
