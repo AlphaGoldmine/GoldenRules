@@ -1,2 +1,24 @@
 # GoldenRules
 ### Follow the golden rules to dig for gold. It is an *alpha* version - let us explore the gold mine.
+
+
+----
+### TODO's
+
++ **PortfolioConstructionModel** is very basic, it has to be expanded and optimized. 
+  * One of the optimization, which is quite simple, is *StrategyPriority*. It allows the algorithm to choose whether to execute the order by the first signal or to wait until another signal arrives, which has more priority. This way we would be able to stay longer or shorter in the market.
+  * Another optimization comes in mind, wich can futher enhance the overall portoflio, is *PositionSizing*. It will decide how much capital to allocate to the given signal/strategy. Can be solved manually, or by implementing ML algorithms.
+  * Further optimization will rquire more data, alternative data, more sophisticated ML usage. *BetSizing*, *MarketMicroStructure*, *ImportantEventDatetimes*, *CorrelationMatrix* and *SentimentAnalysis*(News)
+  
++ We dont have propper **RiskManager** which will track all the risks mentioned above. And here is also a design question, wether to saperate code into RiskManager and PortfolioConstructionModel or not. Because otherwise PortfolioConstructionModel will become very large.
+
++ Regarding the overall project. We need to connect this algorithm to the database via Steffens API. So it will be able to get and push data:
+  + **MarketData** - for backtesting and other usefull stuff, if we implement this algo localy at some point.
+  + **ImportantEventDatetimes** - like FedAnnouncementDates for which we have to create a web scrapper BTW.
+  + **TrackRecord** - for analysis and SignalService or other stuff
+  + **PortfolioHoldings** - to keep track of open positions and strategies.
+  + **AlternativeData** - like *Weather*, *SupplyAndDemanTables* from USDA, *COT* data etc etc... many many important uscases...
+
++ There is no perticular need to optimize strategies yet. But maybe later, when new components are implemented and ForwardTesting is enabled.
+
++ Speaking of ForwardTesting. I see a lot of comming issues which i dont know about now, but has to be addressed ASAP later, to get the algorithm running. **How to deal with OpenPositions, OpenOrders as well as the whole process of communication between algorithm and broker is unknown for now!!!**
