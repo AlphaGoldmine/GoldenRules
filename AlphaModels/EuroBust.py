@@ -15,7 +15,6 @@ class EuroBust(AlphaModel):
         self.entryDates = [x.date() for x in pd.to_datetime(dates)]
 
         self.tradingDays = []
-        self.monthsNotToTrade = [0]
 
     def OnSecuritiesChanged(self, algorithm, changes):
         for added in changes.AddedSecurities:
@@ -35,11 +34,9 @@ class EuroBust(AlphaModel):
             self.tradingDays = [i.Date.date() for i in calender]
         if not self.tradingDays: return insights
 
-        # Europe/Berlin America/New_York
         ny = pytz.timezone("America/New_York")
-        berlin = pytz.timezone("Europe/Berlin")
 
-        dtAware = ny.localize(dt)#.astimezone(berlin)
+        dtAware = ny.localize(dt)
         
         if dt.date() == self.tradingDays[0] and dtAware.time() == self.openAt:
             insights.append(

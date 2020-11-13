@@ -1,5 +1,5 @@
 import datetime
-class FridayGoldRushAlphaModel(AlphaModel):
+class FridayGoldRush(AlphaModel):
     def __init__(self):
         self.Name = self.__class__.__name__
         self.symbol = None

@@ -1,4 +1,4 @@
-class GoldenRulesUniverseSelectionModel(ManualUniverseSelectionModel):
+class BasicUniverseSelectionModel(ManualUniverseSelectionModel):
     def __init__(self, algorithm):
         super().__init__(self.SelectCoarse(algorithm))
     

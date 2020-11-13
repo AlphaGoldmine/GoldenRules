@@ -55,6 +55,7 @@ class Sma:
         self.algorithm = algorithm
         self.symbol = symbol
         self.sma = self.algorithm.SMA(str(self.symbol), 34, Resolution.Daily)
+        # self.algorithm.SetWarmUp(timedelta(days=34))
         
     @property
     def tradingBelow(self):

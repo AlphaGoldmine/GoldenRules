@@ -34,18 +34,16 @@ class EuroBoost(AlphaModel):
             self.tradingDays = [i.Date.date() for i in calender]
         if not self.tradingDays: return insights
 
-        # Europe/Berlin America/New_York
         ny = pytz.timezone("America/New_York")
-        berlin = pytz.timezone("Europe/Berlin")
 
-        dtAware = ny.localize(dt)#.astimezone(berlin)
+        dtAware = ny.localize(dt)
         
         if dt.date() == self.tradingDays[len(self.tradingDays) - self.holdingPeriod]:
-            if dtAware.time() == self.openAt:
+            if dt.time() == self.openAt:
                 insights.append(
                     Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
                 )
-        elif dt.date() == self.tradingDays[-1] and dtAware.time() == self.closeAt:
+        elif dt.date() == self.tradingDays[-1] and dt.time() == self.closeAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
             )

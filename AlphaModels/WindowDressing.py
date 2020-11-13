@@ -11,7 +11,8 @@ class WindowDressing(AlphaModel):
         self.closeAt = datetime.time(15,30)
 
         self.monthsNotToTrade = [7,8,9]
-        self.onceMonth = 0
+        self.daysToWaitAtTheMonthStart = 10
+        self.getTradingDaysFlag = 0
         self.tradingDays = []
     
     def OnSecuritiesChanged(self, algorithm, changes):
@@ -23,25 +24,28 @@ class WindowDressing(AlphaModel):
     def Update(self, algorithm, data):
         insights = []
         dt = algorithm.Time
-        if dt.month in self.monthsNotToTrade: return insights
 
         ny = pytz.timezone("America/New_York")
         dtAware = ny.localize(dt)
 
 
-        if dt.month != self.onceMonth:
-            start = datetime.datetime(dt.year, dt.month, 26)
-            calender = algorithm.TradingCalendar.GetDaysByType(
-                TradingDayType.BusinessDay, start, start+timedelta(days=10))
-            self.tradingDays = [i.Date.date() for i in calender]
-            self.onceMonth = dt.month
+        if dt.month != self.getTradingDaysFlag:
+            if dt.month not in self.monthsNotToTrade and dt.day >= self.daysToWaitAtTheMonthStart:
+                start = datetime.datetime(dt.year, dt.month, 26)
+                calender = algorithm.TradingCalendar.GetDaysByType(
+                    TradingDayType.BusinessDay, start, start+timedelta(days=10))
+                self.tradingDays = [i.Date.date() for i in calender]
+                self.getTradingDaysFlag = dt.month
         
-        
-        if dt.date() == self.tradingDays[0] and dtAware.time() == self.openAt:
-            insights.append(
-                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
-            )
-        elif dt.date() == self.tradingDays[-1] and dtAware.time() == self.closeAt:
+        if not self.tradingDays: return insights
+
+        if dt.month not in self.monthsNotToTrade:
+            if dt.date() == self.tradingDays[0] and dtAware.time() == self.openAt:
+                insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                )
+
+        if dt.date() == self.tradingDays[-1] and dtAware.time() == self.closeAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
             )

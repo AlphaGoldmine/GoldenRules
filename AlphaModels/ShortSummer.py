@@ -16,7 +16,7 @@ class ShortSummer(AlphaModel):
     
     def OnSecuritiesChanged(self, algorithm, changes):
         for added in changes.AddedSecurities:
-            if str(added.Symbol) == "DE10YBEUR":
+            if str(added.Symbol) == "DE30EUR":
                 self.symbol = added.Symbol
                 break
 

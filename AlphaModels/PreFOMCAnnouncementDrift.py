@@ -27,7 +27,6 @@ class PreFOMCAnnouncementDrift(AlphaModel):
 
         # Europe/Berlin America/New_York
         ny = pytz.timezone("America/New_York")
-        berlin = pytz.timezone("Europe/Berlin")
 
         dtAware = ny.localize(dt)
         

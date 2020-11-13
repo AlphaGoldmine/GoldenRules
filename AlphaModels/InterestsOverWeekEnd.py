@@ -20,7 +20,6 @@ class InterestsOverWeekEnd(AlphaModel):
         insights = []
         
         dt = algorithm.Time
-        # Europe/Berlin America/New_York
         ny = pytz.timezone("America/New_York")
         berlin = pytz.timezone("Europe/Berlin")
 

@@ -1,7 +1,8 @@
 import pandas as pd
 import datetime
+import calendar
+import numpy as np
 
-from math import ceil
 
 class BuyTripleWitching(AlphaModel):
     def __init__(self):
@@ -14,6 +15,8 @@ class BuyTripleWitching(AlphaModel):
         
         self.monthsToTrade = [3,6,9,12]
         self.tradingDays = []
+
+        self.dayOnWichCalendarCalculated = 0
 
     
     def OnSecuritiesChanged(self, algorithm, changes):
@@ -28,13 +31,18 @@ class BuyTripleWitching(AlphaModel):
         
         if dt.month not in self.monthsToTrade: return insights
 
-        # check if Thursday and Friday are business days otherwise do nothing
-        if self.weekOfMonth(dt) == 3:
-            if dt.weekday() == 0:
-                calendar = algorithm.TradingCalendar.GetDaysByType(
-                    TradingDayType.BusinessDay, dt.date(), dt.date() + timedelta(days=4)
-                    )
-            self.tradingDays = [i.Date for i in calendar]
+        algorithm.Debug(self.getWeekOfMonth(dt))
+
+        if dt.day != self.dayOnWichCalendarCalculated:
+            if self.getWeekOfMonth(dt) == 3:
+                if dt.weekday() == 0:
+                    calendar = algorithm.TradingCalendar.GetDaysByType(
+                        TradingDayType.BusinessDay, dt.date(), dt.date() + timedelta(days=4)
+                        )
+                    self.tradingDays = [i.Date.date() for i in calendar]
+            
+            self.dayOnWichCalendarCalculated = dt.day
+
             
         
         if not self.tradingDays: return insights
@@ -49,13 +57,6 @@ class BuyTripleWitching(AlphaModel):
             )
         return insights
     
-    def weekOfMonth(self, dt):
-        """ Returns the week of the month for the specified date.
-        """
-    
-        firstDay = dt.replace(day=1)
-    
-        dom = dt.day
-        adjustedDom = dom + firstDay.weekday()
-    
-        return int(ceil(adjustedDom/7.0))
+    def getWeekOfMonth(self, dt):
+        x = np.array(calendar.monthcalendar(dt.year, dt.month))
+        return np.where(x==dt.day)[0][0] + 1
