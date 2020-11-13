@@ -22,3 +22,5 @@
 + There is no perticular need to optimize strategies yet. But maybe later, when new components are implemented and ForwardTesting is enabled.
 
 + Speaking of ForwardTesting. I see a lot of comming issues which i dont know about now, but has to be addressed ASAP later, to get the algorithm running. **How to deal with OpenPositions, OpenOrders as well as the whole process of communication between algorithm and broker is unknown for now!!!**
+
++ Propper **ErrorHandling** is needed, but will be developed on the job, in order to account for all technical risk.
