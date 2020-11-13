@@ -20,7 +20,7 @@ class GoldenRules(QCAlgorithm):
         self.symbolDataBySymbol = {}
 
         self.setAlphas()
-        self.stopLosses = self.getStrategyStopLosses() 
+        self.stopLosses = self.getStrategyStopLosses()
         
 
         self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self, self.positionRisk))
