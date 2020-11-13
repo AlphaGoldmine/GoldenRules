@@ -1,0 +1,61 @@
+import datetime
+from datetime import timedelta
+
+class TurnaroundTuesday(AlphaModel):
+    def __init__(self):
+        self.Name = self.__class__.__name__
+        self.symbol = None
+        self.predictionInterval = timedelta(days=1)
+        self.marketIsTradable = False
+
+    def OnSecuritiesChanged(self, algorithm, changes):
+        for added in changes.AddedSecurities:
+            if str(added.Symbol) == "SPX500USD":
+                self.symbol = added.Symbol
+                break
+        self.sma = Sma(algorithm, self.symbol)
+
+
+    def Update(self, algorithm, data):
+        dt = algorithm.Time
+        insights = []
+        
+        # check if Thursday and Friday are business days otherwise do nothing
+        if dt.weekday() == 0:
+            calendar = algorithm.TradingCalendar.GetDaysByType(
+                TradingDayType.BusinessDay, dt.date(), dt.date() + timedelta(days=1)
+                )
+            tradingDays = [i.Date for i in calendar]
+            
+            if len(tradingDays) >= 2:
+                self.marketIsTradable = True
+        
+        
+        if not self.marketIsTradable: return insights
+        if not self.sma.sma.IsReady: return insights
+        
+        # Chicago time ;(((((
+        if dt.weekday() == 0 and dt.time() == datetime.time(16,40):
+            if self.sma.tradingBelow:
+                insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                )
+        elif dt.weekday() == 2 and dt.time() == datetime.time(10,30):
+            insights.append(
+                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
+            )
+            self.marketIsTradable = False
+
+        return insights
+
+
+class Sma:
+    '''Contains data specific to a symbol required by this model'''
+    def __init__(self, algorithm, symbol):
+        self.algorithm = algorithm
+        self.symbol = symbol
+        self.sma = self.algorithm.SMA(str(self.symbol), 34, Resolution.Daily)
+        
+    @property
+    def tradingBelow(self):
+        return self.algorithm.Securities[self.symbol].Close < self.sma.Current.Value
