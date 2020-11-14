@@ -48,18 +48,20 @@ class GoldenRules(QCAlgorithm):
         self.AddAlpha(PreFOMCAnnouncementDrift())
         self.AddAlpha(BuyTripleWitching())
         self.AddAlpha(WindowDressing())
+        self.AddAlpha(SellTripleWitching())
 
     def getStrategyStopLosses(self):
         return {
             "TurnaroundTuesday": 50,
             "FridayGoldRush": 50,
             "InterestsOverWeekEnd": 2,
-            "ShortSummer": 60,
+            "ShortSummer": 100,
             "EuroBoost": 0.0100,
             "EuroBust": 0.0250,
             "PreFOMCAnnouncementDrift": 40,
             "BuyTripleWitching": 100,
-            "WindowDressing": 100
+            "WindowDressing": 100,
+            "SellTripleWitching": 40
         }
     
 

@@ -1,7 +1,8 @@
 import pandas as pd
-import datetime
-import calendar
 import numpy as np
+import datetime
+import pytz
+import calendar
 
 
 class BuyTripleWitching(AlphaModel):
@@ -31,7 +32,7 @@ class BuyTripleWitching(AlphaModel):
         
         if dt.month not in self.monthsToTrade: return insights
 
-        algorithm.Debug(self.getWeekOfMonth(dt))
+
 
         if dt.day != self.dayOnWichCalendarCalculated:
             if self.getWeekOfMonth(dt) == 3:
@@ -47,11 +48,14 @@ class BuyTripleWitching(AlphaModel):
         
         if not self.tradingDays: return insights
 
-        if dt.date() == self.tradingDays[0] and dt.time() == self.openAt:
+        ny = pytz.timezone("America/New_York")
+        dtAware = ny.localize(dt)
+
+        if dt.date() == self.tradingDays[0] and dtAware.time() == self.openAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
             )
-        elif dt.date() == self.tradingDays[-1] and dt.time() == self.closeAt:
+        elif dt.date() == self.tradingDays[-1] and dtAware.time() == self.closeAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
             )
