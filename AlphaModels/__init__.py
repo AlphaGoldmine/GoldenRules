@@ -7,6 +7,7 @@ from EuroBust import EuroBust
 from PreFOMCAnnouncementDrift import PreFOMCAnnouncementDrift
 from BuyTripleWitching import BuyTripleWitching
 from WindowDressing import WindowDressing
+from SellTripleWitching import SellTripleWitching
 
 
 # from os.path import dirname, basename, isfile, join
