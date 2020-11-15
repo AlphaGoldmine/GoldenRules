@@ -61,7 +61,7 @@ class GoldenRules(QCAlgorithm):
             "PreFOMCAnnouncementDrift": 40,
             "BuyTripleWitching": 100,
             "WindowDressing": 100,
-            "SellTripleWitching": 40
+            "SellTripleWitching": 350
         }
     
 
