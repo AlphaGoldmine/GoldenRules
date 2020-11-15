@@ -1,5 +1,6 @@
 import datetime
 from datetime import timedelta
+import pytz
 
 class TurnaroundTuesday(AlphaModel):
     def __init__(self):
@@ -7,6 +8,9 @@ class TurnaroundTuesday(AlphaModel):
         self.symbol = None
         self.predictionInterval = timedelta(days=1)
         self.marketIsTradable = False
+
+        self.openAt = datetime.time(15,40)
+        self.closeAt = datetime.time(9,40)
 
     def OnSecuritiesChanged(self, algorithm, changes):
         for added in changes.AddedSecurities:
@@ -33,14 +37,16 @@ class TurnaroundTuesday(AlphaModel):
         
         if not self.marketIsTradable: return insights
         if not self.sma.sma.IsReady: return insights
+
+        ny = pytz.timezone("America/New_York")
+        dtAware = ny.localize(dt)
         
-        # Chicago time ;(((((
-        if dt.weekday() == 0 and dt.time() == datetime.time(16,40):
+        if dt.weekday() == 0 and dtAware.time() == self.openAt:
             if self.sma.tradingBelow:
                 insights.append(
                     Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
                 )
-        elif dt.weekday() == 2 and dt.time() == datetime.time(10,30):
+        elif dt.weekday() == 2 and dtAware.time() == self.closeAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
             )
