@@ -4,32 +4,25 @@ class TradingActivityLogger:
     openPositionsUrl = "https://api.alpha.stein.ovh/algo/openPositions"
     closedPositionsUrl = "https://api.alpha.stein.ovh/algo/closedPositions"
     insightsUrl = "https://api.alpha.stein.ovh/algo/insights"
+    fillEventsUrl = "https://api.alpha.stein.ovh/algo/fillEvents"
     
     @staticmethod
-    def pushOpenPosition(algorithm, order, orderEvent, alpha):
+    def pushOrderFillEvent(algorithm, order, orderEvent, tags):
         headers = {
             'apikey': apiKey,
             "symbol": str(order.Symbol),
-            "alpha": alpha,
-            "entryTime": str(order.LastFillTime),
-            "entryPrice": str(orderEvent.FillPrice),
-            # "stopPrice": str(stopPrice),
+            "alpha": tags[1],
+            "time": str(order.LastFillTime),
+            "price": str(orderEvent.FillPrice),
             "quantity": str(order.Quantity),
-            "securityType": str(order.SecurityType)
+            "securityType": str(order.SecurityType),
+            "orderType": str(order.Type),
+            "orderFee": str(orderEvent.OrderFee),
+            "tag": tags[0],
+            "orderId": str(order.Id),
+            "brokerId": str(order.BrokerId),
         }
-        algorithm.Download(TradingActivityLogger.openPositionsUrl, headers)
-    
-    @staticmethod
-    def pushClosedPosition(algorithm, order, orderEvent, alpha):
-        headers = {
-            'apikey': apiKey,
-            "symbol": str(order.Symbol),
-            "alpha": alpha,
-            "exitTime": str(order.LastFillTime),
-            "exitPrice": str(orderEvent.FillPrice),
-            "quantity": str(order.Quantity),
-        }
-        algorithm.Download(TradingActivityLogger.closedPositionsUrl, headers)
+        algorithm.Download(TradingActivityLogger.fillEventsUrl, headers)
     
     @staticmethod
     def pushInsights(algorithm, insight, direction):
@@ -42,3 +35,37 @@ class TradingActivityLogger:
             "confidence": str(insight.Confidence)
         }
         algorithm.Download(TradingActivityLogger.insightsUrl, headers)
+    
+    @staticmethod
+    def pushOpenPosition(algorithm, order, orderEvent, tags):
+        headers = {
+            'apikey': apiKey,
+            "symbol": str(order.Symbol),
+            "alpha": tags[1],
+            "entryTime": str(order.LastFillTime),
+            "entryPrice": str(orderEvent.FillPrice),
+            "quantity": str(order.Quantity),
+            "securityType": str(order.SecurityType),
+            "orderType": str(order.Type),
+            "tag": tags[0],
+            "orderId": str(order.Id),
+            "brokerId": str(order.BrokerId),
+        }
+        algorithm.Download(TradingActivityLogger.openPositionsUrl, headers)
+    
+    @staticmethod
+    def pushClosedPosition(algorithm, order, orderEvent, tags):
+        headers = {
+            'apikey': apiKey,
+            "symbol": str(order.Symbol),
+            "alpha": tags[1],
+            "exitTime": str(order.LastFillTime),
+            "exitPrice": str(orderEvent.FillPrice),
+            "quantity": str(order.Quantity),
+            "securityType": str(order.SecurityType),
+            "orderType": str(order.Type),
+            "tag": tags[0],
+            "orderId": str(order.Id),
+            "brokerId": str(order.BrokerId),
+        }
+        algorithm.Download(TradingActivityLogger.closedPositionsUrl, headers)

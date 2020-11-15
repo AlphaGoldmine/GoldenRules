@@ -41,18 +41,12 @@ class GoldenRules(QCAlgorithm):
             spilthash = re.compile(r"#(\w+)")
             
             try:
-                action, alpha = spilthash.findall(order.Tag)
-            
-                if action == "Entry":
-                    TradingActivityLogger.pushOpenPosition(self, order, orderEvent, alpha)
-                elif action == "StoppedOut" or action == "Liquidated":
-                    TradingActivityLogger.pushClosedPosition(self, order, orderEvent, alpha)
-                else:
-                    self.Debug(f"Tag:{repr(order.Tag)} is not implemented in TradingActivityLogger")
+                tags = spilthash.findall(order.Tag)
+                TradingActivityLogger.pushOrderFillEvent(self, order, orderEvent, tags)
+
             except:
                 #TODO if tag contains unexpected information, log every order object as json
                 self.Debug(f"Split on Tag: {repr(order.Tag)} was not possible or whatever...")
-                pass
 
             
     def setAlphas(self):
