@@ -1,9 +1,10 @@
 from BasicUniverseSelectionModel import BasicUniverseSelectionModel
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from AlphaModels import *
+from LoggingFrameWork import TradingActivityLogger
+import re
 
 class GoldenRules(QCAlgorithm):
-    
     def Initialize(self):
         self.SetStartDate(2000, 1, 1)  # Set Start Date
         # self.SetEndDate(2020, 10, 8)  # Set End Date
@@ -17,7 +18,7 @@ class GoldenRules(QCAlgorithm):
         
         self.SetUniverseSelection(BasicUniverseSelectionModel(self))
         
-        self.symbolDataBySymbol = {}
+        self.openPositions = {}
 
         self.setAlphas()
         self.stopLosses = self.getStrategyStopLosses()
@@ -27,17 +28,33 @@ class GoldenRules(QCAlgorithm):
 
         self.SetExecution(ImmediateExecutionModel())
     
-    def OnOrderEvent(self, order):
-        if order.Status == OrderStatus.Filled:
-            if not self.Portfolio[order.Symbol].Invested:
-                self.Transactions.CancelOpenOrders(order.Symbol, "StopNotTriggert")
+    def OnOrderEvent(self, orderEvent):
+        if orderEvent.Status == OrderStatus.Filled:
+            if not self.Portfolio[orderEvent.Symbol].Invested:
+                
+                # just in case, self.Liquidate cancels all orders already, but in case we change it
+                # Do we even need it though...
+                self.Transactions.CancelOpenOrders(orderEvent.Symbol, "StopNotTriggert")
+                self.openPositions.pop(orderEvent.Symbol, None)
 
-    def OnSecuritiesChanged(self, changes):
-        for added in changes.AddedSecurities:
-            symbol = added.Symbol
-            if symbol not in self.symbolDataBySymbol:
-                self.symbolDataBySymbol[symbol] = SymbolData(self, symbol)
+            order = self.Transactions.GetOrderById(orderEvent.orderId)
+            spilthash = re.compile(r"#(\w+)")
+            
+            try:
+                action, alpha = spilthash.findall(order.Tag)
+            
+                if action == "Entry":
+                    TradingActivityLogger.pushOpenPosition(self, order, orderEvent, alpha)
+                elif action == "StoppedOut" or action == "Liquidated":
+                    TradingActivityLogger.pushClosedPosition(self, order, orderEvent, alpha)
+                else:
+                    self.Debug(f"Tag:{repr(order.Tag)} is not implemented in TradingActivityLogger")
+            except:
+                #TODO if tag contains unexpected information, log every order object as json
+                self.Debug(f"Split on Tag: {repr(order.Tag)} was not possible or whatever...")
+                pass
 
+            
     def setAlphas(self):
         self.AddAlpha(TurnaroundTuesday())
         self.AddAlpha(FridayGoldRush())
@@ -63,24 +80,3 @@ class GoldenRules(QCAlgorithm):
             "WindowDressing": 100,
             "SellTripleWitching": 350
         }
-    
-
-# TODO implement this class if needed. NOT IMPLEMENTED YET
-class SymbolData:
-    '''Contains data specific to a symbol required by this model'''
-    def __init__(self, algorithm, symbol):
-        self.algorithm = algorithm
-        self.symbol = symbol
-        
-        # if str(self.symbol) != "EURUSD":
-        #     self.mpv = self.algorithm.Securities[self.symbol].MinimumPriceVariation
-        #     self.cm = self.algorithm.Securities[self.symbol].ContractMultiplier
-        # else:
-        #     self.mpv = None
-        #     self.cm = None
-
-# TODO Implement this class for reporting reasons or other stuff. NOT IMPLEMENTED YET
-class OpenPositions:
-    def __init__(self, strategy="", qty=0):
-        self.Strategy = strategy
-        self.Quantity = qty
