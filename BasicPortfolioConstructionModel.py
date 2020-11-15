@@ -1,6 +1,6 @@
 from math import floor
 import numpy as np
-from LoggingFrameWork import TradingActivityLogger
+from LoggingFramework import TradingActivityLogger
 
 class BasicPortfolioConstructionModel(PortfolioConstructionModel):
     def __init__(self, algorithm, positionRisk):
