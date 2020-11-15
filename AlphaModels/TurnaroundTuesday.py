@@ -12,8 +12,8 @@ class TurnaroundTuesday(AlphaModel):
         for added in changes.AddedSecurities:
             if str(added.Symbol) == "SPX500USD":
                 self.symbol = added.Symbol
+                self.sma = Sma(algorithm, self.symbol)
                 break
-        self.sma = Sma(algorithm, self.symbol)
 
 
     def Update(self, algorithm, data):
