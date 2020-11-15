@@ -1,7 +1,7 @@
 from BasicUniverseSelectionModel import BasicUniverseSelectionModel
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from AlphaModels import *
-from LoggingFrameWork import TradingActivityLogger
+from LoggingFramework import TradingActivityLogger
 import re
 
 class GoldenRules(QCAlgorithm):
