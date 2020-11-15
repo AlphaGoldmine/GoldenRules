@@ -4,7 +4,6 @@ import calendar
 import datetime
 import pytz
 
-
 class SellTripleWitching(AlphaModel):
     def __init__(self):
         self.Name = self.__class__.__name__
@@ -22,7 +21,7 @@ class SellTripleWitching(AlphaModel):
     
     def OnSecuritiesChanged(self, algorithm, changes):
         for added in changes.AddedSecurities:
-            if str(added.Symbol) == "SPX500USD":
+            if str(added.Symbol) == "US30USD":
                 self.symbol = added.Symbol
                 break
 
