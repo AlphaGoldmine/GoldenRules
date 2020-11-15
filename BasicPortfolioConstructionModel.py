@@ -1,45 +1,57 @@
 from math import floor
 import numpy as np
+from LoggingFrameWork import TradingActivityLogger
 
 class BasicPortfolioConstructionModel(PortfolioConstructionModel):
-
     def __init__(self, algorithm, positionRisk):
         self.algorithm = algorithm
         self.positionRisk = positionRisk
+        self.ordersManager = OrdersManager(self.algorithm)
         
     def CreateTargets(self, algorithm, insights):
         tpv = self.algorithm.Portfolio.TotalPortfolioValue
-        targets = []
         for insight in insights:
 
             direction = 1 if insight.Direction == InsightDirection.Up else -1 if insight.Direction == InsightDirection.Down else 0
 
+            TradingActivityLogger.pushInsights(algorithm, insight, direction)
+
             stop = self.algorithm.stopLosses[insight.SourceModel]
             qty = floor((self.positionRisk * tpv) / stop) * direction
 
-            target = Target(insight.Symbol, qty, insight.SourceModel, stop,)
+            target = Target(insight.symbol, qty, insight.SourceModel, stop)
+            self.ordersManager.placeMarketsAndStops(target)
 
-            OrdersManager.placeMarketsAndStops(algorithm, target)
-        
-        return targets
+        return []
+
     
 class Target:
-    def __init__(self, Symbol, Quantity, Strategy, stop):
-        self.Symbol = Symbol
-        self.Quantity = Quantity
-        self.Strategy = Strategy
+    def __init__(self, symbol, quantity, alpha, stop):
+        self.symbol = symbol
+        self.quantity = quantity
+        self.alpha = alpha
         self.stop = stop
 
 class OrdersManager:
-    @staticmethod
-    def placeMarketsAndStops(algorithm, target):
+    def __init__(self, algorithm):
+        self.algorithm = algorithm
+
+    def placeMarketsAndStops(self, target):
         
-        if target.Quantity == 0:
-            algorithm.Liquidate(target.Symbol)
+        if target.quantity == 0:
+            self.algorithm.Liquidate(target.symbol, f"#Liquidated#{target.alpha}")
         else:
-            marketTicket = algorithm.MarketOrder(target.Symbol, target.Quantity)
-            stopMarket = algorithm.StopMarketOrder(
-                target.Symbol,
-                -1*target.Quantity,
-                marketTicket.AverageFillPrice + np.sign(-1*target.Quantity) * target.stop
+            marketTicket = self.algorithm.MarketOrder(
+                target.symbol,
+                target.quantity,
+                f"#Entry#{target.alpha}"
+            )
+
+            stopPrice = marketTicket.AverageFillPrice + np.sign(-1*target.quantity) * target.stop
+            
+            stopMarket = self.algorithm.StopMarketOrder(
+                target.symbol,
+                -1*target.quantity,
+                stopPrice,
+                f"#StoppedOut#{target.alpha}"
             )
