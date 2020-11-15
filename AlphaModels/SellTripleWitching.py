@@ -10,8 +10,8 @@ class SellTripleWitching(AlphaModel):
         self.symbol = None
         self.predictionInterval = timedelta(days=1)
         
-        self.openAt = datetime.time(15,30)
-        self.closeAt = datetime.time(15,30)
+        self.openAt = datetime.time(15,40)
+        self.closeAt = datetime.time(15,40)
         
         self.monthsToTrade = [6,9]
         self.tradingDays = []
