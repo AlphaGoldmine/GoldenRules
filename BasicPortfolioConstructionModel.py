@@ -19,7 +19,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
             stop = self.algorithm.stopLosses[insight.SourceModel]
             qty = floor((self.positionRisk * tpv) / stop) * direction
 
-            target = Target(insight.symbol, qty, insight.SourceModel, stop)
+            target = Target(insight.Symbol, qty, insight.SourceModel, stop)
             self.ordersManager.placeMarketsAndStops(target)
 
         return []
@@ -44,6 +44,7 @@ class OrdersManager:
             marketTicket = self.algorithm.MarketOrder(
                 target.symbol,
                 target.quantity,
+                True,
                 f"#Entry#{target.alpha}"
             )
 
