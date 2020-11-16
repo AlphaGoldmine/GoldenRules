@@ -37,7 +37,7 @@ class GoldenRules(QCAlgorithm):
                 self.Transactions.CancelOpenOrders(orderEvent.Symbol, "StopNotTriggert")
                 self.openPositions.pop(orderEvent.Symbol, None)
 
-            order = self.Transactions.GetOrderById(orderEvent.orderId)
+            order = self.Transactions.GetOrderById(orderEvent.OrderId)
             spilthash = re.compile(r"#(\w+)")
             
             try:
@@ -60,6 +60,7 @@ class GoldenRules(QCAlgorithm):
         self.AddAlpha(BuyTripleWitching())
         self.AddAlpha(WindowDressing())
         self.AddAlpha(SellTripleWitching())
+        # self.AddAlpha(ShortSuperstar())
 
     def getStrategyStopLosses(self):
         return {
@@ -72,5 +73,6 @@ class GoldenRules(QCAlgorithm):
             "PreFOMCAnnouncementDrift": 40,
             "BuyTripleWitching": 100,
             "WindowDressing": 100,
-            "SellTripleWitching": 350
+            "SellTripleWitching": 350,
+            "ShortSuperstar": 70,
         }

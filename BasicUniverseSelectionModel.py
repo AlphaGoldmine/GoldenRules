@@ -8,6 +8,7 @@ class BasicUniverseSelectionModel(ManualUniverseSelectionModel):
             "DE30EUR",
             "DE10YBEUR",
             "SPX500USD",
+            "US30USD",
             "XAUUSD"
             ]
         
