@@ -27,7 +27,7 @@ class TurnaroundTuesday(AlphaModel):
         # check if Thursday and Friday are business days otherwise do nothing
         if dt.weekday() == 0:
             calendar = algorithm.TradingCalendar.GetDaysByType(
-                TradingDayType.BusinessDay, dt.date(), dt.date() + timedelta(days=1)
+                TradingDayType.BusinessDay, dt.date(), dt.date() + timedelta(days=2)
                 )
             tradingDays = [i.Date for i in calendar]
             
@@ -61,7 +61,6 @@ class Sma:
         self.algorithm = algorithm
         self.symbol = symbol
         self.sma = self.algorithm.SMA(str(self.symbol), 34, Resolution.Daily)
-        # self.algorithm.SetWarmUp(timedelta(days=34))
         
     @property
     def tradingBelow(self):
