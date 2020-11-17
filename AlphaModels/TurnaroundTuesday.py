@@ -9,8 +9,8 @@ class TurnaroundTuesday(AlphaModel):
         self.predictionInterval = timedelta(days=1)
         self.marketIsTradable = False
 
-        self.openAt = datetime.time(15,40)
-        self.closeAt = datetime.time(9,40)
+        self.openAt = datetime.time(16,30)
+        self.closeAt = datetime.time(10,30)
 
     def OnSecuritiesChanged(self, algorithm, changes):
         for added in changes.AddedSecurities:
@@ -61,6 +61,7 @@ class Sma:
         self.algorithm = algorithm
         self.symbol = symbol
         self.sma = self.algorithm.SMA(str(self.symbol), 34, Resolution.Daily)
+        # self.algorithm.SetWarmUp(timedelta(days=34))
         
     @property
     def tradingBelow(self):
