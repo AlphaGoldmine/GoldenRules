@@ -7,6 +7,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
         self.algorithm = algorithm
         self.positionRisk = positionRisk
         self.ordersManager = OrdersManager(self.algorithm)
+        self.tal = self.algorithm.tal
         
     def CreateTargets(self, algorithm, insights):
         tpv = self.algorithm.Portfolio.TotalPortfolioValue
@@ -14,7 +15,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
 
             direction = 1 if insight.Direction == InsightDirection.Up else -1 if insight.Direction == InsightDirection.Down else 0
 
-            TradingActivityLogger.pushInsights(algorithm, insight, direction)
+            self.tal.pushInsights(insight, direction)
 
             stop = self.algorithm.stopLosses[insight.SourceModel]
             qty = floor((self.positionRisk * tpv) / stop) * direction

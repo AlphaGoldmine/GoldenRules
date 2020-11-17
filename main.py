@@ -2,7 +2,6 @@ from BasicUniverseSelectionModel import BasicUniverseSelectionModel
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from AlphaModels import *
 from LoggingFramework import TradingActivityLogger
-import re
 
 class GoldenRules(QCAlgorithm):
     def Initialize(self):
@@ -17,16 +16,16 @@ class GoldenRules(QCAlgorithm):
         self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
         
         self.SetUniverseSelection(BasicUniverseSelectionModel(self))
-        
-        self.openPositions = {}
 
+        self.tal = TradingActivityLogger(self)
+        
         self.setAlphas()
         self.stopLosses = self.getStrategyStopLosses()
-        
 
         self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self, self.positionRisk))
 
         self.SetExecution(ImmediateExecutionModel())
+
     
     def OnOrderEvent(self, orderEvent):
         if orderEvent.Status == OrderStatus.Filled:
@@ -35,18 +34,10 @@ class GoldenRules(QCAlgorithm):
                 # just in case, self.Liquidate cancels all orders already, but in case we change it
                 # Do we even need it though...
                 self.Transactions.CancelOpenOrders(orderEvent.Symbol, "StopNotTriggert")
-                self.openPositions.pop(orderEvent.Symbol, None)
+                # self.openPositions.pop(orderEvent.Symbol, None)
 
             order = self.Transactions.GetOrderById(orderEvent.OrderId)
-            spilthash = re.compile(r"#(\w+)")
-            
-            try:
-                tags = spilthash.findall(order.Tag)
-                TradingActivityLogger.pushOrderFillEvent(self, order, orderEvent, tags)
-
-            except:
-                #TODO if tag contains unexpected information, log every order object as json
-                self.Debug(f"Split on Tag: {repr(order.Tag)} was not possible or whatever...")
+            self.tal.pushOrderFillEvent(order, orderEvent)
 
             
     def setAlphas(self):

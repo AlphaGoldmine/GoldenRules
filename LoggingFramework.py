@@ -1,71 +1,46 @@
 from apiSecrets import apiKey
+import pytz
+import re
 
 class TradingActivityLogger:
-    openPositionsUrl = "https://api.alpha.stein.ovh/algo/openPositions"
-    closedPositionsUrl = "https://api.alpha.stein.ovh/algo/closedPositions"
     insightsUrl = "https://api.alpha.stein.ovh/algo/insights"
-    fillEventsUrl = "https://api.alpha.stein.ovh/algo/fillEvents"
+    fillEventsUrl = "https://api.alpha.stein.ovh/algo/fillevents"
+    ny = pytz.timezone("America/New_York")
     
-    @staticmethod
-    def pushOrderFillEvent(algorithm, order, orderEvent, tags):
+    def __init__(self, algorithm):
+        self.algorithm = algorithm
+
+    def pushOrderFillEvent(self, order, orderEvent):
+        spiltHash = re.compile(r"#(\w+)")
+        splitOther = re.compile(r"- ([a-zA-Z0-9][^-]+)")
+        tags = spiltHash.findall(order.Tag)
+        if len(tags) < 2:
+            tags = [order.Tag, "ALPHA"]
+            
         headers = {
             'apikey': apiKey,
             "symbol": str(order.Symbol),
             "alpha": tags[1],
-            "time": str(order.LastFillTime),
+            "action": tags[0],
+            "datetime": str(order.LastFillTime.astimezone(self.ny)),
             "price": str(orderEvent.FillPrice),
             "quantity": str(order.Quantity),
             "securityType": str(order.SecurityType),
             "orderType": str(order.Type),
-            "orderFee": str(orderEvent.OrderFee),
-            "tag": tags[0],
+            "orderFee": str(orderEvent.OrderFee.Value.Amount),
+            "tag": str(splitOther.findall(order.Tag)),
             "orderId": str(order.Id),
             "brokerId": str(order.BrokerId),
         }
-        algorithm.Download(TradingActivityLogger.fillEventsUrl, headers)
+        self.algorithm.Download(self.fillEventsUrl, headers)
     
-    @staticmethod
-    def pushInsights(algorithm, insight, direction):
+    def pushInsights(self, insight, direction):
         headers = {
             'apikey': apiKey,
             "symbol": str(insight.Symbol),
             "alpha": insight.SourceModel,
             "timeUtc": str(insight.GeneratedTimeUtc),
             "direction": str(direction),
-            "confidence": str(insight.Confidence)
+            "confidence": str(insight.Confidence) if insight.Confidence is not None else str(1.0),
         }
-        algorithm.Download(TradingActivityLogger.insightsUrl, headers)
-    
-    @staticmethod
-    def pushOpenPosition(algorithm, order, orderEvent, tags):
-        headers = {
-            'apikey': apiKey,
-            "symbol": str(order.Symbol),
-            "alpha": tags[1],
-            "entryTime": str(order.LastFillTime),
-            "entryPrice": str(orderEvent.FillPrice),
-            "quantity": str(order.Quantity),
-            "securityType": str(order.SecurityType),
-            "orderType": str(order.Type),
-            "tag": tags[0],
-            "orderId": str(order.Id),
-            "brokerId": str(order.BrokerId),
-        }
-        algorithm.Download(TradingActivityLogger.openPositionsUrl, headers)
-    
-    @staticmethod
-    def pushClosedPosition(algorithm, order, orderEvent, tags):
-        headers = {
-            'apikey': apiKey,
-            "symbol": str(order.Symbol),
-            "alpha": tags[1],
-            "exitTime": str(order.LastFillTime),
-            "exitPrice": str(orderEvent.FillPrice),
-            "quantity": str(order.Quantity),
-            "securityType": str(order.SecurityType),
-            "orderType": str(order.Type),
-            "tag": tags[0],
-            "orderId": str(order.Id),
-            "brokerId": str(order.BrokerId),
-        }
-        algorithm.Download(TradingActivityLogger.closedPositionsUrl, headers)
+        self.algorithm.Download(self.insightsUrl, headers)
