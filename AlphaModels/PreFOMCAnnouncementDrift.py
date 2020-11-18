@@ -4,15 +4,15 @@ import pandas as pd
 from FedAnnouncementDates import dates
 
 class PreFOMCAnnouncementDrift(AlphaModel):
-    def __init__(self):
+    def __init__(self, fedStatemtents):
         self.Name = self.__class__.__name__
+        self.fedStatemtents = fedStatemtents
         self.symbol = None
         self.predictionInterval = timedelta(days=1)
         self.openAt = datetime.time(12)
         self.closeAt = datetime.time(14,10)
         
-        self.exitDates = [x.date() for x in pd.to_datetime(dates)]
-        self.entryDates = [date-timedelta(days=1) for date in self.exitDates]
+        self.entryDates = [date-timedelta(days=1) for date in self.fedStatemtents]
 
     def OnSecuritiesChanged(self, algorithm, changes):
         for added in changes.AddedSecurities:
@@ -34,7 +34,7 @@ class PreFOMCAnnouncementDrift(AlphaModel):
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
             )
-        elif dt.date() in self.exitDates and dtAware.time() == self.closeAt:
+        elif dt.date() in self.fedStatemtents and dtAware.time() == self.closeAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
             )

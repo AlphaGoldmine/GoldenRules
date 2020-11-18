@@ -4,15 +4,16 @@ import pandas as pd
 from FedAnnouncementDates import dates
 
 class EuroBoost(AlphaModel):
-    def __init__(self):
+    def __init__(self, fedStatemtents):
         self.Name = self.__class__.__name__
+        self.fedStatemtents = fedStatemtents
         self.symbol = None
         self.predictionInterval = timedelta(days=1)
         self.openAt = datetime.time(15,40)
         self.closeAt = datetime.time(13,50)
         
         self.dateOffset = timedelta(days=6)
-        self.entryDates = [x.date() - self.dateOffset for x in pd.to_datetime(dates)]
+        self.entryDates = [x - self.dateOffset for x in self.fedStatemtents]
 
         self.holdingPeriod = 2
         self.tradingDays = []
