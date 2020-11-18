@@ -39,7 +39,7 @@ class TradingActivityLogger:
             'apikey': apiKey,
             "symbol": str(insight.Symbol),
             "alpha": insight.SourceModel,
-            "timeUtc": str(insight.GeneratedTimeUtc),
+            "datetime": str(insight.GeneratedTimeUtc),
             "direction": str(direction),
             "confidence": str(insight.Confidence) if insight.Confidence is not None else str(1.0),
         }
