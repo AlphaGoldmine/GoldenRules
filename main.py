@@ -54,7 +54,7 @@ class GoldenRules(QCAlgorithm):
                 self.Transactions.CancelOpenOrders(orderEvent.Symbol, "StopNotTriggert")
                 # self.openPositions.pop(orderEvent.Symbol, None)
           
-            if not self.algorithm.backtest:
+            if not self.backtest:
                 order = self.Transactions.GetOrderById(orderEvent.OrderId)
                 self.tal.pushOrderFillEvent(order, orderEvent)
 
