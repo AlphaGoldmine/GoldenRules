@@ -3,7 +3,7 @@
         "/home/xetra/Programming/Lean/Algorithm.Python/stubs",
         "/home/xetra/Programming/Lean/"
     ],
-    "python.pythonPath": "/home/xetra/miniconda3/envs/qc/bin/python",
+    "python.pythonPath": "/home/xetra/miniconda3/envs/algo/bin/python",
     "python.linting.enabled": true,
     "python.linting.pylintEnabled": true,
     "python.linting.pylintArgs": [

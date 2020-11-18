@@ -1,8 +1,7 @@
 import pandas as pd
-import numpy as np
+from math import ceil
 import datetime
 import pytz
-import calendar
 
 
 class BuyTripleWitching(AlphaModel):
@@ -61,6 +60,8 @@ class BuyTripleWitching(AlphaModel):
             )
         return insights
     
+
     def getWeekOfMonth(self, dt):
-        x = np.array(calendar.monthcalendar(dt.year, dt.month))
-        return np.where(x==dt.day)[0][0] + 1
+        adjustedDom = dt.day + dt.replace(day=1).weekday()
+        return int(ceil(adjustedDom/7.0))
+
