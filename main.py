@@ -13,6 +13,8 @@ class GoldenRules(QCAlgorithm):
         self.SetCash(100000)  # Set Strategy Cash
         self.positionRisk = 0.03 # Set max portfolio loss percentage per trade
 
+        self.backtest = True
+
         self.SetTimeZone(TimeZones.NewYork)
         self.UniverseSettings.Resolution = Resolution.Minute
         self.Settings.FreePortfolioPercentage = 1
@@ -51,9 +53,10 @@ class GoldenRules(QCAlgorithm):
                 # Do we even need it though...
                 self.Transactions.CancelOpenOrders(orderEvent.Symbol, "StopNotTriggert")
                 # self.openPositions.pop(orderEvent.Symbol, None)
-
-            order = self.Transactions.GetOrderById(orderEvent.OrderId)
-            self.tal.pushOrderFillEvent(order, orderEvent)
+          
+            if not self.algorithm.backtest:
+                order = self.Transactions.GetOrderById(orderEvent.OrderId)
+                self.tal.pushOrderFillEvent(order, orderEvent)
 
             
     def setAlphas(self, fedStatemtents):
