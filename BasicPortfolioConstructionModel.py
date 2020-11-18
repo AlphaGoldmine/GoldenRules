@@ -15,7 +15,8 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
 
             direction = 1 if insight.Direction == InsightDirection.Up else -1 if insight.Direction == InsightDirection.Down else 0
 
-            self.tal.pushInsights(insight, direction)
+            if not self.algorithm.backtest:
+                self.tal.pushInsights(insight, direction)
 
             stop = self.algorithm.stopLosses[insight.SourceModel]
             qty = floor((self.positionRisk * tpv) / stop) * direction
