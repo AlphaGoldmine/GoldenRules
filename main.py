@@ -2,6 +2,9 @@ from BasicUniverseSelectionModel import BasicUniverseSelectionModel
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from AlphaModels import *
 from LoggingFramework import TradingActivityLogger
+from apiSecrets import apiKey
+import pandas as pd
+import json
 
 class GoldenRules(QCAlgorithm):
     def Initialize(self):
@@ -19,12 +22,25 @@ class GoldenRules(QCAlgorithm):
 
         self.tal = TradingActivityLogger(self)
         
-        self.setAlphas()
+        self.fedStatemtents = []
+        self.getFedStatemtents()
+        self.setAlphas(self.fedStatemtents)
         self.stopLosses = self.getStrategyStopLosses()
 
         self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self, self.positionRisk))
 
         self.SetExecution(ImmediateExecutionModel())
+
+        self.Schedule.On(self.DateRules.EveryDay(), self.TimeRules.At(1,0), self.getFedStatemtents)
+    
+    def getFedStatemtents(self):
+        url = "https://api.alpha.stein.ovh/market/alternative/cbstatements"
+        data = pd.DataFrame(json.loads(self.Download(url, {'apikey': apiKey}))["rows"])
+        
+        
+        data["datetime"] = pd.to_datetime(data["datetime"]).dt.date
+        statement = (data["type"] != "Minutes") & (data["type"] != "") & (data["status"] == "") & (data["bank"] == "FED")
+        self.fedStatemtents = list(data[statement]["datetime"])
 
     
     def OnOrderEvent(self, orderEvent):
@@ -40,14 +56,14 @@ class GoldenRules(QCAlgorithm):
             self.tal.pushOrderFillEvent(order, orderEvent)
 
             
-    def setAlphas(self):
+    def setAlphas(self, fedStatemtents):
         self.AddAlpha(TurnaroundTuesday())
         self.AddAlpha(FridayGoldRush())
         self.AddAlpha(InterestsOverWeekEnd())
         self.AddAlpha(ShortSummer())
-        self.AddAlpha(EuroBoost())
-        self.AddAlpha(EuroBust())
-        self.AddAlpha(PreFOMCAnnouncementDrift())
+        self.AddAlpha(EuroBoost(fedStatemtents))
+        self.AddAlpha(EuroBust(fedStatemtents))
+        self.AddAlpha(PreFOMCAnnouncementDrift(fedStatemtents))
         self.AddAlpha(BuyTripleWitching())
         self.AddAlpha(WindowDressing())
         self.AddAlpha(SellTripleWitching())

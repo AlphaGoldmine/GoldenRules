@@ -4,15 +4,15 @@ import pandas as pd
 from FedAnnouncementDates import dates
 
 class EuroBust(AlphaModel):
-    def __init__(self):
+    def __init__(self, fedStatemtents):
         self.Name = self.__class__.__name__
+        self.fedStatemtents = fedStatemtents
         self.symbol = None
         self.predictionInterval = timedelta(days=1)
         self.openAt = datetime.time(15,40)
         self.closeAt = datetime.time(15,40)
         
         self.dateOffset = timedelta(days=3)
-        self.entryDates = [x.date() for x in pd.to_datetime(dates)]
 
         self.tradingDays = []
 
@@ -27,7 +27,7 @@ class EuroBust(AlphaModel):
         
         dt = algorithm.Time
         
-        if dt.date() in self.entryDates:
+        if dt.date() in self.fedStatemtents:
             start = dt.date() + self.dateOffset
             entry = dt.date()
             calender = algorithm.TradingCalendar.GetDaysByType(TradingDayType.BusinessDay, entry, start+timedelta(days=7))
