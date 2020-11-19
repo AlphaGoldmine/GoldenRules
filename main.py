@@ -57,7 +57,7 @@ class GoldenRules(QCAlgorithm):
           
             if not self.backtest:
                 order = self.Transactions.GetOrderById(orderEvent.OrderId)
-                self.tal.pushOrderFillEvent(order, orderEvent)
+                self.tal.pushFillCancelEvent(order, orderEvent)
 
             
     def setAlphas(self, fedStatemtents):
