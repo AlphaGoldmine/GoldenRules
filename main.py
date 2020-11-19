@@ -32,8 +32,9 @@ class GoldenRules(QCAlgorithm):
         self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self, self.positionRisk))
 
         self.SetExecution(ImmediateExecutionModel())
-
-        self.Schedule.On(self.DateRules.EveryDay(), self.TimeRules.At(1,0), self.getFedStatemtents)
+        
+        if not self.backtest:
+            self.Schedule.On(self.DateRules.EveryDay(), self.TimeRules.At(1,0), self.getFedStatemtents)
     
     def getFedStatemtents(self):
         url = "https://api.alpha.stein.ovh/market/alternative/cbstatements"
