@@ -32,14 +32,12 @@ class GoldenRules(QCAlgorithm):
         self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self, self.positionRisk))
 
         self.SetExecution(ImmediateExecutionModel())
-
-        self.Schedule.On(self.DateRules.EveryDay(), self.TimeRules.At(1,0), self.getFedStatemtents)
+        
+        if not self.backtest:
+            self.Schedule.On(self.DateRules.EveryDay(), self.TimeRules.At(1,0), self.getFedStatemtents)
     
-    def getFedStatemtents(self):
-        url = "https://api.alpha.stein.ovh/market/alternative/cbstatements"
+    def getFedStatemtents(self, url="https://api.alpha.stein.ovh/market/alternative/cbstatements"):
         data = pd.DataFrame(json.loads(self.Download(url, {'apikey': apiKey}))["rows"])
-        
-        
         data["datetime"] = pd.to_datetime(data["datetime"]).dt.date
         statement = (data["type"] != "Minutes") & (data["type"] != "") & (data["status"] == "") & (data["bank"] == "FED")
         self.fedStatemtents = list(data[statement]["datetime"])
@@ -56,7 +54,7 @@ class GoldenRules(QCAlgorithm):
           
             if not self.backtest:
                 order = self.Transactions.GetOrderById(orderEvent.OrderId)
-                self.tal.pushOrderFillEvent(order, orderEvent)
+                self.tal.pushFillCancelEvent(order, orderEvent)
 
             
     def setAlphas(self, fedStatemtents):
