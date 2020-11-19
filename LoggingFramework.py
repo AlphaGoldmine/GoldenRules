@@ -33,7 +33,7 @@ class TradingActivityLogger:
             "symbol": str(order.Symbol),
             "alpha": tags[1],
             "action": tags[0],
-            "datetime": str(order.LastFillTime.astimezone(self.ny)),
+            "datetime": str(order.LastFillTime.astimezone(self.ny).replace(tzinfo=None)),
             "fillPrice": str(orderEvent.FillPrice),
             "stopLimitPrice": str([
                 orderEvent.StopPrice if orderEvent.StopPrice is not None else 0, 
@@ -56,7 +56,7 @@ class TradingActivityLogger:
             'apikey': apiKey,
             "symbol": str(insight.Symbol),
             "alpha": insight.SourceModel,
-            "datetime": str(insight.GeneratedTimeUtc),
+            "datetime": str(insight.GeneratedTimeUtc.astimezone(self.ny).replace(tzinfo=None)),
             "direction": str(direction),
             "confidence": str(insight.Confidence) if insight.Confidence is not None else str(1.0),
         }
