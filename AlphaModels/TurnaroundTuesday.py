@@ -9,8 +9,8 @@ class TurnaroundTuesday(AlphaModel):
         self.predictionInterval = timedelta(days=1)
         self.marketIsTradable = False
 
-        self.openAt = datetime.time(16,30)
-        self.closeAt = datetime.time(10,30)
+        self.openAt = (16,30)
+        self.closeAt = (10,30)
 
     def OnSecuritiesChanged(self, algorithm, changes):
         for added in changes.AddedSecurities:
@@ -41,12 +41,12 @@ class TurnaroundTuesday(AlphaModel):
         ny = pytz.timezone("America/New_York")
         dtAware = ny.localize(dt)
         
-        if dt.weekday() == 0 and dtAware.time() == self.openAt:
+        if dt.weekday() == 0 and (dtAware.hour, dtAware.minute) == self.openAt:
             if self.sma.tradingBelow:
                 insights.append(
                     Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
                 )
-        elif dt.weekday() == 2 and dtAware.time() == self.closeAt:
+        elif dt.weekday() == 2 and (dtAware.hour, dtAware.minute) == self.closeAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
             )
