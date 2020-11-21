@@ -9,8 +9,8 @@ class PreFOMCAnnouncementDrift(AlphaModel):
         self.fedStatemtents = fedStatemtents
         self.symbol = None
         self.predictionInterval = timedelta(days=1)
-        self.openAt = datetime.time(12)
-        self.closeAt = datetime.time(14,10)
+        self.openAt = (12)
+        self.closeAt = (14,10)
         
         self.entryDates = [date-timedelta(days=1) for date in self.fedStatemtents]
 
@@ -30,11 +30,11 @@ class PreFOMCAnnouncementDrift(AlphaModel):
 
         dtAware = ny.localize(dt)
         
-        if dt.date() in self.entryDates and dtAware.time() == self.openAt:
+        if dt.date() in self.entryDates and (dtAware.hour, dtAware.minute) == self.openAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
             )
-        elif dt.date() in self.fedStatemtents and dtAware.time() == self.closeAt:
+        elif dt.date() in self.fedStatemtents and (dtAware.hour, dtAware.minute) == self.closeAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
             )

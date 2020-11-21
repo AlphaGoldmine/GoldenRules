@@ -7,8 +7,8 @@ class WindowDressing(AlphaModel):
         self.symbol = None
         self.predictionInterval = timedelta(days=1)
         
-        self.openAt = datetime.time(9,30)
-        self.closeAt = datetime.time(15,30)
+        self.openAt = (9,30)
+        self.closeAt = (15,30)
 
         self.monthsNotToTrade = [7,8,9]
         self.daysToWaitAtTheMonthStart = 10
@@ -40,12 +40,12 @@ class WindowDressing(AlphaModel):
         if not self.tradingDays: return insights
 
         if dt.month not in self.monthsNotToTrade:
-            if dt.date() == self.tradingDays[0] and dtAware.time() == self.openAt:
+            if dt.date() == self.tradingDays[0] and (dtAware.hour, dtAware.minute) == self.openAt:
                 insights.append(
                     Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
                 )
 
-        if dt.date() == self.tradingDays[-1] and dtAware.time() == self.closeAt:
+        if dt.date() == self.tradingDays[-1] and (dtAware.hour, dtAware.minute) == self.closeAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
             )

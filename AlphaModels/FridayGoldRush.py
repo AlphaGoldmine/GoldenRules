@@ -5,6 +5,8 @@ class FridayGoldRush(AlphaModel):
         self.symbol = None
         self.predictionInterval = timedelta(days=1)
         self.marketIsTradable = False
+        self.openAt = (15,40)
+        self.closeAt = (15,40)
     
     def OnSecuritiesChanged(self, algorithm, changes):
         for added in changes.AddedSecurities:
@@ -28,11 +30,11 @@ class FridayGoldRush(AlphaModel):
         
         if not self.marketIsTradable: return insights
 
-        if dt.weekday() == 3 and dt.time() == datetime.time(15,40):
+        if dt.weekday() == 3 and (dt.hour, dt.minute) == self.openAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
             )
-        elif dt.weekday() == 4 and dt.time() == datetime.time(15,40):
+        elif dt.weekday() == 4 and (dt.hour, dt.minute) == self.closeAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
             )
