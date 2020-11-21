@@ -9,8 +9,8 @@ class EuroBoost(AlphaModel):
         self.fedStatemtents = fedStatemtents
         self.symbol = None
         self.predictionInterval = timedelta(days=1)
-        self.openAt = datetime.time(15,40)
-        self.closeAt = datetime.time(13,50)
+        self.openAt = (15,40)
+        self.closeAt = (13,50)
         
         self.dateOffset = timedelta(days=6)
         self.entryDates = [x - self.dateOffset for x in self.fedStatemtents]
@@ -40,11 +40,11 @@ class EuroBoost(AlphaModel):
         dtAware = ny.localize(dt)
         
         if dt.date() == self.tradingDays[len(self.tradingDays) - self.holdingPeriod]:
-            if dt.time() == self.openAt:
+            if (dtAware.hour, dtAware.minute) == self.openAt:
                 insights.append(
                     Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
                 )
-        elif dt.date() == self.tradingDays[-1] and dt.time() == self.closeAt:
+        elif dt.date() == self.tradingDays[-1] and (dtAware.hour, dtAware.minute) == self.closeAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
             )

@@ -9,8 +9,8 @@ class EuroBust(AlphaModel):
         self.fedStatemtents = fedStatemtents
         self.symbol = None
         self.predictionInterval = timedelta(days=1)
-        self.openAt = datetime.time(15,40)
-        self.closeAt = datetime.time(15,40)
+        self.openAt = (15,40)
+        self.closeAt = (15,40)
         
         self.dateOffset = timedelta(days=3)
 
@@ -38,11 +38,11 @@ class EuroBust(AlphaModel):
 
         dtAware = ny.localize(dt)
         
-        if dt.date() == self.tradingDays[0] and dtAware.time() == self.openAt:
+        if dt.date() == self.tradingDays[0] and (dtAware.hour, dtAware.minute) == self.openAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Down)
             )
-        elif dt.date() == self.tradingDays[-1] and dtAware.time() == self.closeAt:
+        elif dt.date() == self.tradingDays[-1] and (dtAware.hour, dtAware.minute) == self.closeAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
             )

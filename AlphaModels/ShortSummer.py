@@ -7,8 +7,8 @@ class ShortSummer(AlphaModel):
         self.symbol = None
         self.predictionInterval = timedelta(days=1)
         
-        self.openAt = datetime.time(9)
-        self.closeAt = datetime.time(21,40)
+        self.openAt = (9,0)
+        self.closeAt = (21,40)
 
         self.monthsToTrade = [5,6,7,8,9]
         self.onceMonth = 0
@@ -37,11 +37,11 @@ class ShortSummer(AlphaModel):
             self.onceMonth = dt.month
         
         
-        if dt.date() == self.tradingDays[0] and dtAware.time() == self.openAt:
+        if dt.date() == self.tradingDays[0] and (dtAware.hour, dtAware.minute) == self.openAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Down)
             )
-        elif dt.date() == self.tradingDays[-1] and dtAware.time() == self.closeAt:
+        elif dt.date() == self.tradingDays[-1] and (dtAware.hour, dtAware.minute) == self.closeAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
             )

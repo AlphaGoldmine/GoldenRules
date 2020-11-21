@@ -6,8 +6,8 @@ class InterestsOverWeekEnd(AlphaModel):
         self.Name = self.__class__.__name__
         self.symbol = None
         self.predictionInterval = timedelta(days=1)
-        self.openAt = datetime.time(21,47)
-        self.closeAt = datetime.time(21,50)
+        self.openAt = (21,47)
+        self.closeAt = (21,50)
         self.weekdays = [3,0]
     
     def OnSecuritiesChanged(self, algorithm, changes):
@@ -27,11 +27,11 @@ class InterestsOverWeekEnd(AlphaModel):
 
         if dt.weekday() not in self.weekdays: return insights
         
-        if dt.weekday() == 3 and dtAware.time() == self.openAt:
+        if dt.weekday() == 3 and (dtAware.hour, dtAware.minute) == self.openAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
             )
-        elif dt.weekday() == 0 and dtAware.time() == self.closeAt:
+        elif dt.weekday() == 0 and (dtAware.hour, dtAware.minute) == self.closeAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
             )
