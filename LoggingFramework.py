@@ -72,7 +72,24 @@ class TradingActivityLogger:
         algorithm.Download(Config.insightsUrl, headers)
     
     @staticmethod
-    def pushTradeBookChanges(algorithm, headers):
-        headers["apikey"] = apiKey
+    def pushTrade(algorithm, order, orderEvent, book):
+        headers = {
+            "apikey": apiKey,
+            "symbol": str(order.Symbol),
+            "alpha": book["alpha"],
+            "state": "OPEN",
+            "openTime": str(order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None)),
+            "openPrice": str(orderEvent.FillPrice),
+            "stopLimitPrice": Utility.asArray([
+                orderEvent.StopPrice if orderEvent.StopPrice is not None else 0, 
+                orderEvent.LimitPrice if orderEvent.LimitPrice is not None else 0
+                ]),
+            "iniQuantity": str(order.Quantity),
+            "securityType": algorithm.Securities[order.Symbol].__class__.__name__,
+            "orderFee": str(orderEvent.OrderFee.Value.Amount),
+            "currency": order.PriceCurrency,
+            "oOrderId": str(order.Id),
+            "oBrokerId": Utility.asArray(order.BrokerId),
+        }
         algorithm.Download(Config.tradeBookUrl, headers)
     
