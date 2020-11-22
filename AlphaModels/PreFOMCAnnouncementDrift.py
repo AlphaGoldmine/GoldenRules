@@ -9,7 +9,7 @@ class PreFOMCAnnouncementDrift(AlphaModel):
         self.fedStatemtents = fedStatemtents
         self.symbol = None
         self.predictionInterval = timedelta(days=1)
-        self.openAt = (12)
+        self.openAt = (12,0)
         self.closeAt = (14,10)
         
         self.entryDates = [date-timedelta(days=1) for date in self.fedStatemtents]
