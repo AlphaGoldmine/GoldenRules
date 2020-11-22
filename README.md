@@ -43,3 +43,6 @@ The core of the LEAN Engine is written in C#; but it operates seamlessly on Linu
 + Propper **ErrorHandling** is needed, but will be developed on the job, in order to account for all technical risk.
 
 + Implement **NotificationSystem** which notfies us about signals, entries, exits etc. via Telegram or Email. The former is more attractive because a tamplate for it exits allready.
+
+
+[4]: https://www.quantconnect.com/
