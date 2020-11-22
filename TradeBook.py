@@ -27,7 +27,6 @@ class TradeBook:
             "Accept-Datetime-Format": "RFC3339",
         }
         trades = requests.get(f"{self.url}/{self.__accId}/openTrades", headers=header).json()["trades"]
-
         return trades
 
     def getOpenTradesFile(self):
@@ -80,6 +79,7 @@ class TradeBook:
             "oOrderId": str(order.Id),
             "oBrokerId": Utility.asArray(order.BrokerId),
         }
+        TradingActivityLogger.pushTrade(self.algorithm, order, orderEvent, self.book)
         
     def closeTrade(self, order, orderEvent):
         alpha = Config.spiltHash.findall(order.Tag)[1]
