@@ -1,1 +1,2 @@
 apiKey = "YOUR_ALPHAGOLDMINE_API_KEY"
+oandaTocken = "Bearer YOUR_OANDA_ACCESS_TOKEN"

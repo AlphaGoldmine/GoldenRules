@@ -22,8 +22,6 @@ class GoldenRules(QCAlgorithm):
         
         self.SetUniverseSelection(BasicUniverseSelectionModel(self))
 
-        self.tal = TradingActivityLogger(self)
-        
         self.fedStatemtents = []
         self.getFedStatemtents()
         self.setAlphas(self.fedStatemtents)
@@ -54,7 +52,7 @@ class GoldenRules(QCAlgorithm):
           
             if not self.backtest:
                 order = self.Transactions.GetOrderById(orderEvent.OrderId)
-                self.tal.pushFillCancelEvent(order, orderEvent)
+                TradingActivityLogger.pushFillCancelEvent(self, order, orderEvent)
 
             
     def setAlphas(self, fedStatemtents):
