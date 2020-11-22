@@ -1,12 +1,12 @@
 from math import floor
 import numpy as np
+from LoggingFramework import TradingActivityLogger
 
 class BasicPortfolioConstructionModel(PortfolioConstructionModel):
     def __init__(self, algorithm, positionRisk):
         self.algorithm = algorithm
         self.positionRisk = positionRisk
         self.ordersManager = OrdersManager(self.algorithm)
-        self.tal = self.algorithm.tal
         
     def CreateTargets(self, algorithm, insights):
         tpv = self.algorithm.Portfolio.TotalPortfolioValue
@@ -15,7 +15,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
             direction = 1 if insight.Direction == InsightDirection.Up else -1 if insight.Direction == InsightDirection.Down else 0
 
             if not self.algorithm.backtest:
-                self.tal.pushInsights(insight, direction)
+                TradingActivityLogger.pushInsights(algorithm, insight, direction)
 
             stop = self.algorithm.stopLosses[insight.SourceModel]
             qty = floor((self.positionRisk * tpv) / stop) * direction
@@ -49,11 +49,13 @@ class OrdersManager:
                 f"#Entry#{target.alpha}"
             )
 
-            stopPrice = marketTicket.AverageFillPrice + np.sign(-1*target.quantity) * target.stop
-            
-            stopMarket = self.algorithm.StopMarketOrder(
-                target.symbol,
-                -1*target.quantity,
-                stopPrice,
-                f"#StoppedOut#{target.alpha}"
-            )
+            if marketTicket.Status == OrderStatus.Filled:
+                stopPrice = marketTicket.AverageFillPrice + np.sign(-1*target.quantity) * target.stop
+                
+                stopMarket = self.algorithm.StopMarketOrder(
+                    target.symbol,
+                    -1*target.quantity,
+                    stopPrice,
+                    f"#StoppedOut#{target.alpha}"
+                )
+
