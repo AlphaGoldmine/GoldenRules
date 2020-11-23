@@ -13,6 +13,23 @@ class TradeBook:
         self.__accId = self.getAccountId()
         self.book = {}
 
+    def openTradeBookQC(self):
+        tradesBroker = self.getOpenTradesBroker()
+        
+        #TODO #23
+        tradesFile = self.getOpenTradesFile()
+        
+        tradesDB = self.getOpenTradesDB()
+
+        trades = [i["id"] for i in tradesBroker]
+        
+        matched = []
+        unmatched = []
+        
+        closed = ['439', '432', '425', '418', '409']
+
+        # self.writeOpenTradesFile(trades)
+
     def getAccountId(self):
         header = {
             "Authorization": self.__token,
@@ -26,15 +43,26 @@ class TradeBook:
             "accountID": self.__accId,
             "Accept-Datetime-Format": "RFC3339",
         }
-        trades = requests.get(f"{self.url}/{self.__accId}/openTrades", headers=header).json()["trades"]
-        return trades
+        url = f"{self.url}/{self.__accId}/openTrades"
+        return requests.get(url, headers=header).json()["trades"]
+    
+    def getOpenTradeBroker(self, brokerId):
+        header = {
+            "Authorization": self.__token,
+            "accountID": self.__accId,
+            "Accept-Datetime-Format": "RFC3339",
+        }
+        url = f"{self.url}/{self.__accId}/trades/{brokerId}"
+        return requests.get(url, headers=header).json()["trades"]
 
     def getOpenTradesFile(self):
+        #TODO #23
         if os.path.isfile(self.file):
             with open(self.file, "r") as f:
                 return json.load(f)
     
     def writeOpenTradesFile(self, ids=0):
+        #TODO #23
         trades = {
             "FridayGoldRush": ids,
             "TurnaroundTuesday": [555555555],
@@ -45,59 +73,64 @@ class TradeBook:
     def getOpenTradesDB(self):
         return dict
 
-    def openTradeBookQC(self):
-        tradesBroker = self.getOpenTradesBroker()
-        tradesFile = self.getOpenTradesFile()
-        tradesDB = self.getOpenTradesDB()
 
-        trades = [i["id"] for i in tradesBroker]
-        
-        matched = []
-        unmatched = []
-        
-        closed = ['439', '432', '425', '418', '409']
-
-        # self.writeOpenTradesFile(trades)
         
 
-    def openTrade(self, order, orderEvent):
-        alpha = Config.spiltHash.findall(order.Tag)[1]
-        self.book[alpha] = {
-            "symbol": str(order.Symbol),
-            "alpha": alpha,
-            "state": "OPEN",
-            "openTime": str(order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None)),
-            "openPrice": str(orderEvent.FillPrice),
-            "stopLimitPrice": Utility.asArray([
-                orderEvent.StopPrice if orderEvent.StopPrice is not None else 0, 
-                orderEvent.LimitPrice if orderEvent.LimitPrice is not None else 0
-                ]),
-            "iniQuantity": str(order.Quantity),
-            "securityType": self.algorithm.Securities[order.Symbol].__class__.__name__,
-            "orderFee": str(orderEvent.OrderFee.Value.Amount),
-            "currency": order.PriceCurrency,
-            "oOrderId": str(order.Id),
-            "oBrokerId": Utility.asArray(order.BrokerId),
-        }
-        TradingActivityLogger.pushTrade(self.algorithm, order, orderEvent, self.book)
+    def openTradeQC(self, order, orderEvent):
+        tags = Config.spiltHash.findall(order.Tag)
+        if len(tags) < 2:
+            tags = [order.Tag, f"ALPHA - {str(order.Symbol)}"]
+        alpha = tags[1]
+
+        if alpha not in self.book:
+            self.book[alpha] = {
+                "symbol": order.Symbol,
+                "alpha": alpha,
+                "curQuantity": order.Quantity,
+                "state": "OPEN",
+                "oOrderId": order.Id,
+                "oBrokerId": order.BrokerId,
+                "orderFee": orderEvent.OrderFee.Value.Amount,
+                "unrealizedPL": 0,
+                "marginUsed": 0,
+            }
         
-    def closeTrade(self, order, orderEvent):
-        alpha = Config.spiltHash.findall(order.Tag)[1]
-        trade = {
-            "symbol": str(order.Symbol),
-            "alpha": alpha,
-            "state": "IMPLEMENT",
-            "closeTime": str(order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None)),
-            "closePrice": str(orderEvent.FillPrice),
-            "curQuantity": "IMPLEMENT",
-            "orderFee": str(orderEvent.OrderFee.Value.Amount), "IMPLEMENT"
-            "cOrderId": str(order.Id),
-            "cBrokerId": Utility.asArray(order.BrokerId),
-            "realizedPL": "IMPLEMENT",
-            "financing": "IMPLEMENT",
-            "unrealizedPL": "IMPLEMENT",
-            "marginUsed": "IMPLEMENT",
-        }
+        for brokerId in order.BrokerId:
+            trade = self.getOpenTradeBroker(brokerId)
+            self.book[alpha]["marginUsed"] += int(trade["marginUsed"])
+
+        TradingActivityLogger.pushOpenTrade(self.algorithm, order, orderEvent, self.book[alpha])
+        #TODO #23
+        
+    def closeTradeQC(self, order, orderEvent):
+        tags = Config.spiltHash.findall(order.Tag)
+        if len(tags) < 2:
+            tags = [order.Tag, f"ALPHA - {str(order.Symbol)}"]
+        alpha = tags[1]
+        if alpha in self.book:
+            self.book[alpha] = {
+                "symbol": order.Symbol,
+                "alpha": alpha,
+                "state": "IMPLEMENT",
+                "curQuantity": "IMPLEMENT",
+                "orderFee": orderEvent.OrderFee.Value.Amount, "IMPLEMENT"
+                "cOrderId": order.Id,
+                "cBrokerId": order.BrokerId,
+                "realizedPL": "IMPLEMENT",
+                "financing": "IMPLEMENT",
+                "unrealizedPL": "IMPLEMENT",
+                "marginUsed": "IMPLEMENT",
+            }
+            TradingActivityLogger.pushUpdateTrade(self.algorithm, order, orderEvent, self.book[alpha])
+        else:
+            # check if everything is updated
+            pass
+        
+        # closing the trade in the book
+        self.book.pop(alpha)
+
+        
+        #TODO #23
 
 if __name__ == "__main__":
     tradeBook = TradeBook(1, oandaTocken)
