@@ -2,7 +2,8 @@ from BasicUniverseSelectionModel import BasicUniverseSelectionModel
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from AlphaModels import *
 from LoggingFramework import TradingActivityLogger
-from apiSecrets import apiKey
+from TradeBook import TradeBook
+from apiSecrets import apiKey, oandaTocken
 import pandas as pd
 import json
 
@@ -31,6 +32,8 @@ class GoldenRules(QCAlgorithm):
 
         self.SetExecution(ImmediateExecutionModel())
         
+        self.tradeBook = TradeBook(self, oandaTocken)
+
         if not self.backtest:
             self.Schedule.On(self.DateRules.EveryDay(), self.TimeRules.At(1,0), self.getFedStatemtents)
     
@@ -42,17 +45,18 @@ class GoldenRules(QCAlgorithm):
 
     
     def OnOrderEvent(self, orderEvent):
-        if orderEvent.Status == OrderStatus.Filled:
-            if not self.Portfolio[orderEvent.Symbol].Invested:
-                
-                # just in case, self.Liquidate cancels all orders already, but in case we change it
-                # Do we even need it though...
-                self.Transactions.CancelOpenOrders(orderEvent.Symbol, "StopNotTriggert")
-                # self.openPositions.pop(orderEvent.Symbol, None)
-          
+        # push fill and cancel events
+        if orderEvent.Status == OrderStatus.Filled or orderEvent.Status == OrderStatus.Canceled:
             if not self.backtest:
                 order = self.Transactions.GetOrderById(orderEvent.OrderId)
                 TradingActivityLogger.pushFillCancelEvent(self, order, orderEvent)
+        
+                if orderEvent.Status == OrderStatus.Filled:
+                    if self.Portfolio[orderEvent.Symbol].Invested:
+                        self.tradeBook.openTradeQC()
+                    else:
+                        self.tradeBook.closeTradeQC()
+
 
             
     def setAlphas(self, fedStatemtents):

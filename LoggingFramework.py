@@ -20,6 +20,7 @@ class Config:
     }
     spiltHash = re.compile(r"#(\w+)")
     splitOther = re.compile(r"- ([a-zA-Z0-9][^-]+)")
+    emergencySplit = re.compile(r"(\w+) - ")
 
 class Utility:
     @staticmethod
@@ -35,12 +36,18 @@ class TradingActivityLogger:
         tags = Config.spiltHash.findall(order.Tag)
         if len(tags) < 2:
             tags = [order.Tag, "ALPHA"]
+        
+        spl = Config.emergencySplit.findall(tags[0])
+        if not spl:
+            action = tags[0]
+        else:
+            action = spl[0]
 
         headers = {
             'apikey': apiKey,
             "symbol": str(order.Symbol),
             "alpha": tags[1],
-            "action": tags[0],
+            "action": action,
             "datetime": str(order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None)),
             "fillPrice": str(orderEvent.FillPrice),
             "stopLimitPrice": Utility.asArray([
@@ -72,7 +79,31 @@ class TradingActivityLogger:
         algorithm.Download(Config.insightsUrl, headers)
     
     @staticmethod
-    def pushTrade(algorithm, order, orderEvent, book):
+    def pushOpenTrade(algorithm, order, orderEvent, book):
+        headers = {
+            "apikey": apiKey,
+            "symbol": str(order.Symbol),
+            "alpha": book["alpha"],
+            "state": "OPEN",
+            "openTime": str(order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None)),
+            "openPrice": str(orderEvent.FillPrice),
+            "stopLimitPrice": Utility.asArray([
+                orderEvent.StopPrice if orderEvent.StopPrice is not None else 0, 
+                orderEvent.LimitPrice if orderEvent.LimitPrice is not None else 0
+                ]),
+            "iniQuantity": str(order.Quantity),
+            "securityType": algorithm.Securities[order.Symbol].__class__.__name__,
+            "orderFee": str(orderEvent.OrderFee.Value.Amount),
+            "currency": order.PriceCurrency,
+            "oOrderId": str(order.Id),
+            "oBrokerId": Utility.asArray(order.BrokerId),
+            "unrealizedPL": str(book["unrealizedPL"]),
+            "marginUsed": str(book["marginUsed"]),
+        }
+        algorithm.Download(Config.tradeBookUrl, headers)
+    
+    @staticmethod
+    def pushUpdateTrade(algorithm, order, orderEvent, book):
         headers = {
             "apikey": apiKey,
             "symbol": str(order.Symbol),
@@ -92,4 +123,3 @@ class TradingActivityLogger:
             "oBrokerId": Utility.asArray(order.BrokerId),
         }
         algorithm.Download(Config.tradeBookUrl, headers)
-    
