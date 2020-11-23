@@ -1,6 +1,8 @@
 import requests
 import json
 import pandas as pd
+import datetime
+from dateutil.parser import parse
 
 url = "https://api-fxpractice.oanda.com/v3"
 accUrl = f"{url}/accounts"
@@ -25,11 +27,15 @@ openTradesHeader = {
 oPosUrl = f"{accUrl}/{accId}/openTrades"
 openPositions = requests.get(oPosUrl, headers=openTradesHeader)
 
-trades = pd.DataFrame(openPositions.json()["trades"])
-
-for trade in openPositions.json()["trades"]:
-    print(json.dumps(trade, indent=2))
+# for trade in openPositions.json()["trades"]:
+#     print(json.dumps(trade, indent=2))
 
 
-print(list(trades))
 
+tradesUrl = f"{accUrl}/{accId}/trades/4592"
+trade = requests.get(tradesUrl, headers=openTradesHeader).json()["trade"]
+
+print(json.dumps(trade, indent=2))
+
+
+# print(parse(trade["openTime"]).replace(tzinfo=None))
