@@ -32,8 +32,8 @@ openPositions = requests.get(oPosUrl, headers=openTradesHeader)
 
 
 
-tradesUrl = f"{accUrl}/{accId}/trades/4592"
-trade = requests.get(tradesUrl, headers=openTradesHeader).json()["trade"]
+tradesUrl = f"{accUrl}/{accId}/transactions/4590"
+trade = requests.get(tradesUrl, headers=openTradesHeader).json()#["trade"]
 
 print(json.dumps(trade, indent=2))
 

@@ -1,4 +1,5 @@
 import requests
+import pandas as pd
 import json
 import os
 from apiSecrets import oandaTocken
@@ -15,14 +16,8 @@ class TradeBook:
 
     def openTradeBookQC(self):
         tradesBroker = self.getOpenTradesBroker()
-        
-        #TODO #23
-        tradesFile = self.getOpenTradesFile()
-        
         tradesDB = self.getOpenTradesDB()
 
-        trades = [i["id"] for i in tradesBroker]
-        
         matched = []
         unmatched = []
         
@@ -46,7 +41,7 @@ class TradeBook:
         url = f"{self.url}/{self.__accId}/openTrades"
         return requests.get(url, headers=header).json()["trades"]
     
-    def getOpenTradeBroker(self, brokerId):
+    def getTradeBroker(self, brokerId):
         header = {
             "Authorization": self.__token,
             "accountID": self.__accId,
@@ -54,6 +49,15 @@ class TradeBook:
         }
         url = f"{self.url}/{self.__accId}/trades/{brokerId}"
         return requests.get(url, headers=header).json()["trades"]
+    
+    def getClosedTradesBroker(self, brokerId) -> list:
+        header = {
+            "Authorization": self.__token,
+            "accountID": self.__accId,
+            "Accept-Datetime-Format": "RFC3339",
+        }
+        url = f"{self.url}/{self.__accId}/transactions/{brokerId}"
+        return requests.get(url, headers=header).json()["transaction"]["tradesClosed"]
 
     def getOpenTradesFile(self):
         #TODO #23
@@ -71,12 +75,16 @@ class TradeBook:
             json.dump(trades, file)
 
     def getOpenTradesDB(self):
+        #TODO #26
         return dict
-
-
-        
+    
+    def updateTradeQC(self):
+        # TODO #25
+        pass
 
     def openTradeQC(self, order, orderEvent):
+        
+        self.updateTradeQC()
         tags = Config.spiltHash.findall(order.Tag)
         if len(tags) < 2:
             tags = [order.Tag, f"ALPHA - {str(order.Symbol)}"]
@@ -96,41 +104,41 @@ class TradeBook:
             }
         
         for brokerId in order.BrokerId:
-            trade = self.getOpenTradeBroker(brokerId)
+            trade = self.getTradeBroker(brokerId)
             self.book[alpha]["marginUsed"] += int(trade["marginUsed"])
 
         TradingActivityLogger.pushOpenTrade(self.algorithm, order, orderEvent, self.book[alpha])
-        #TODO #23
         
     def closeTradeQC(self, order, orderEvent):
         tags = Config.spiltHash.findall(order.Tag)
         if len(tags) < 2:
-            tags = [order.Tag, f"ALPHA - {str(order.Symbol)}"]
+            tags = [order.Tag, f"ALPHA-{str(order.Symbol)}"]
         alpha = tags[1]
         if alpha in self.book:
-            self.book[alpha] = {
-                "symbol": order.Symbol,
-                "alpha": alpha,
-                "state": "IMPLEMENT",
-                "curQuantity": "IMPLEMENT",
-                "orderFee": orderEvent.OrderFee.Value.Amount, "IMPLEMENT"
-                "cOrderId": order.Id,
-                "cBrokerId": order.BrokerId,
-                "realizedPL": "IMPLEMENT",
-                "financing": "IMPLEMENT",
-                "unrealizedPL": "IMPLEMENT",
-                "marginUsed": "IMPLEMENT",
-            }
+            self.book[alpha]["state"] = "CLOSED"
+            self.book[alpha]["curQuantity"] = 0
+            self.book[alpha]["orderFee"] += orderEvent.OrderFee.Value.Amount
+            self.book[alpha]["unrealizedPL"] = 0
+            
+            trades = self.getTradeBroker(alpha["oBrokerId"])
+            for trade in trades:
+                self.book[alpha]["realizedPL"] += float(trade["realizedPL"])
+                self.book[alpha]["financing"] += float(trade["financing"])
+            
             TradingActivityLogger.pushUpdateTrade(self.algorithm, order, orderEvent, self.book[alpha])
+            
+            self.book.pop(alpha)
         else:
-            # check if everything is updated
-            pass
-        
-        # closing the trade in the book
-        self.book.pop(alpha)
-
-        
-        #TODO #23
+            # check if db dont have this open position
+            openTrades = pd.DataFrame(json.loads(self.getOpenTradesDB())["rows"])
+            if alpha in list(openTrades["alpha"]):
+                # if yes, use broker ids to take data from closed trades
+                for brokerId in order.BrokerId
+                    closedTrades = self.getClosedTradesBroker(brokerId)
+                    #TODO #27
+                    # push closed trade - new trade essentially
+            else:
+                self.book.pop(alpha)
 
 if __name__ == "__main__":
     tradeBook = TradeBook(1, oandaTocken)
