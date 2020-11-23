@@ -18,6 +18,9 @@ class FridayGoldRush(AlphaModel):
         dt = algorithm.Time
         insights = []
         
+        insights.append(
+                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+            )
         # check if Thursday and Friday are business days otherwise do nothing
         if dt.weekday() == 3:
             calendar = algorithm.TradingCalendar.GetDaysByType(
