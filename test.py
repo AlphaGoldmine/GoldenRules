@@ -37,7 +37,8 @@ trade = requests.get(tradeUrl, headers=openTradesHeader).json()
 # print(json.dumps(trade, indent=2))
 
 
-order = 4616
+
+order = 4622
 tradesUrl = f"{accUrl}/{accId}/trades/{order}"
 transactionUrl = f"{accUrl}/{accId}/transactions/{order}"
 
