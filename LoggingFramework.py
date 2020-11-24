@@ -107,5 +107,8 @@ class TradingActivityLogger:
     
     @staticmethod
     def pushUpdateTrade(algorithm, book):
+        colsToArray = ["cOrderId", "cBrokerId", "oOrderId", "oBrokerId", "stopLimitPrice"]
         book.update({"apikey": apiKey})
+        for col in colsToArray:
+            book.update([col, Utility.asArray(book[col])])
         algorithm.Download(Config.tradeBookUrl, {k:str(v) for k,v in book.items()})
