@@ -64,3 +64,5 @@ print(json.dumps(trades, indent=2))
 
 
 # print(parse(trade["openTime"]).replace(tzinfo=None))
+
+print(list(map(int, ["123", "2"])))

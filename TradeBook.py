@@ -105,7 +105,7 @@ class TradeBook:
                 if brokerId in trades:
                     if "closingTransactionIDs" not in trades[brokerId]:
                         if int(trades[brokerId]["closingTransactionIDs"]) not in self.tradeBook[alpha]["cBrokerId"]:
-                            self.tradeBook[alpha]["cBrokerId"].append(int(trades[brokerId]["closingTransactionIDs"]))
+                            self.tradeBook[alpha]["cBrokerId"] += list(map(int, trades[brokerId]["closingTransactionIDs"]))
                     
                     openTrades.update({brokerId:trades.pop(brokerId)})
                 else:
