@@ -87,48 +87,59 @@ class TradeBook:
         # TODO #25
         pass
 
-    def openTradeQC(self, order, orderEvent):
-        
-        self.updateTradeQC()
-        tags = Config.spiltHash.findall(order.Tag)
-        if len(tags) < 2:
-            tags = [order.Tag, f"ALPHA - {str(order.Symbol)}"]
-        alpha = tags[1]
+    def openTradeBook(self, alpha, order, orderEvent):
+        self.book[alpha] = {
+            "symbol": order.Symbol,
+            "alpha": alpha,
+            "curQuantity": order.Quantity,
+            "state": "OPEN",
+            "oTime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None),
+            "oPrice": orderEvent.FillPrice,
+            "stopLimitPrice": Utility.asArray([
+                orderEvent.StopPrice if orderEvent.StopPrice is not None else 0, 
+                orderEvent.LimitPrice if orderEvent.LimitPrice is not None else 0
+                ]),
+            "iniQuantity": order.Quantity,
+            "securityType": algorithm.Securities[order.Symbol].__class__.__name__,
+            "orderFee": orderEvent.OrderFee.Value.Amount,
+            "currency": order.PriceCurrency,
+            "oOrderId": order.Id,
+            "oBrokerId": Utility.asArray(order.BrokerId),
+            "unrealizedPL": 0,
+            "marginUsed": 0,
+            "financing": 0,
+            "realizedPL": 0,
+            "cTime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None),
+            "cPrice": orderEvent.FillPrice,
+            "cOrderId": order.Id,
+            "cBrokerId": Utility.asArray(order.BrokerId),
+        }
 
+    def openTradeQC(self, order, orderEvent):
+        alpha = Utility.splitTag(order.Tag)[1]
         if alpha not in self.book:
-            self.book[alpha] = {
-                "symbol": order.Symbol,
-                "alpha": alpha,
-                "curQuantity": order.Quantity,
-                "state": "OPEN",
-                "oOrderId": order.Id,
-                "oBrokerId": order.BrokerId,
-                "orderFee": orderEvent.OrderFee.Value.Amount,
-                "unrealizedPL": 0,
-                "marginUsed": 0,
-            }
-        
+            self.openTradeBook(alpha, order, orderEvent)
+        else:
+            self.updateTradeQC()
+
         for brokerId in order.BrokerId:
             trade = self.broker.getTrade(brokerId)
             self.book[alpha]["marginUsed"] += int(trade["marginUsed"])
 
-        TradingActivityLogger.pushOpenTrade(self.algorithm, order, orderEvent, self.book[alpha])
+        TradingActivityLogger.pushUpdateTrade(self.algorithm, self.book[alpha])
         
     def closeTradeQC(self, order, orderEvent):
-        tags = Config.spiltHash.findall(order.Tag)
-        if len(tags) < 2:
-            tags = [order.Tag, f"ALPHA-{str(order.Symbol)}"]
-        alpha = tags[1]
+        alpha = Utility.splitTag(order.Tag)[1]
         if alpha in self.book:
             self.book[alpha]["state"] = "CLOSED"
             self.book[alpha]["curQuantity"] = 0
             self.book[alpha]["orderFee"] += orderEvent.OrderFee.Value.Amount
-            self.book[alpha]["unrealizedPL"] = 0
             
             trades = self.broker.getTrade(alpha["oBrokerId"])
             for trade in trades:
                 self.book[alpha]["realizedPL"] += float(trade["realizedPL"])
                 self.book[alpha]["financing"] += float(trade["financing"])
+                self.book[alpha]["unrealizedPL"] += float(trade["unrealizedPL"])
             
             TradingActivityLogger.pushUpdateTrade(self.algorithm, order, orderEvent, self.book[alpha])
             
