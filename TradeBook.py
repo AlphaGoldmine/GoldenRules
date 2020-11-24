@@ -61,6 +61,14 @@ class OandaBroker:
 
 class TradeBook:
     file = "TradeBook.json"
+
+    summables = [
+        "currentUnits",
+        "unrealizedPL",
+        "marginUsed",
+        "financing",
+        "realizedPL",
+    ]
     def __init__(self, algorithm, token):
         self.algorithm = algorithm
         self.broker = OandaBroker(token)
@@ -85,13 +93,46 @@ class TradeBook:
         #TODO #26
         return dict
     
+    def updateTradeBook(self):
+        # TODO #33 UpdateTradeBook for alpha, or for each alpha
+        #connect to broker and get all open positions
+        trades = {int(trade["id"]): trade for trade in self.broker.getOpenTrades()}
+
+        for alpha in self.tradeBook:
+            brokerIds = self.tradeBook[alpha]["oBrokerId"]
+            closedTrades = {}
+            openTrades = {}
+            for brokerId in brokerIds:
+                if brokerId in trades:
+                    if "closingTransactionIDs" not in trades[brokerId]:
+                        if int(trades[brokerId]["closingTransactionIDs"]) not in self.tradeBook[alpha]["cBrokerId"]:
+                            self.tradeBook[alpha]["cBrokerId"].append(int(trades[brokerId]["closingTransactionIDs"]))
+                    
+                    openTrades.update({brokerId:trades.pop(brokerId)})
+                else:
+                    # what if closed trade is not reflected during updateTradeBook?
+                    pass
+            
+            for col in self.summables:
+                self.tradeBook[alpha][col] = sum([int(x[col]) for x in openTrades])
+        
+
+        # TODO #36 if open trade is not in the book during updateTradeBook
+        if not trades:
+            pass
+            
+            
+            
+            
+        
+
+
     def updateTradeQC(self, order, orderEvent):
         alpha = Utility.splitTag(order.Tag)[1]
         if alpha not in self.tradeBook:
             self.openNewTradeQC(alpha, order, orderEvent)
             return
         
-        # TODO #33 UpdateTradeBook for alpha, or for each alpha
         holdings = {}
         for holdingId in self.tradeBook[alpha]["oBrokerId"]:
             holdings.update({holdingId: self.broker.getTrade(holdingId)})
@@ -149,7 +190,7 @@ class TradeBook:
         # TODO #32 Create logic for downscaling
         pass
 
-    def opentradeBook(self, alpha, order, orderEvent):
+    def openTradeBook(self, alpha, order, orderEvent):
         self.tradeBook[alpha] = {
             "symbol": order.Symbol,
             "alpha": alpha,
