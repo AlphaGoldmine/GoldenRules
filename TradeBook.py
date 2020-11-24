@@ -94,7 +94,6 @@ class TradeBook:
         return dict
     
     def updateTradeBook(self):
-        # TODO #33 UpdateTradeBook for alpha, or for each alpha
         #connect to broker and get all open positions
         trades = {int(trade["id"]): trade for trade in self.broker.getOpenTrades()}
 
