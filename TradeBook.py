@@ -5,26 +5,12 @@ import os
 from apiSecrets import oandaTocken
 from LoggingFramework import TradingActivityLogger, Config, Utility
 
-class TradeBook:
+class OandaBroker:
     url = "https://api-fxpractice.oanda.com/v3/accounts"
-    file = "TradeBook.json"
-    def __init__(self, algorithm, token):
-        self.algorithm = algorithm
+    def __init__(self, token):
         self.__token = token
         self.__accId = self.getAccountId()
-        self.book = {}
-
-    def openTradeBookQC(self):
-        tradesBroker = self.getOpenTradesBroker()
-        tradesDB = self.getOpenTradesDB()
-
-        matched = []
-        unmatched = []
-        
-        closed = ['439', '432', '425', '418', '409']
-
-        # self.writeOpenTradesFile(trades)
-
+    
     def getAccountId(self):
         header = {
             "Authorization": self.__token,
@@ -32,7 +18,7 @@ class TradeBook:
         }
         return requests.get(self.url, headers=header).json()["accounts"][0]["id"]
 
-    def getOpenTradesBroker(self):
+    def getOpenTrades(self):
         header = {
             "Authorization": self.__token,
             "accountID": self.__accId,
@@ -41,7 +27,7 @@ class TradeBook:
         url = f"{self.url}/{self.__accId}/openTrades"
         return requests.get(url, headers=header).json()["trades"]
     
-    def getTradeBroker(self, brokerId):
+    def getTrade(self, brokerId):
         header = {
             "Authorization": self.__token,
             "accountID": self.__accId,
@@ -50,7 +36,7 @@ class TradeBook:
         url = f"{self.url}/{self.__accId}/trades/{brokerId}"
         return requests.get(url, headers=header).json()["trades"]
     
-    def getClosedTradesBroker(self, brokerId) -> list:
+    def getClosedTrades(self, brokerId) -> list:
         header = {
             "Authorization": self.__token,
             "accountID": self.__accId,
@@ -58,6 +44,25 @@ class TradeBook:
         }
         url = f"{self.url}/{self.__accId}/transactions/{brokerId}"
         return requests.get(url, headers=header).json()["transaction"]["tradesClosed"]
+
+
+class TradeBook:
+    file = "TradeBook.json"
+    def __init__(self, algorithm, token):
+        self.algorithm = algorithm
+        self.broker = OandaBroker(token)
+        self.book = {}
+
+    def openTradeBookQC(self):
+        tradesBroker = self.broker.getOpenTrades()
+        tradesDB = self.getOpenTradesDB()
+
+        matched = []
+        unmatched = []
+        
+        closed = ['439', '432', '425', '418', '409']
+
+        # self.writeOpenTradesFile(trades)
 
     def getOpenTradesFile(self):
         #TODO #23
@@ -104,7 +109,7 @@ class TradeBook:
             }
         
         for brokerId in order.BrokerId:
-            trade = self.getTradeBroker(brokerId)
+            trade = self.broker.getTrade(brokerId)
             self.book[alpha]["marginUsed"] += int(trade["marginUsed"])
 
         TradingActivityLogger.pushOpenTrade(self.algorithm, order, orderEvent, self.book[alpha])
@@ -120,7 +125,7 @@ class TradeBook:
             self.book[alpha]["orderFee"] += orderEvent.OrderFee.Value.Amount
             self.book[alpha]["unrealizedPL"] = 0
             
-            trades = self.getTradeBroker(alpha["oBrokerId"])
+            trades = self.broker.getTrade(alpha["oBrokerId"])
             for trade in trades:
                 self.book[alpha]["realizedPL"] += float(trade["realizedPL"])
                 self.book[alpha]["financing"] += float(trade["financing"])
@@ -134,7 +139,7 @@ class TradeBook:
             if alpha in list(openTrades["alpha"]):
                 # if yes, use broker ids to take data from closed trades
                 for brokerId in order.BrokerId
-                    closedTrades = self.getClosedTradesBroker(brokerId)
+                    closedTrades = self.broker.getClosedTrades(brokerId)
                     #TODO #27
                     # push closed trade - new trade essentially
             else:
@@ -143,5 +148,5 @@ class TradeBook:
 if __name__ == "__main__":
     tradeBook = TradeBook(1, oandaTocken)
     tradeBook.openTradeBookQC()
-    print(json.dumps(tradeBook.getOpenTradesBroker(), indent=2))
+    print(json.dumps(tradeBook.broker.getOpenTrades(), indent=2))
     # tradeBook.writeOpenTradesFile()
