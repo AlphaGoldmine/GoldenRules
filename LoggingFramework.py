@@ -27,16 +27,19 @@ class Utility:
     def asArray(l):
         l2str = ','.join(f'"{x}"' for x in l)
         return f'{{{l2str}}}'
-
+    
+    @staticmethod
+    def splitTag(tag):
+        tags = Config.spiltHash.findall(tag)
+        if len(tags) < 2:
+            tags = [tag, "@UserName"]
+        return tags
 
 class TradingActivityLogger:
     
     @staticmethod
     def pushFillCancelEvent(algorithm, order, orderEvent):
-        tags = Config.spiltHash.findall(order.Tag)
-        if len(tags) < 2:
-            tags = [order.Tag, "ALPHA"]
-        
+        tags = Utility.splitTag(order.Tag)        
         spl = Config.emergencySplit.findall(tags[0])
         if not spl:
             action = tags[0]
@@ -103,23 +106,6 @@ class TradingActivityLogger:
         algorithm.Download(Config.tradeBookUrl, headers)
     
     @staticmethod
-    def pushUpdateTrade(algorithm, order, orderEvent, book):
-        headers = {
-            "apikey": apiKey,
-            "symbol": str(order.Symbol),
-            "alpha": book["alpha"],
-            "state": "OPEN",
-            "openTime": str(order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None)),
-            "openPrice": str(orderEvent.FillPrice),
-            "stopLimitPrice": Utility.asArray([
-                orderEvent.StopPrice if orderEvent.StopPrice is not None else 0, 
-                orderEvent.LimitPrice if orderEvent.LimitPrice is not None else 0
-                ]),
-            "iniQuantity": str(order.Quantity),
-            "securityType": algorithm.Securities[order.Symbol].__class__.__name__,
-            "orderFee": str(orderEvent.OrderFee.Value.Amount),
-            "currency": order.PriceCurrency,
-            "oOrderId": str(order.Id),
-            "oBrokerId": Utility.asArray(order.BrokerId),
-        }
-        algorithm.Download(Config.tradeBookUrl, headers)
+    def pushUpdateTrade(algorithm, book):
+        book.update({"apikey": apiKey})
+        algorithm.Download(Config.tradeBookUrl, {k:str(v) for k,v in book.items()})
