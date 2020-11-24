@@ -52,10 +52,7 @@ class GoldenRules(QCAlgorithm):
                 TradingActivityLogger.pushFillCancelEvent(self, order, orderEvent)
         
                 if orderEvent.Status == OrderStatus.Filled:
-                    if self.Portfolio[orderEvent.Symbol].Invested:
-                        self.tradeBook.openTradeQC()
-                    else:
-                        self.tradeBook.closeTradeQC()
+                    self.tradeBook.updateTradeQC(order, orderEvent)
 
 
             
