@@ -52,7 +52,8 @@ class GoldenRules(QCAlgorithm):
                 TradingActivityLogger.pushFillCancelEvent(self, order, orderEvent)
         
                 if orderEvent.Status == OrderStatus.Filled:
-                    self.tradeBook.updateTradeQC()
+                    self.tradeBook.updateTradeQC(order, orderEvent)
+
 
             
     def setAlphas(self, fedStatemtents):
