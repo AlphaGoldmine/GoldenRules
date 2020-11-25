@@ -126,14 +126,12 @@ class TradeBook:
             openTrades = {}
             for brokerId in brokerIds:
                 if brokerId in trades:
-                    if "closingTransactionIDs" not in trades[brokerId]:
-                        if int(trades[brokerId]["closingTransactionIDs"]) not in self.tradeBook[alpha]["cBrokerId"]:
-                            self.tradeBook[alpha]["cBrokerId"] += list(map(int, trades[brokerId]["closingTransactionIDs"]))
-                    
+                    if "closingTransactionIDs" in trades[brokerId]:
+                        self.tradeBook[alpha]["cBrokerId"] = list(map(int, trades[brokerId]["closingTransactionIDs"]))
                     openTrades.update({brokerId:trades.pop(brokerId)})
                 else:
                     # what if closed trade is not reflected during updateTradeBook?
-                    pass
+                    closedTrades.update({brokerId:self.broker.getTrade(brokerId)})
             
             for col in self.summables:
                 self.tradeBook[alpha][col] = sum([int(x[col]) for x in openTrades])
