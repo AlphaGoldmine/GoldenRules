@@ -1,11 +1,40 @@
-from BasicUniverseSelectionModel import BasicUniverseSelectionModel
-from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
-from AlphaModels import *
-from LoggingFramework import TradingActivityLogger
-from TradeBookQC import TradeBook
-from apiSecrets import apiKey, oandaTocken
+from clr import AddReference
+AddReference("System")
+AddReference("QuantConnect.Algorithm")
+AddReference("QuantConnect.Algorithm.Framework")
+AddReference("QuantConnect.Common")
+
+from System import *
+from QuantConnect import *
+from QuantConnect.Orders import *
+from QuantConnect.Algorithm import *
+from QuantConnect.Algorithm.Framework import *
+from QuantConnect.Algorithm.Framework.Alphas import *
+from QuantConnect.Algorithm.Framework.Execution import *
+from QuantConnect.Algorithm.Framework.Portfolio import *
+from QuantConnect.Algorithm.Framework.Selection import *
+from QuantConnect.Brokerages import *
+
+from Body.AlphaModels.FridayGoldRush import FridayGoldRush
+# from AlphaModels.TurnaroundTuesday import TurnaroundTuesday
+# from AlphaModels.InterestsOverWeekEnd import InterestsOverWeekEnd
+# from AlphaModels.ShortSummer import ShortSummer
+# from AlphaModels.EuroBoost import EuroBoost
+# from AlphaModels.EuroBust import EuroBust
+# from AlphaModels.PreFOMCAnnouncementDrift import PreFOMCAnnouncementDrift
+# from AlphaModels.BuyTripleWitching import BuyTripleWitching
+# from AlphaModels.WindowDressing import WindowDressing
+# from AlphaModels.SellTripleWitching import SellTripleWitching
+
+
+from Body.BasicUniverseSelectionModel import BasicUniverseSelectionModel
+from Body.BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
+from Body.LoggingFramework import TradingActivityLogger
+from Body.TradeBookQC import TradeBook
+from Body.apiSecrets import apiKey, oandaTocken
 import pandas as pd
 import json
+from datetime import timedelta
 
 class GoldenRules(QCAlgorithm):
     def Initialize(self):
@@ -14,7 +43,7 @@ class GoldenRules(QCAlgorithm):
         self.SetCash(100000)  # Set Strategy Cash
         self.positionRisk = 0.03 # Set max portfolio loss percentage per trade
 
-        self.backtest = True
+        self.backtest = False
 
         self.SetTimeZone(TimeZones.NewYork)
         self.UniverseSettings.Resolution = Resolution.Minute
@@ -43,7 +72,12 @@ class GoldenRules(QCAlgorithm):
         statement = (data["type"] != "Minutes") & (data["type"] != "") & (data["status"] == "") & (data["bank"] == "FED")
         self.fedStatemtents = list(data[statement]["datetime"])
 
-    
+    def OnData(self, data):
+        if self.Time.minute % 5 == 0:
+            for key in data.Keys:
+                if str(key) == "XAUUSD":
+                    self.Liquidate(key, "#Liquidate#ALHPA")
+
     def OnOrderEvent(self, orderEvent):
         # push fill and cancel events
         if orderEvent.Status == OrderStatus.Filled or orderEvent.Status == OrderStatus.Canceled:
@@ -58,16 +92,16 @@ class GoldenRules(QCAlgorithm):
 
             
     def setAlphas(self, fedStatemtents):
-        self.AddAlpha(TurnaroundTuesday())
+        # self.AddAlpha(TurnaroundTuesday())
         self.AddAlpha(FridayGoldRush())
-        self.AddAlpha(InterestsOverWeekEnd())
-        self.AddAlpha(ShortSummer())
-        self.AddAlpha(EuroBoost(fedStatemtents))
-        self.AddAlpha(EuroBust(fedStatemtents))
-        self.AddAlpha(PreFOMCAnnouncementDrift(fedStatemtents))
-        self.AddAlpha(BuyTripleWitching())
-        self.AddAlpha(WindowDressing())
-        self.AddAlpha(SellTripleWitching())
+        # self.AddAlpha(InterestsOverWeekEnd())
+        # self.AddAlpha(ShortSummer())
+        # self.AddAlpha(EuroBoost(fedStatemtents))
+        # self.AddAlpha(EuroBust(fedStatemtents))
+        # self.AddAlpha(PreFOMCAnnouncementDrift(fedStatemtents))
+        # self.AddAlpha(BuyTripleWitching())
+        # self.AddAlpha(WindowDressing())
+        # self.AddAlpha(SellTripleWitching())
         # self.AddAlpha(ShortSuperstar())
 
     def getStrategyStopLosses(self):
