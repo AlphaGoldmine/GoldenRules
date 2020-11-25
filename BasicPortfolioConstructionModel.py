@@ -40,6 +40,7 @@ class OrdersManager:
     def placeMarketsAndStops(self, target):
         
         if target.quantity == 0:
+            # TODO #39 check for currentUnits of current position
             self.algorithm.Liquidate(target.symbol, f"#Liquidated#{target.alpha}")
         else:
             marketTicket = self.algorithm.MarketOrder(
