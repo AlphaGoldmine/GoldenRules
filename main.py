@@ -2,14 +2,14 @@ from BasicUniverseSelectionModel import BasicUniverseSelectionModel
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from AlphaModels import *
 from LoggingFramework import TradingActivityLogger
-from TradeBook import TradeBook
+from TradeBookQC import TradeBook
 from apiSecrets import apiKey, oandaTocken
 import pandas as pd
 import json
 
 class GoldenRules(QCAlgorithm):
     def Initialize(self):
-        self.SetStartDate(2000, 1, 1)  # Set Start Date
+        self.SetStartDate(2020, 1, 1)  # Set Start Date
         # self.SetEndDate(2020, 10, 8)  # Set End Date
         self.SetCash(100000)  # Set Strategy Cash
         self.positionRisk = 0.03 # Set max portfolio loss percentage per trade
@@ -32,7 +32,7 @@ class GoldenRules(QCAlgorithm):
 
         self.SetExecution(ImmediateExecutionModel())
         
-        self.tradeBook = TradeBook(self, oandaTocken)
+        # self.tradeBook = TradeBook(self, oandaTocken)
 
         if not self.backtest:
             self.Schedule.On(self.DateRules.EveryDay(), self.TimeRules.At(1,0), self.getFedStatemtents)
@@ -51,8 +51,9 @@ class GoldenRules(QCAlgorithm):
                 order = self.Transactions.GetOrderById(orderEvent.OrderId)
                 TradingActivityLogger.pushFillCancelEvent(self, order, orderEvent)
         
-                if orderEvent.Status == OrderStatus.Filled:
-                    self.tradeBook.updateTradeQC(order, orderEvent)
+            # if orderEvent.Status == OrderStatus.Filled:
+            #     order = self.Transactions.GetOrderById(orderEvent.OrderId)
+            #     self.tradeBook.updateTrade(order, orderEvent)
 
 
             

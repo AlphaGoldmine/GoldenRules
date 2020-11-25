@@ -1,13 +1,12 @@
-import requests
 import pandas as pd
 import json
-import os
 from apiSecrets import oandaTocken
 from LoggingFramework import TradingActivityLogger, Config, Utility
 
 class OandaBroker:
     url = "https://api-fxpractice.oanda.com/v3/accounts"
-    def __init__(self, token):
+    def __init__(self, algorithm, token):
+        self.algorithm = algorithm
         self.__token = token
         self.__accId = self.getAccountId()
         self.headerSpecific = {
@@ -21,27 +20,27 @@ class OandaBroker:
             "Authorization": self.__token,
             'Content-Type': 'application/json',
         }
-        return requests.get(self.url, headers=header).json()["accounts"][0]["id"]
+        return json.loads(self.algorithm.Download(self.url, header))["accounts"][0]["id"]
 
     def getOpenTrades(self):
         url = f"{self.url}/{self.__accId}/openTrades"
-        return requests.get(url, headers=self.headerSpecific).json()["trades"]
+        return json.loads(self.algorithm.Download(url, headers=self.headerSpecific))["trades"]
     
     def getTradeRequest(self, brokerId):
         url = f"{self.url}/{self.__accId}/trades/{brokerId}"
-        return requests.get(url, headers=self.headerSpecific).json()
+        return json.loads(self.algorithm.Download(url, headers=self.headerSpecific))
 
     def getTrade(self, brokerId):
         url = f"{self.url}/{self.__accId}/trades/{brokerId}"
-        return requests.get(url, headers=self.headerSpecific).json()["trade"]
+        return json.loads(self.algorithm.Download(url, headers=self.headerSpecific))["trade"]
     
     def getClosedTrades(self, brokerId) -> list:
         url = f"{self.url}/{self.__accId}/transactions/{brokerId}"
-        return requests.get(url, headers=self.headerSpecific).json()["transaction"]["tradesClosed"]
+        return json.loads(self.algorithm.Download(url, headers=self.headerSpecific))["transaction"]["tradesClosed"]
     
     def getTransaction(self, brokerId):
         url = f"{self.url}/{self.__accId}/transactions/{brokerId}"
-        return requests.get(url, headers=self.headerSpecific).json()["transaction"]
+        return json.loads(self.algorithm.Download(url, headers=self.headerSpecific))["transaction"]
     
     def getTrades(self, brokerId) -> dict:
         trades = {}
@@ -69,7 +68,7 @@ class TradeBook:
     ]
     def __init__(self, algorithm, token):
         self.algorithm = algorithm
-        self.broker = OandaBroker(token)
+        self.broker = OandaBroker(self.algorithm, token)
         self.tradeBook = {}
     
     def openTradeBook(self, alpha, order, orderEvent):
@@ -81,7 +80,7 @@ class TradeBook:
             "oTime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None),
             "oPrice": orderEvent.FillPrice,
             "initialUnits": order.Quantity,
-            "securityType": algorithm.Securities[order.Symbol].__class__.__name__,
+            "securityType": self.algorithm.Securities[order.Symbol].__class__.__name__,
             "currency": order.PriceCurrency,
             "oOrderId": [order.Id],
             "oBrokerId": order.BrokerId,
@@ -189,7 +188,7 @@ class TradeBook:
             openTrades = pd.DataFrame(json.loads(self.getOpenTradesDB())["rows"])
             if alpha in list(openTrades["alpha"]):
                 # if yes, use broker ids to take data from closed trades
-                for brokerId in order.BrokerId
+                for brokerId in order.BrokerId:
                     closedTrades = self.broker.getClosedTrades(brokerId)
                     #TODO #27
                     # push closed trade - new trade essentially
@@ -238,8 +237,3 @@ class TradeBook:
     def downscaleTrade(self, alpha):
         # TODO #32 Create logic for downscaling
         pass
-if __name__ == "__main__":
-    tradeBook = TradeBook(1, oandaTocken)
-    tradeBook.openTradeBookQC()
-    print(json.dumps(tradeBook.broker.getOpenTrades(), indent=2))
-    # tradeBook.writeOpenTradesFile()
