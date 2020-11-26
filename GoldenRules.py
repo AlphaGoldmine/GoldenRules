@@ -1,23 +1,13 @@
 from QCImports import *
+from AlphaModels import *
+from BasicUniverseSelectionModel import BasicUniverseSelectionModel
+from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
+from LoggingFramework import TradingActivityLogger
+from apiSecrets import apiKey, oandaTocken
 
-from GoldenRules.AlphaModels import *
-# from GoldenRules.AlphaModels.FridayGoldRush import FridayGoldRush
-# from AlphaModels.TurnaroundTuesday import TurnaroundTuesday
-# from AlphaModels.InterestsOverWeekEnd import InterestsOverWeekEnd
-# from AlphaModels.ShortSummer import ShortSummer
-# from AlphaModels.EuroBoost import EuroBoost
-# from AlphaModels.EuroBust import EuroBust
-# from AlphaModels.PreFOMCAnnouncementDrift import PreFOMCAnnouncementDrift
-# from AlphaModels.BuyTripleWitching import BuyTripleWitching
-# from AlphaModels.WindowDressing import WindowDressing
-# from AlphaModels.SellTripleWitching import SellTripleWitching
+apiKey = "YOUR_ALPHAGOLDMINE_API_KEY"
+oandaTocken = "Bearer YOUR_OANDA_ACCESS_TOKEN"
 
-
-from GoldenRules.BasicUniverseSelectionModel import BasicUniverseSelectionModel
-from GoldenRules.BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
-from GoldenRules.LoggingFramework import TradingActivityLogger
-from GoldenRules.TradeBookQC import TradeBook
-from GoldenRules.apiSecrets import apiKey, oandaTocken
 import pandas as pd
 import json
 
@@ -33,7 +23,7 @@ class GoldenRules(QCAlgorithm):
         self.SetTimeZone(TimeZones.NewYork)
         self.UniverseSettings.Resolution = Resolution.Minute
         self.Settings.FreePortfolioPercentage = 1
-        self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
+        # self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
         
         self.SetUniverseSelection(BasicUniverseSelectionModel(self))
 
@@ -45,7 +35,6 @@ class GoldenRules(QCAlgorithm):
         self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self, self.positionRisk))
 
         self.SetExecution(ImmediateExecutionModel())
-        
         # self.tradeBook = TradeBook(self, oandaTocken)
 
         if not self.backtest:
@@ -60,7 +49,7 @@ class GoldenRules(QCAlgorithm):
     def OnData(self, data):
         if self.Time.minute % 5 == 0:
             for key in data.Keys:
-                if str(key) == "XAUUSD":
+                if str(key) == "XAUUSD" or str(key) == "DE10YBEUR":
                     self.Liquidate(key, "#Liquidate#ALHPA")
 
     def OnOrderEvent(self, orderEvent):
@@ -79,7 +68,7 @@ class GoldenRules(QCAlgorithm):
     def setAlphas(self, fedStatemtents):
         # self.AddAlpha(TurnaroundTuesday())
         self.AddAlpha(FridayGoldRush())
-        # self.AddAlpha(InterestsOverWeekEnd())
+        self.AddAlpha(InterestsOverWeekEnd())
         # self.AddAlpha(ShortSummer())
         # self.AddAlpha(EuroBoost(fedStatemtents))
         # self.AddAlpha(EuroBust(fedStatemtents))
@@ -93,7 +82,7 @@ class GoldenRules(QCAlgorithm):
         return {
             "TurnaroundTuesday": 50,
             "FridayGoldRush": 50,
-            "InterestsOverWeekEnd": 2,
+            "InterestsOverWeekEnd": 20,
             "ShortSummer": 100,
             "EuroBoost": 0.0100,
             "EuroBust": 0.0250,

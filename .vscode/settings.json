@@ -18,5 +18,9 @@
         "/algorithms/*.py",
     ],
     "python.linting.pylintUseMinimalCheckers": false,
-    "python.linting.flake8Enabled": false
+    "python.linting.flake8Enabled": false,
+    "python.analysis.extraPaths": [
+        "/home/xetra/Programming/Lean/Algorithm.Python/stubs",
+        "/home/xetra/Programming/Lean/"
+    ]
 }

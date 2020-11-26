@@ -1,4 +1,5 @@
 from QCImports import *
+    
 import datetime
 from datetime import timedelta
 class FridayGoldRush(AlphaModel):
@@ -20,9 +21,19 @@ class FridayGoldRush(AlphaModel):
         dt = algorithm.Time
         insights = []
         
-        insights.append(
-                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
-            )
+        ### TODELETE -------
+        calendar = algorithm.TradingCalendar.GetDaysByType(
+                TradingDayType.BusinessDay, dt.date(), dt.date())
+        tradingDays = [i.Date for i in calendar]
+        
+        if len(tradingDays) >= 1:
+            if TradingDay.BusinessDay:
+                insights.append(
+                        Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                    )
+        ### TODELETE ---------
+
+
         # check if Thursday and Friday are business days otherwise do nothing
         if dt.weekday() == 3:
             calendar = algorithm.TradingCalendar.GetDaysByType(
@@ -34,6 +45,7 @@ class FridayGoldRush(AlphaModel):
                 self.marketIsTradable = True
         
         if not self.marketIsTradable: return insights
+
 
         if dt.weekday() == 3 and (dt.hour, dt.minute) == self.openAt:
             insights.append(
