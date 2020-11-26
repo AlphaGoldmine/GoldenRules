@@ -1,13 +1,4 @@
-from clr import AddReference
-AddReference("System")
-AddReference("QuantConnect.Common")
-AddReference("QuantConnect.Algorithm")
-AddReference("QuantConnect.Algorithm.Framework")
-
-from System import *
-from QuantConnect import *
-from QuantConnect.Algorithm import *
-from QuantConnect.Algorithm.Framework.Selection import ManualUniverseSelectionModel
+from QCImports import *
 class BasicUniverseSelectionModel(ManualUniverseSelectionModel):
     def __init__(self, algorithm):
         super().__init__(self.SelectCoarse(algorithm))
