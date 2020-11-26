@@ -8,14 +8,11 @@ from System import *
 from QuantConnect import *
 from QuantConnect.Orders import *
 from QuantConnect.Algorithm import *
-from QuantConnect.Algorithm.Framework import *
-from QuantConnect.Algorithm.Framework.Alphas import *
 from QuantConnect.Algorithm.Framework.Execution import *
-from QuantConnect.Algorithm.Framework.Portfolio import *
-from QuantConnect.Algorithm.Framework.Selection import *
 from QuantConnect.Brokerages import *
 
-from GoldenRules.AlphaModels.FridayGoldRush import FridayGoldRush
+from GoldenRules.AlphaModels import *
+# from GoldenRules.AlphaModels.FridayGoldRush import FridayGoldRush
 # from AlphaModels.TurnaroundTuesday import TurnaroundTuesday
 # from AlphaModels.InterestsOverWeekEnd import InterestsOverWeekEnd
 # from AlphaModels.ShortSummer import ShortSummer
