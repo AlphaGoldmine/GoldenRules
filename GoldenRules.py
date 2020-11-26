@@ -15,7 +15,7 @@ from QuantConnect.Algorithm.Framework.Portfolio import *
 from QuantConnect.Algorithm.Framework.Selection import *
 from QuantConnect.Brokerages import *
 
-from Body.AlphaModels.FridayGoldRush import FridayGoldRush
+from GoldenRules.AlphaModels.FridayGoldRush import FridayGoldRush
 # from AlphaModels.TurnaroundTuesday import TurnaroundTuesday
 # from AlphaModels.InterestsOverWeekEnd import InterestsOverWeekEnd
 # from AlphaModels.ShortSummer import ShortSummer
@@ -27,11 +27,11 @@ from Body.AlphaModels.FridayGoldRush import FridayGoldRush
 # from AlphaModels.SellTripleWitching import SellTripleWitching
 
 
-from Body.BasicUniverseSelectionModel import BasicUniverseSelectionModel
-from Body.BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
-from Body.LoggingFramework import TradingActivityLogger
-from Body.TradeBookQC import TradeBook
-from Body.apiSecrets import apiKey, oandaTocken
+from GoldenRules.BasicUniverseSelectionModel import BasicUniverseSelectionModel
+from GoldenRules.BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
+from GoldenRules.LoggingFramework import TradingActivityLogger
+from GoldenRules.TradeBookQC import TradeBook
+from GoldenRules.apiSecrets import apiKey, oandaTocken
 import pandas as pd
 import json
 from datetime import timedelta
