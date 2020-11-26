@@ -1,7 +1,7 @@
 from QCImports import *
+from LoggingFramework import TradingActivityLogger
 from math import floor
 import numpy as np
-from .LoggingFramework import TradingActivityLogger
 
 class BasicPortfolioConstructionModel(PortfolioConstructionModel):
     def __init__(self, algorithm, positionRisk):
@@ -9,7 +9,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
         self.positionRisk = positionRisk
         self.ordersManager = OrdersManager(self.algorithm)
         
-    def CreateTargets(self, algorithm, insights):
+    def CreateTargets(self, algorithm: QCAlgorithm, insights):
         tpv = self.algorithm.Portfolio.TotalPortfolioValue
         for insight in insights:
 
@@ -47,12 +47,12 @@ class OrdersManager:
             marketTicket = self.algorithm.MarketOrder(
                 target.symbol,
                 target.quantity,
-                True,
+                False,
                 f"#Entry#{target.alpha}"
             )
 
             if marketTicket.Status == OrderStatus.Filled:
-                stopPrice = marketTicket.AverageFillPrice + np.sign(-1*target.quantity) * target.stop
+                stopPrice = marketTicket.AverageFillPrice - target.stop/10 #+ np.sign(-1*target.quantity) * target.stop
                 
                 stopMarket = self.algorithm.StopMarketOrder(
                     target.symbol,

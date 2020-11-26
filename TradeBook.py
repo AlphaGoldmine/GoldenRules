@@ -2,8 +2,8 @@ import requests
 import pandas as pd
 import json
 import os
-from .apiSecrets import oandaTocken
-from .LoggingFramework import TradingActivityLogger, Config, Utility
+from apiSecrets import oandaTocken
+from LoggingFramework import TradingActivityLogger, Config, Utility
 
 class OandaBroker:
     url = "https://api-fxpractice.oanda.com/v3/accounts"

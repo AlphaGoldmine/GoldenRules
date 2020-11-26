@@ -32,6 +32,7 @@ from QuantConnect.Orders.Fills import *
 from QuantConnect.Orders.Slippage import *
 from QuantConnect.Scheduling import *
 from QuantConnect.Securities import *
+from QuantConnect.Securities.Cfd import *
 from QuantConnect.Securities.Equity import *
 from QuantConnect.Securities.Forex import *
 from QuantConnect.Securities.Interfaces import *

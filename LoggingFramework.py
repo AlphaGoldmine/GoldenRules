@@ -1,4 +1,4 @@
-from .apiSecrets import apiKey
+from apiSecrets import apiKey
 import pytz
 import re
 
@@ -51,7 +51,7 @@ class TradingActivityLogger:
             "symbol": str(order.Symbol),
             "alpha": tags[1],
             "action": action,
-            "datetime": str(order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None)),
+            "datetime": str(order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None)) if order.LastFillTime is not None else str(algorithm.Time),
             "fillPrice": str(orderEvent.FillPrice),
             "stopLimitPrice": Utility.asArray([
                 orderEvent.StopPrice if orderEvent.StopPrice is not None else 0, 
