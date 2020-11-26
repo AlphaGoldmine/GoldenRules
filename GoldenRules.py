@@ -1,15 +1,4 @@
-from clr import AddReference
-AddReference("System")
-AddReference("QuantConnect.Algorithm")
-AddReference("QuantConnect.Algorithm.Framework")
-AddReference("QuantConnect.Common")
-
-from System import *
-from QuantConnect import *
-from QuantConnect.Orders import *
-from QuantConnect.Algorithm import *
-from QuantConnect.Algorithm.Framework.Execution import *
-from QuantConnect.Brokerages import *
+from QCImports import *
 
 from GoldenRules.AlphaModels import *
 # from GoldenRules.AlphaModels.FridayGoldRush import FridayGoldRush
@@ -31,7 +20,6 @@ from GoldenRules.TradeBookQC import TradeBook
 from GoldenRules.apiSecrets import apiKey, oandaTocken
 import pandas as pd
 import json
-from datetime import timedelta
 
 class GoldenRules(QCAlgorithm):
     def Initialize(self):
