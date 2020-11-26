@@ -2,8 +2,8 @@ import requests
 import pandas as pd
 import json
 import os
-from apiSecrets import oandaTocken
-from LoggingFramework import TradingActivityLogger, Config, Utility
+from .apiSecrets import oandaTocken
+from .LoggingFramework import TradingActivityLogger, Config, Utility
 
 class OandaBroker:
     url = "https://api-fxpractice.oanda.com/v3/accounts"
@@ -83,7 +83,7 @@ class TradeBook:
             "oTime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None),
             "oPrice": orderEvent.FillPrice,
             "initialUnits": order.Quantity,
-            "securityType": algorithm.Securities[order.Symbol].__class__.__name__,
+            "securityType": self.algorithm.Securities[order.Symbol].__class__.__name__,
             "currency": order.PriceCurrency,
             "oOrderId": [order.Id],
             "oBrokerId": order.BrokerId,
@@ -206,7 +206,7 @@ class TradeBook:
             openTrades = pd.DataFrame(json.loads(self.getOpenTradesDB())["rows"])
             if alpha in list(openTrades["alpha"]):
                 # if yes, use broker ids to take data from closed trades
-                for brokerId in order.BrokerId
+                for brokerId in order.BrokerId:
                     closedTrades = self.broker.getClosedTrades(brokerId)
                     #TODO #27
                     # push closed trade - new trade essentially

@@ -1,4 +1,4 @@
-from apiSecrets import apiKey
+from .apiSecrets import apiKey
 import pytz
 import re
 

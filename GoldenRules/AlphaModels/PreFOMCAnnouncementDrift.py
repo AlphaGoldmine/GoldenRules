@@ -1,7 +1,22 @@
-import datetime
+from clr import AddReference
+AddReference("System")
+AddReference("QuantConnect.Common")
+AddReference("QuantConnect.Algorithm")
+AddReference("QuantConnect.Indicators")
+AddReference("QuantConnect.Algorithm.Framework")
+
+from System import *
+from QuantConnect import *
+from QuantConnect.Algorithm import *
+from QuantConnect.Indicators import *
+from QuantConnect.Algorithm.Framework import *
+from QuantConnect.Algorithm.Framework.Alphas import *
+QCAlgorithmFramework = QCAlgorithm
+QCAlgorithmFrameworkBridge = QCAlgorithm
+from datetime import timedelta
+
 import pytz
 import pandas as pd
-from FedAnnouncementDates import dates
 
 class PreFOMCAnnouncementDrift(AlphaModel):
     def __init__(self, fedStatemtents):

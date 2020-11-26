@@ -15,7 +15,7 @@ from QuantConnect.Algorithm.Framework.Alphas import *
 from QuantConnect.Algorithm.Framework.Portfolio import PortfolioConstructionModel
 from math import floor
 import numpy as np
-from LoggingFramework import TradingActivityLogger
+from .LoggingFramework import TradingActivityLogger
 
 class BasicPortfolioConstructionModel(PortfolioConstructionModel):
     def __init__(self, algorithm, positionRisk):
