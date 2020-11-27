@@ -4,23 +4,4 @@
         "/home/xetra/Programming/Lean/"
     ],
     "python.pythonPath": "/home/xetra/miniconda3/envs/algo/bin/python",
-    "python.linting.enabled": true,
-    "python.linting.pylintEnabled": true,
-    "python.linting.pylintArgs": [
-        "--disable=all",
-        "--enable=F, E, duplicate-key,unreachable",
-        // "--disable=E0401",
-        // "--disable=wildcard-import",
-        // "--disable=missing-docstring",
-        "--disable=W0142,W0403,W0613,W0232,R0903,R0913,C0103,R0914,C0304,F0401,W0402,E1101,W0614,C0111,C0301"
-    ],
-    "python.linting.ignorePatterns": [
-        "/algorithms/*.py",
-    ],
-    "python.linting.pylintUseMinimalCheckers": false,
-    "python.linting.flake8Enabled": false,
-    "python.analysis.extraPaths": [
-        "/home/xetra/Programming/Lean/Algorithm.Python/stubs",
-        "/home/xetra/Programming/Lean/"
-    ]
 }
