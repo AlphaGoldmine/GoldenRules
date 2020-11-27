@@ -153,6 +153,7 @@ class TradeBook:
 
     def openNewTrade(self, alpha, order, orderEvent):
         self.openTradeBook(alpha, order, orderEvent)
+        print("HalloNewTrade")
         for brokerId in order.BrokerId:
             tradeId = self.broker.getOrder(brokerId)["tradeOpenedID"]
             trade = self.broker.getTrade(tradeId)
