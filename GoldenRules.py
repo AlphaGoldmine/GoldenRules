@@ -5,9 +5,6 @@ from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from LoggingFramework import TradingActivityLogger
 from apiSecrets import apiKey, oandaTocken
 
-apiKey = "YOUR_ALPHAGOLDMINE_API_KEY"
-oandaTocken = "Bearer YOUR_OANDA_ACCESS_TOKEN"
-
 import pandas as pd
 import json
 

@@ -27,7 +27,7 @@ class FridayGoldRush(AlphaModel):
         tradingDays = [i.Date for i in calendar]
         
         if len(tradingDays) >= 1:
-            if TradingDay.BusinessDay:
+            if TradingDay().BusinessDay:
                 insights.append(
                         Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
                     )
