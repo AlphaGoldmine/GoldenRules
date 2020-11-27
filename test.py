@@ -31,7 +31,7 @@ openPositions = requests.get(oPosUrl, headers=openTradesHeader)
 # for trade in openPositions.json()["trades"]:
 #     print(json.dumps(trade, indent=2))
 
-orderID = 6636
+orderID = 6627
 tradeUrl = f"{accUrl}/{accId}/trades/{orderID}"
 trade = requests.get(tradeUrl, headers=openTradesHeader).json()
 
