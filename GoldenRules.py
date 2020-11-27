@@ -4,6 +4,7 @@ from BasicUniverseSelectionModel import BasicUniverseSelectionModel
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from LoggingFramework import TradingActivityLogger
 from apiSecrets import apiKey, oandaTocken
+from TradeBookQC import TradeBook
 
 import pandas as pd
 import json
@@ -32,7 +33,7 @@ class GoldenRules(QCAlgorithm):
         self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self, self.positionRisk))
 
         self.SetExecution(ImmediateExecutionModel())
-        # self.tradeBook = TradeBook(self, oandaTocken)
+        self.tradeBook = TradeBook(self, oandaTocken)
 
         if not self.backtest:
             self.Schedule.On(self.DateRules.EveryDay(), self.TimeRules.At(1,0), self.getFedStatemtents)
@@ -56,9 +57,9 @@ class GoldenRules(QCAlgorithm):
                 order = self.Transactions.GetOrderById(orderEvent.OrderId)
                 TradingActivityLogger.pushFillCancelEvent(self, order, orderEvent)
         
-            # if orderEvent.Status == OrderStatus.Filled:
-            #     order = self.Transactions.GetOrderById(orderEvent.OrderId)
-            #     self.tradeBook.updateTrade(order, orderEvent)
+            if orderEvent.Status == OrderStatus.Filled:
+                order = self.Transactions.GetOrderById(orderEvent.OrderId)
+                self.tradeBook.updateTrade(order, orderEvent)
 
 
             
