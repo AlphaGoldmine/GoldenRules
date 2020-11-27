@@ -59,7 +59,7 @@ class GoldenRules(QCAlgorithm):
         
             if orderEvent.Status == OrderStatus.Filled:
                 order = self.Transactions.GetOrderById(orderEvent.OrderId)
-                self.tradeBook.updateTrade(order, orderEvent)
+                self.tradeBook.openTradeBook(order, orderEvent)
 
 
             

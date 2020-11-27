@@ -1,5 +1,6 @@
 import pandas as pd
 import json
+import requests
 from apiSecrets import oandaTocken
 from LoggingFramework import TradingActivityLogger, Config, Utility
 
@@ -45,7 +46,12 @@ class OandaBroker:
     
     def getOrder(self, brokerId):
         url = f"{self.url}/{self.__accId}/orders/{brokerId}"
-        return json.loads(self.algorithm.Download(url, self.headerSpecific))["order"]
+        try:
+            trade = requests.get(url, headers=self.headerSpecific)
+            self.algorithm.Debug(trade)
+            return json.loads(self.algorithm.Download(url, self.headerSpecific))["order"]
+        except:
+            self.algorithm.Debug(url)
 
     def getTrades(self, brokerId) -> dict:
         trades = {}
@@ -76,7 +82,7 @@ class TradeBook:
         self.broker = OandaBroker(self.algorithm, token)
         self.tradeBook = {}
     
-    def openTradeBook(self, alpha, order, orderEvent):
+    def initialize(self, alpha, order, orderEvent):
         self.tradeBook[alpha] = {
             "symbol": order.Symbol,
             "alpha": alpha,
@@ -130,7 +136,7 @@ class TradeBook:
         if not trades:
             pass
 
-    def updateTrade(self, order, orderEvent):
+    def openTradeBook(self, order, orderEvent):
         tags = Utility.splitTag(order.Tag)
         alpha = tags[1]
 
@@ -143,16 +149,23 @@ class TradeBook:
 
         # open position
         if action == "Entry" or self.algorithm.Portfolio[order.Symbol].Invested:
-            self.openNewTrade(alpha, order, orderEvent)
+            if alpha not in self.tradeBook:
+                self.openNewTrade(alpha, order, orderEvent)
+            else:
+                self.openNewTrade(alpha, order, orderEvent)
         else:
         # TODO #38 Create close trade logic
             self.closeTrade(alpha, order, orderEvent)
 
         # TODO #25
     
+    def updateTrade(self, alpha, order, orderEvent):
+        
+        ...
+    
 
     def openNewTrade(self, alpha, order, orderEvent):
-        self.openTradeBook(alpha, order, orderEvent)
+        self.initialize(alpha, order, orderEvent)
         print("HalloNewTrade")
         for brokerId in order.BrokerId:
             tradeId = self.broker.getOrder(brokerId)["tradeOpenedID"]
