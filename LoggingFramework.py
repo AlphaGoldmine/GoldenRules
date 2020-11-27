@@ -5,7 +5,7 @@ import re
 class Config:
     insightsUrl = "https://api.alpha.stein.ovh/algo/insights"
     fillEventsUrl = "https://api.alpha.stein.ovh/algo/fillcancelevents"
-    tradeBookUrl = "https://api.alpha.stein.ovh/algo/tradeBook"
+    updateTradeUrl = "https://api.alpha.stein.ovh/algo/updateTrade"
     ny = pytz.timezone("America/New_York")
     orderStatus = {
         5: 'Canceled',
@@ -103,13 +103,13 @@ class TradingActivityLogger:
             "unrealizedPL": str(book["unrealizedPL"]),
             "marginUsed": str(book["marginUsed"]),
         }
-        algorithm.Download(Config.tradeBookUrl, headers)
+        algorithm.Download(Config.updateTradeUrl, headers)
     
     @staticmethod
     def pushUpdateTrade(algorithm, book):
         colsToArray = ["cOrderId", "cBrokerId", "oOrderId", "oBrokerId"]
         book.update({"apikey": apiKey})
         for col in colsToArray:
-            book.update(col=Utility.asArray(book[col]))
-        # algorithm.Download(Config.tradeBookUrl, {k:str(v) for k,v in book.items()})
-        algorithm.Debug({k:str(v) for k,v in book.items()})
+            book[col] = Utility.asArray(book[col])
+        algorithm.Download(Config.updateTradeUrl, {k:str(v) for k,v in book.items()})
+        # algorithm.Debug({k:str(v) for k,v in book.items()})
