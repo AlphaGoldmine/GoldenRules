@@ -7,7 +7,8 @@ from LoggingFramework import TradingActivityLogger, Config, Utility
 
 class OandaBroker:
     url = "https://api-fxpractice.oanda.com/v3/accounts"
-    def __init__(self, token):
+    def __init__(self, algorithm, token):
+        self.algorithm = algorithm
         self.__token = token
         self.__accId = self.getAccountId()
         self.headerSpecific = {
@@ -29,11 +30,10 @@ class OandaBroker:
     
     def getTradeRequest(self, brokerId):
         url = f"{self.url}/{self.__accId}/trades/{brokerId}"
-        return requests.get(url, headers=self.headerSpecific).json()
+        return requests.get(url, headers=self.headerSpecific)
 
     def getTrade(self, brokerId):
-        url = f"{self.url}/{self.__accId}/trades/{brokerId}"
-        return requests.get(url, headers=self.headerSpecific).json()["trade"]
+        return self.getTradeRequest(brokerId).json()["trade"]
     
     def getClosedTrades(self, brokerId) -> list:
         url = f"{self.url}/{self.__accId}/transactions/{brokerId}"
@@ -43,220 +43,154 @@ class OandaBroker:
         url = f"{self.url}/{self.__accId}/transactions/{brokerId}"
         return requests.get(url, headers=self.headerSpecific).json()["transaction"]
     
-    def getTrades(self, brokerId) -> dict:
-        trades = {}
-        tradeIds = []
-        transaction = self.getTransaction(brokerId)
-        if "tradeOpened" in transaction:
-            tradeIds.append(transaction["tradeOpened"]["tradeID"])
-        if "tradeReduced" in transaction:
-            tradeIds.append(transaction["tradeReduced"]["tradeID"])
-        if "tradesClosed" in transaction:
-            for trade in transaction["tradesClosed"]:
-                tradeIds.append(trade["tradeID"])
-        for tradeId in tradeIds:
-            trades[int(tradeId)] = self.getTrade(tradeId)
-        return trades
-
+    def getOrderRequest(self, brokerId):
+        url = f"{self.url}/{self.__accId}/orders/{brokerId}"
+        return requests.get(url, headers=self.headerSpecific)
+    
+    def getOrder(self, brokerId):
+        order = self.getOrderRequest(brokerId)
+        if order.status_code == 404:
+            order = self.getOrderRequest(brokerId)
+        return order.json()
 
 class TradeBook:
-    file = "TradeBook.json"
-
     summables = [
-        "currentUnits",
-        "unrealizedPL",
-        "marginUsed",
         "financing",
         "realizedPL",
     ]
     def __init__(self, algorithm, token):
         self.algorithm = algorithm
-        self.broker = OandaBroker(token)
+        self.broker = OandaBroker(self.algorithm, token)
         self.tradeBook = {}
     
-    def openTradeBook(self, alpha, order, orderEvent):
+    def initializeTrade(self, alpha, order, orderEvent):
         self.tradeBook[alpha] = {
             "symbol": order.Symbol,
             "alpha": alpha,
             "currentUnits": order.Quantity,
             "state": "OPEN",
-            "oTime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None),
+            "oTime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None) if order.LastFillTime is not None else self.algorithm.Time,
             "oPrice": orderEvent.FillPrice,
             "initialUnits": order.Quantity,
             "securityType": self.algorithm.Securities[order.Symbol].__class__.__name__,
             "currency": order.PriceCurrency,
-            "oOrderId": [order.Id],
-            "oBrokerId": order.BrokerId,
+            "oOrderId": [],
+            "oBrokerId": [],
+            "fees": orderEvent.OrderFee.Value.Amount,
             "unrealizedPL": 0,
             "marginUsed": 0,
             "financing": 0,
             "realizedPL": 0,
-            "cTime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None),
+            "cTime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None) if order.LastFillTime is not None else self.algorithm.Time,
             "cPrice": 0.0,
             "cOrderId": [0],
             "cBrokerId": [0],
         }
-
-    def getOpenTradesFile(self):
-        #TODO #23
-        if os.path.isfile(self.file):
-            with open(self.file, "r") as f:
-                return json.load(f)
-    
-    def writeOpenTradesFile(self, ids=0):
-        #TODO #23
-        trades = {
-            "FridayGoldRush": ids,
-            "TurnaroundTuesday": [555555555],
-        }
-        with open(self.file, 'w') as file:
-            json.dump(trades, file)
+        self.algorithm.Debug([x for x in self.tradeBook[alpha].items()])
 
     def getOpenTradesDB(self):
         #TODO #26
         return dict
     
-    def updateTradeBook(self):
-        #connect to broker and get all open positions
-        trades = {int(trade["id"]): trade for trade in self.broker.getOpenTrades()}
-
+    def updateTrade(self):
         for alpha in self.tradeBook:
-            brokerIds = self.tradeBook[alpha]["oBrokerId"]
-            closedTrades = {}
-            openTrades = {}
-            for brokerId in brokerIds:
-                if brokerId in trades:
-                    if "closingTransactionIDs" in trades[brokerId]:
-                        self.tradeBook[alpha]["cBrokerId"] = list(map(int, trades[brokerId]["closingTransactionIDs"]))
-                    openTrades.update({brokerId:trades.pop(brokerId)})
-                else:
-                    # what if closed trade is not reflected during updateTradeBook?
-                    closedTrades.update({brokerId:self.broker.getTrade(brokerId)})
-            
-            for col in self.summables:
-                self.tradeBook[alpha][col] = sum([int(x[col]) for x in openTrades])
-        
+            openTrades = list(set(self.tradeBook[alpha]["oBrokerId"]) - set(self.tradeBook[alpha]["cBrokerId"]))
+            self.updateOpenAlpha(alpha, openTrades)
+            self.downscaleAlpha(alpha)
+            TradingActivityLogger.pushUpdateTrade(self.algorithm, self.tradeBook[alpha])
 
-        # TODO #36 if open trade is not in the book during updateTradeBook
-        if not trades:
-            pass
-
-    def updateTradeQC(self, order, orderEvent):
+    def openTradeBook(self, order, orderEvent):
         tags = Utility.splitTag(order.Tag)
         alpha = tags[1]
 
-        spl = Config.emergencySplit.findall(tags[0])
-        if not spl:
-            action = tags[0]
-        else:
-            action = spl[0]
-        
-
-        # open position
-        if action == "Entry" or self.algorithm.Portfolio[order.Symbol].Invested:
-            self.openNewTradeQC(alpha, order, orderEvent)
-        else:
-        # TODO #38 Create close trade logic
-            self.closeTradeQC(alpha, order, orderEvent)
-
-        # TODO #25
-    
-
-    def openNewTradeQC(self, alpha, order, orderEvent):
-        self.openTradeBook(alpha, order, orderEvent)
-
         for brokerId in order.BrokerId:
-            trade = self.broker.getTrade(brokerId)
-            self.tradeBook[alpha]["marginUsed"] += int(trade["marginUsed"])
+            _ = self.broker.getOrder(brokerId)["order"]
+
+            if "tradeOpenedID" in _:
+                trade = self.broker.getTrade(_["tradeOpenedID"])
+                if alpha not in self.tradeBook:
+                    self.initializeTrade(alpha, order, orderEvent)
+                self.addTrade(alpha, order, orderEvent, trade)
+                TradingActivityLogger.pushUpdateTrade(self.algorithm, self.tradeBook[alpha])
+            
+            if "tradeClosedIDs" in _:
+                for brokerId in _["tradeClosedIDs"]:
+                    trade = self.broker.getTrade(brokerId)
+                    self.addIdToClosed(order, trade)
+                
+                
+                self.closeTrades(order, orderEvent)
+        
+    
+    def addTrade(self, alpha, order, orderEvent, trade):
+        self.tradeBook[alpha]["oOrderId"] = list(set(self.tradeBook[alpha]["oOrderId"] + [order.Id]))
+        self.tradeBook[alpha]["oBrokerId"] = list(set(self.tradeBook[alpha]["oBrokerId"] + [trade["id"]]))
+
+        for col in self.summables:
+            self.tradeBook[alpha][col] += float(trade[col])
+        self.tradeBook[alpha]["currentUnits"] += float(trade["currentUnits"])
+        self.tradeBook[alpha]["marginUsed"] += float(trade["marginUsed"])
+        self.tradeBook[alpha]["unrealizedPL"] += float(trade["unrealizedPL"])
+        
+        # Need to get average price, but i think i can get it from Lean
+        # Update Lean can only do it for positions not for trades
+        # so fuck it, will be the first entry price
+    
+    def addIdToClosed(self, order, trade):
+        for alpha in self.tradeBook:
+            if trade["id"] in self.tradeBook[alpha]["oBrokerId"]:
+                if trade["state"] == "CLOSED":
+                    self.tradeBook[alpha]["cOrderId"] = list(set(self.tradeBook[alpha]["cOrderId"] + [order.Id]))
+                    self.tradeBook[alpha]["cBrokerId"] = list(set(self.tradeBook[alpha]["cBrokerId"] + [trade["id"]]))
+
+    def closeTrades(self, order, orderEvent):
+        for alpha in self.tradeBook:
+            openTrades = list(set(self.tradeBook[alpha]["oBrokerId"]) - set(self.tradeBook[alpha]["cBrokerId"]))
+            if not openTrades:
+                self.liquidateAlpha(alpha, order, orderEvent)
+                continue
+
+            self.updateOpenAlpha(alpha, openTrades)
+            self.downscaleAlpha(alpha)
+
+
+    def liquidateAlpha(self, alpha, order, orderEvent):
+        self.tradeBook[alpha]["cPrice"] = orderEvent.FillPrice
+        self.tradeBook[alpha]["cTime"] = order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None) if order.LastFillTime is not None else self.algorithm.Time
+        self.tradeBook[alpha]["marginUsed"] = 0
+        self.tradeBook[alpha]["unrealizedPL"] = 0
+        self.tradeBook[alpha]["currentUnits"] = 0
+        self.tradeBook[alpha]["state"] = "CLOSED"
+        self.tradeBook[alpha]["fees"] += orderEvent.OrderFee.Value.Amount
+
+        self.tradeBook[alpha]["financing"] =0
+        self.downscaleAlpha(alpha)
 
         TradingActivityLogger.pushUpdateTrade(self.algorithm, self.tradeBook[alpha])
-        
-    def closeTradeQC(self, alpha, order, orderEvent):
-        trades = {}
-        for brokerId in order.BrokerId:
-            trades.update(self.broker.getTrades(brokerId))
-        
-        if alpha in self.tradeBook:
-            self.tradeBook[alpha]["state"] = "CLOSED"
-            self.tradeBook[alpha]["currentUnits"] = 0
-            self.tradeBook[alpha]["marginUsed"] = 0
-            self.tradeBook[alpha]["orderFee"] += orderEvent.OrderFee.Value.Amount
+        self.tradeBook.pop(alpha)
             
-            if self.tradeBook[alpha]["cBrokerId"] != [0]:
-                self.tradeBook[alpha]["cOrderId"] += [order.Id]
-                self.tradeBook[alpha]["cBrokerId"] += order.BrokerId
-            else:
-                self.tradeBook[alpha]["cOrderId"] = [order.Id]
-                self.tradeBook[alpha]["cBrokerId"] = order.BrokerId
-
-            self.tradeBook[alpha]["cPrice"] = orderEvent.FillPrice
-            self.tradeBook[alpha]["cTime"] = order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None)
-            
-            for trade in trades:
-                self.tradeBook[alpha]["realizedPL"] += float(trade["realizedPL"])
-                self.tradeBook[alpha]["financing"] += float(trade["financing"])
-                self.tradeBook[alpha]["unrealizedPL"] += float(trade["unrealizedPL"])
-            
-            TradingActivityLogger.pushUpdateTrade(self.algorithm, order, orderEvent, self.tradeBook[alpha])
-            
-            self.tradeBook.pop(alpha)
-        else:
-            return
-            # check if db dont have this open position
-            openTrades = pd.DataFrame(json.loads(self.getOpenTradesDB())["rows"])
-            if alpha in list(openTrades["alpha"]):
-                # if yes, use broker ids to take data from closed trades
-                for brokerId in order.BrokerId:
-                    closedTrades = self.broker.getClosedTrades(brokerId)
-                    #TODO #27
-                    # push closed trade - new trade essentially
-            else:
-                self.tradeBook.pop(alpha)
+    def updateOpenAlpha(self, alpha, openTrades):
+        marginUsed = 0
+        unrealizedPL = 0
+        currentUnits = 0
+        financing = 0
+        for brokerId in openTrades:
+            trade = self.broker.getTrade(brokerId)
+            marginUsed += float(trade["marginUsed"])
+            unrealizedPL += float(trade["unrealizedPL"])
+            currentUnits += float(trade["currentUnits"])
+            financing += float(trade["financing"])
+        self.tradeBook[alpha]["marginUsed"] = marginUsed
+        self.tradeBook[alpha]["unrealizedPL"] = unrealizedPL
+        self.tradeBook[alpha]["currentUnits"] = currentUnits
+        self.tradeBook[alpha]["financing"] = financing
     
-    def upscaleTrade(self, alpha, order, orderEvent):
-        # openTrade (upscaleTrade)
-        holdings = {}
-        for holdingId in self.tradeBook[alpha]["oBrokerId"]:
-            holdings.update({holdingId: self.broker.getTrade(holdingId)})
-        
-        trades = {}
-        for brokerId in order.BrokerId:
-            trades.update(self.broker.getTrades(brokerId))
-            if brokerId in trades:
-                # TODO #31 create logic in updateTradeQC for a situation when position is flipped LONG/SHORT
-                pass
-        
-        summables = [
-            "currentUnits",
-            "unrealizedPL",
-            "marginUsed",
-            "financing",
-            "realizedPL",
-        ]
-        for col in summables:
-            self.tradeBook[alpha][col] = sum([int(x[col]) for x in holdings]) + sum(int(x[col]) for x in trades)
-
-        avgPriceTrades = sum([abs(int(x["initialUnits"]))*x["price"] for x in trades])
-        avgPriceHoldings = self.tradeBook[alpha]["oPrice"] * self.tradeBook[alpha]["initialUnits"]
-        self.tradeBook[alpha]["oPrice"] = (avgPriceHoldings + avgPriceTrades) / self.tradeBook[alpha]["currentUnits"]
-        self.tradeBook[alpha]["oOrderId"] += [order.Id]
-        self.tradeBook[alpha]["oBrokerId"] += [*trades]
-        
-
-        averagebles = [
-            "cPrice",
-        ]
-
-        setables = [
-            "state",
-            "cTime",
-        ]
-    
-    def downscaleTrade(self, alpha):
-        # TODO #32 Create logic for downscaling
-        pass
-if __name__ == "__main__":
-    tradeBook = TradeBook(1, oandaTocken)
-    tradeBook.openTradeBookQC()
-    print(json.dumps(tradeBook.broker.getOpenTrades(), indent=2))
-    # tradeBook.writeOpenTradesFile()
+    def downscaleAlpha(self, alpha):
+        financing = 0
+        realizedPL = 0
+        for brokerId in self.tradeBook[alpha]:
+            trade = self.broker.getTrade(brokerId)
+            realizedPL += float(trade["realizedPL"])
+            financing += float(trade["financing"])
+        self.tradeBook[alpha]["realizedPL"] = realizedPL
+        self.tradeBook[alpha]["financing"] += financing
