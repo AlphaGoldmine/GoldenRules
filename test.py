@@ -27,15 +27,19 @@ openTradesHeader = {
 oPosUrl = f"{accUrl}/{accId}/openTrades"
 openPositions = requests.get(oPosUrl, headers=openTradesHeader)
 
+
 # for trade in openPositions.json()["trades"]:
 #     print(json.dumps(trade, indent=2))
 
-orderID = 4616
+orderID = 6205
 tradeUrl = f"{accUrl}/{accId}/trades/{orderID}"
 trade = requests.get(tradeUrl, headers=openTradesHeader).json()
 
 # print(json.dumps(trade, indent=2))
 
+order = f"{accUrl}/{accId}/orders/{orderID}"
+trade = requests.get(order, headers=openTradesHeader).json()
+print(json.dumps(trade, indent=2))
 
 
 order = 4622
@@ -60,9 +64,9 @@ trades = []
 for tradeId in tradeIds:
     trades.append(requests.get(f"{accUrl}/{accId}/trades/{tradeId}", headers=openTradesHeader).json()["trade"])
 
-print(json.dumps(trades, indent=2))
+# print(json.dumps(trades, indent=2))
 
 
 # print(parse(trade["openTime"]).replace(tzinfo=None))
 
-print(list(map(int, ["123", "2"])))
+# print(list(map(int, ["123", "2"])))

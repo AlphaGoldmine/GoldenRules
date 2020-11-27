@@ -110,5 +110,6 @@ class TradingActivityLogger:
         colsToArray = ["cOrderId", "cBrokerId", "oOrderId", "oBrokerId"]
         book.update({"apikey": apiKey})
         for col in colsToArray:
-            book.update([col, Utility.asArray(book[col])])
-        algorithm.Download(Config.tradeBookUrl, {k:str(v) for k,v in book.items()})
+            book.update(col=Utility.asArray(book[col]))
+        # algorithm.Download(Config.tradeBookUrl, {k:str(v) for k,v in book.items()})
+        algorithm.Debug({k:str(v) for k,v in book.items()})
