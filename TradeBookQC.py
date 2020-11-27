@@ -14,6 +14,7 @@ class OandaBroker:
             "accountID": self.__accId,
             "Accept-Datetime-Format": "RFC3339",
         }
+        self.algorithm.Debug(self.headerSpecific)
     
     def getAccountId(self):
         header = {
@@ -24,24 +25,28 @@ class OandaBroker:
 
     def getOpenTrades(self):
         url = f"{self.url}/{self.__accId}/openTrades"
-        return json.loads(self.algorithm.Download(url, headers=self.headerSpecific))["trades"]
+        return json.loads(self.algorithm.Download(url, self.headerSpecific))["trades"]
     
     def getTradeRequest(self, brokerId):
         url = f"{self.url}/{self.__accId}/trades/{brokerId}"
-        return json.loads(self.algorithm.Download(url, headers=self.headerSpecific))
+        return json.loads(self.algorithm.Download(url, self.headerSpecific))
 
     def getTrade(self, brokerId):
         url = f"{self.url}/{self.__accId}/trades/{brokerId}"
-        return json.loads(self.algorithm.Download(url, headers=self.headerSpecific))["trade"]
+        return json.loads(self.algorithm.Download(url, self.headerSpecific))["trade"]
     
     def getClosedTrades(self, brokerId) -> list:
         url = f"{self.url}/{self.__accId}/transactions/{brokerId}"
-        return json.loads(self.algorithm.Download(url, headers=self.headerSpecific))["transaction"]["tradesClosed"]
+        return json.loads(self.algorithm.Download(url, self.headerSpecific))["transaction"]["tradesClosed"]
     
     def getTransaction(self, brokerId):
         url = f"{self.url}/{self.__accId}/transactions/{brokerId}"
-        return json.loads(self.algorithm.Download(url, headers=self.headerSpecific))["transaction"]
+        return json.loads(self.algorithm.Download(url, self.headerSpecific))["transaction"]
     
+    def getOrder(self, brokerId):
+        url = f"{self.url}/{self.__accId}/orders/{brokerId}"
+        return json.loads(self.algorithm.Download(url, self.headerSpecific))["order"]
+
     def getTrades(self, brokerId) -> dict:
         trades = {}
         tradeIds = []
@@ -77,22 +82,24 @@ class TradeBook:
             "alpha": alpha,
             "currentUnits": order.Quantity,
             "state": "OPEN",
-            "oTime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None),
+            "oTime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None) if order.LastFillTime is not None else self.algorithm.Time,
             "oPrice": orderEvent.FillPrice,
             "initialUnits": order.Quantity,
             "securityType": self.algorithm.Securities[order.Symbol].__class__.__name__,
             "currency": order.PriceCurrency,
             "oOrderId": [order.Id],
             "oBrokerId": order.BrokerId,
+            "fees": orderEvent.OrderFee.Value.Amount,
             "unrealizedPL": 0,
             "marginUsed": 0,
             "financing": 0,
             "realizedPL": 0,
-            "cTime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None),
+            "cTime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None) if order.LastFillTime is not None else self.algorithm.Time,
             "cPrice": 0.0,
             "cOrderId": [0],
             "cBrokerId": [0],
         }
+        self.algorithm.Debug([x for x in self.tradeBook[alpha].items()])
 
     def getOpenTradesDB(self):
         #TODO #26
@@ -146,10 +153,10 @@ class TradeBook:
 
     def openNewTrade(self, alpha, order, orderEvent):
         self.openTradeBook(alpha, order, orderEvent)
-
         for brokerId in order.BrokerId:
-            trade = self.broker.getTrade(brokerId)
-            self.tradeBook[alpha]["marginUsed"] += int(trade["marginUsed"])
+            tradeId = self.broker.getOrder(brokerId)["tradeOpenedID"]
+            trade = self.broker.getTrade(tradeId)
+            self.tradeBook[alpha]["marginUsed"] += float(trade["marginUsed"])
 
         TradingActivityLogger.pushUpdateTrade(self.algorithm, self.tradeBook[alpha])
         
@@ -162,7 +169,7 @@ class TradeBook:
             self.tradeBook[alpha]["state"] = "CLOSED"
             self.tradeBook[alpha]["currentUnits"] = 0
             self.tradeBook[alpha]["marginUsed"] = 0
-            self.tradeBook[alpha]["orderFee"] += orderEvent.OrderFee.Value.Amount
+            self.tradeBook[alpha]["fees"] += orderEvent.OrderFee.Value.Amount
             
             if self.tradeBook[alpha]["cBrokerId"] != [0]:
                 self.tradeBook[alpha]["cOrderId"] += [order.Id]
