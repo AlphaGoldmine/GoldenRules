@@ -1,7 +1,4 @@
 import requests
-import pandas as pd
-import json
-import os
 from apiSecrets import oandaTocken
 from LoggingFramework import TradingActivityLogger, Config, Utility
 
@@ -54,10 +51,6 @@ class OandaBroker:
         return order.json()
 
 class TradeBook:
-    summables = [
-        "financing",
-        "realizedPL",
-    ]
     def __init__(self, algorithm, token):
         self.algorithm = algorithm
         self.broker = OandaBroker(self.algorithm, token)
@@ -67,7 +60,7 @@ class TradeBook:
         self.tradeBook[alpha] = {
             "symbol": order.Symbol,
             "alpha": alpha,
-            "currentUnits": order.Quantity,
+            "currentUnits": 0,
             "state": "OPEN",
             "oTime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None) if order.LastFillTime is not None else self.algorithm.Time,
             "oPrice": orderEvent.FillPrice,
@@ -83,8 +76,8 @@ class TradeBook:
             "realizedPL": 0,
             "cTime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None) if order.LastFillTime is not None else self.algorithm.Time,
             "cPrice": 0.0,
-            "cOrderId": [0],
-            "cBrokerId": [0],
+            "cOrderId": [],
+            "cBrokerId": [],
         }
         self.algorithm.Debug([x for x in self.tradeBook[alpha].items()])
 
@@ -117,20 +110,17 @@ class TradeBook:
                 for brokerId in _["tradeClosedIDs"]:
                     trade = self.broker.getTrade(brokerId)
                     self.addIdToClosed(order, trade)
-                
-                
                 self.closeTrades(order, orderEvent)
         
     
     def addTrade(self, alpha, order, orderEvent, trade):
         self.tradeBook[alpha]["oOrderId"] = list(set(self.tradeBook[alpha]["oOrderId"] + [order.Id]))
         self.tradeBook[alpha]["oBrokerId"] = list(set(self.tradeBook[alpha]["oBrokerId"] + [trade["id"]]))
-
-        for col in self.summables:
-            self.tradeBook[alpha][col] += float(trade[col])
         self.tradeBook[alpha]["currentUnits"] += float(trade["currentUnits"])
         self.tradeBook[alpha]["marginUsed"] += float(trade["marginUsed"])
         self.tradeBook[alpha]["unrealizedPL"] += float(trade["unrealizedPL"])
+        self.tradeBook[alpha]["financing"] += float(trade["financing"])
+        self.tradeBook[alpha]["realizedPL"] += float(trade["realizedPL"])
         
         # Need to get average price, but i think i can get it from Lean
         # Update Lean can only do it for positions not for trades
@@ -149,9 +139,9 @@ class TradeBook:
             if not openTrades:
                 self.liquidateAlpha(alpha, order, orderEvent)
                 continue
-
             self.updateOpenAlpha(alpha, openTrades)
             self.downscaleAlpha(alpha)
+            TradingActivityLogger.pushUpdateTrade(self.algorithm, self.tradeBook[alpha])
 
 
     def liquidateAlpha(self, alpha, order, orderEvent):
@@ -163,7 +153,7 @@ class TradeBook:
         self.tradeBook[alpha]["state"] = "CLOSED"
         self.tradeBook[alpha]["fees"] += orderEvent.OrderFee.Value.Amount
 
-        self.tradeBook[alpha]["financing"] =0
+        self.tradeBook[alpha]["financing"] = 0
         self.downscaleAlpha(alpha)
 
         TradingActivityLogger.pushUpdateTrade(self.algorithm, self.tradeBook[alpha])
@@ -188,7 +178,7 @@ class TradeBook:
     def downscaleAlpha(self, alpha):
         financing = 0
         realizedPL = 0
-        for brokerId in self.tradeBook[alpha]:
+        for brokerId in self.tradeBook[alpha]["cBrokerId"]:
             trade = self.broker.getTrade(brokerId)
             realizedPL += float(trade["realizedPL"])
             financing += float(trade["financing"])
