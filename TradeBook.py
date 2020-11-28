@@ -80,10 +80,6 @@ class TradeBook:
             "cBrokerId": [],
         }
         self.algorithm.Debug([x for x in self.tradeBook[alpha].items()])
-
-    def getOpenTradesDB(self):
-        #TODO #26
-        return dict
     
     def updateTrade(self):
         for alpha in self.tradeBook:
