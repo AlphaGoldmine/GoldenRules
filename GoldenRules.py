@@ -4,7 +4,7 @@ from BasicUniverseSelectionModel import BasicUniverseSelectionModel
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from LoggingFramework import TradingActivityLogger
 from apiSecrets import apiKey, oandaTocken
-from TradeBookQC import TradeBook
+from TradeBook import TradeBook
 
 import pandas as pd
 import json
