@@ -81,7 +81,7 @@ class TradeBook:
         }
         self.algorithm.Debug([x for x in self.tradeBook[alpha].items()])
     
-    def updateTrade(self):
+    def updateTradeBook(self):
         for alpha in self.tradeBook:
             openTrades = list(set(self.tradeBook[alpha]["oBrokerId"]) - set(self.tradeBook[alpha]["cBrokerId"]))
             self.updateOpenAlpha(alpha, openTrades)

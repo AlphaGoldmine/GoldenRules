@@ -30,13 +30,14 @@ class GoldenRules(QCAlgorithm):
         self.setAlphas(self.fedStatemtents)
         self.stopLosses = self.getStrategyStopLosses()
 
+        self.tradeBook = TradeBook(self, oandaTocken)
         self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self, self.positionRisk))
 
         self.SetExecution(ImmediateExecutionModel())
-        self.tradeBook = TradeBook(self, oandaTocken)
 
         if not self.backtest:
             self.Schedule.On(self.DateRules.EveryDay(), self.TimeRules.At(1,0), self.getFedStatemtents)
+            self.Schedule.On(self.DateRules.EveryDay(), self.TimeRules.At(1,0), self.tradeBook.updateTradeBook)
     
     def getFedStatemtents(self, url="https://api.alpha.stein.ovh/market/alternative/cbstatements"):
         data = pd.DataFrame(json.loads(self.Download(url, {'apikey': apiKey}))["rows"])
@@ -57,9 +58,8 @@ class GoldenRules(QCAlgorithm):
                 order = self.Transactions.GetOrderById(orderEvent.OrderId)
                 TradingActivityLogger.pushFillCancelEvent(self, order, orderEvent)
         
-            if orderEvent.Status == OrderStatus.Filled:
-                order = self.Transactions.GetOrderById(orderEvent.OrderId)
-                self.tradeBook.openTradeBook(order, orderEvent)
+                if orderEvent.Status == OrderStatus.Filled:
+                    self.tradeBook.openTradeBook(order, orderEvent)
 
 
             
