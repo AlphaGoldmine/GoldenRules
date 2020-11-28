@@ -155,32 +155,27 @@ class TradeBook:
 
         self.tradeBook[alpha]["financing"] = 0
         self.downscaleAlpha(alpha)
-
         TradingActivityLogger.pushUpdateTrade(self.algorithm, self.tradeBook[alpha])
         self.tradeBook.pop(alpha)
             
     def updateOpenAlpha(self, alpha, openTrades):
-        marginUsed = 0
-        unrealizedPL = 0
-        currentUnits = 0
-        financing = 0
+        setter = {"marginUsed": 0,"unrealizedPL": 0,"currentUnits": 0,"financing": 0}
         for brokerId in openTrades:
             trade = self.broker.getTrade(brokerId)
-            marginUsed += float(trade["marginUsed"])
-            unrealizedPL += float(trade["unrealizedPL"])
-            currentUnits += float(trade["currentUnits"])
-            financing += float(trade["financing"])
-        self.tradeBook[alpha]["marginUsed"] = marginUsed
-        self.tradeBook[alpha]["unrealizedPL"] = unrealizedPL
-        self.tradeBook[alpha]["currentUnits"] = currentUnits
-        self.tradeBook[alpha]["financing"] = financing
+            setter["marginUsed"] += float(trade["marginUsed"])
+            setter["unrealizedPL"] += float(trade["unrealizedPL"])
+            setter["currentUnits"] += float(trade["currentUnits"])
+            setter["financing"] += float(trade["financing"])
+        self.tradeBook[alpha]["marginUsed"] = setter["marginUsed"]
+        self.tradeBook[alpha]["unrealizedPL"] = setter["unrealizedPL"]
+        self.tradeBook[alpha]["currentUnits"] = setter["currentUnits"]
+        self.tradeBook[alpha]["financing"] = setter["financing"]
     
     def downscaleAlpha(self, alpha):
-        financing = 0
-        realizedPL = 0
+        setter = {"financing":0,"realizedPL":0}
         for brokerId in self.tradeBook[alpha]["cBrokerId"]:
             trade = self.broker.getTrade(brokerId)
-            realizedPL += float(trade["realizedPL"])
-            financing += float(trade["financing"])
-        self.tradeBook[alpha]["realizedPL"] = realizedPL
-        self.tradeBook[alpha]["financing"] += financing
+            setter["realizedPL"] += float(trade["realizedPL"])
+            setter["financing"] += float(trade["financing"])
+        self.tradeBook[alpha]["realizedPL"] = setter["realizedPL"]
+        self.tradeBook[alpha]["financing"] += setter["financing"]
