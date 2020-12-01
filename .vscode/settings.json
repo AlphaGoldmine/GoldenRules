@@ -4,4 +4,8 @@
         "/home/xetra/Programming/Lean/"
     ],
     "python.pythonPath": "/home/xetra/miniconda3/envs/algo/bin/python",
+    "python.analysis.extraPaths": [
+        "/home/xetra/Programming/Lean/Algorithm.Python/stubs",
+        "/home/xetra/Programming/Lean/"
+    ],
 }

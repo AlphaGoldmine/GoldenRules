@@ -46,7 +46,7 @@ class OandaBroker:
     
     def getOrder(self, brokerId):
         order = self.getOrderRequest(brokerId)
-        if order.status_code == 404:
+        while order.status_code == 404:
             order = self.getOrderRequest(brokerId)
         return order.json()
 
@@ -130,16 +130,18 @@ class TradeBook:
                     self.tradeBook[alpha]["cBrokerId"] = list(set(self.tradeBook[alpha]["cBrokerId"] + [trade["id"]]))
 
     def closeTrades(self, order, orderEvent):
+        alphasToDrop = []
         for alpha in self.tradeBook:
             openTrades = list(set(self.tradeBook[alpha]["oBrokerId"]) - set(self.tradeBook[alpha]["cBrokerId"]))
             if not openTrades:
                 self.liquidateAlpha(alpha, order, orderEvent)
+                alphasToDrop.append(alpha)
                 continue
             self.updateOpenAlpha(alpha, openTrades)
             self.downscaleAlpha(alpha)
             TradingActivityLogger.pushUpdateTrade(self.algorithm, self.tradeBook[alpha])
-
-
+        [self.tradeBook.pop(alpha) for alpha in alphasToDrop]
+        
     def liquidateAlpha(self, alpha, order, orderEvent):
         self.tradeBook[alpha]["cPrice"] = orderEvent.FillPrice
         self.tradeBook[alpha]["cTime"] = order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None) if order.LastFillTime is not None else self.algorithm.Time
@@ -152,7 +154,6 @@ class TradeBook:
         self.tradeBook[alpha]["financing"] = 0
         self.downscaleAlpha(alpha)
         TradingActivityLogger.pushUpdateTrade(self.algorithm, self.tradeBook[alpha])
-        self.tradeBook.pop(alpha)
             
     def updateOpenAlpha(self, alpha, openTrades):
         setter = {"marginUsed": 0,"unrealizedPL": 0,"currentUnits": 0,"financing": 0}
