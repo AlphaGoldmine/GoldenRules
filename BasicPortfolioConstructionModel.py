@@ -16,7 +16,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
             direction = 1 if insight.Direction == InsightDirection.Up else -1 if insight.Direction == InsightDirection.Down else 0
 
             if not self.algorithm.backtest:
-                TradingActivityLogger.pushInsights(algorithm, insight, direction)
+                TradingActivityLogger.pushInsights(insight, direction)
 
             stop = self.algorithm.stopLosses[insight.SourceModel]
             qty = floor((self.positionRisk * tpv) / stop) * direction
@@ -41,7 +41,6 @@ class OrdersManager:
     def placeMarketsAndStops(self, target):
         
         if target.quantity == 0:
-            # TODO #39 check for currentUnits of current position
             self.algorithm.Liquidate(target.symbol, f"#Liquidated#{target.alpha}")
         else:
             marketTicket = self.algorithm.MarketOrder(
@@ -52,7 +51,7 @@ class OrdersManager:
             )
 
             if marketTicket.Status == OrderStatus.Filled:
-                stopPrice = marketTicket.AverageFillPrice - target.stop/10 #+ np.sign(-1*target.quantity) * target.stop
+                stopPrice = marketTicket.AverageFillPrice + np.sign(-1*target.quantity) * target.stop
                 
                 stopMarket = self.algorithm.StopMarketOrder(
                     target.symbol,

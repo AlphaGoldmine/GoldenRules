@@ -1,6 +1,7 @@
 import requests
-from apiSecrets import oandaTocken
+from apiSecrets import oandaTocken, apiKey
 from LoggingFramework import TradingActivityLogger, Config, Utility
+import json
 
 class OandaBroker:
     url = "https://api-fxpractice.oanda.com/v3/accounts"
@@ -55,6 +56,25 @@ class TradeBook:
         self.algorithm = algorithm
         self.broker = OandaBroker(self.algorithm, token)
         self.tradeBook = {}
+        self.syncDB()
+        self.algorithm.Debug(self.tradeBook)
+
+    def syncDB(self):
+        openTrades = self.getOpenTradesDB()
+        if not openTrades:
+            self.algorithm.Debug("Database has no OPEN trades, no update needed")
+            return
+        
+        for o in openTrades:
+            self.tradeBook[o["alpha"]] = o
+        self.updateTradeBook()
+    
+    def getOpenTradesDB(self):
+        headers = {
+            "apiKey": apiKey,
+            "Content-Type": "json"
+        }
+        return requests.get(Config.getTradebookUrl, headers=headers).json()
     
     def initializeTrade(self, alpha, order, orderEvent):
         self.tradeBook[alpha] = {
@@ -79,14 +99,13 @@ class TradeBook:
             "cOrderId": [],
             "cBrokerId": [],
         }
-        self.algorithm.Debug([x for x in self.tradeBook[alpha].items()])
-    
+
     def updateTradeBook(self):
         for alpha in self.tradeBook:
             openTrades = list(set(self.tradeBook[alpha]["oBrokerId"]) - set(self.tradeBook[alpha]["cBrokerId"]))
             self.updateOpenAlpha(alpha, openTrades)
             self.downscaleAlpha(alpha)
-            TradingActivityLogger.pushUpdateTrade(self.algorithm, self.tradeBook[alpha])
+            TradingActivityLogger.pushUpdateTrade(self.tradeBook[alpha])
 
     def openTradeBook(self, order, orderEvent):
         tags = Utility.splitTag(order.Tag)
@@ -100,7 +119,7 @@ class TradeBook:
                 if alpha not in self.tradeBook:
                     self.initializeTrade(alpha, order, orderEvent)
                 self.addTrade(alpha, order, orderEvent, trade)
-                TradingActivityLogger.pushUpdateTrade(self.algorithm, self.tradeBook[alpha])
+                TradingActivityLogger.pushUpdateTrade(self.tradeBook[alpha])
             
             if "tradeClosedIDs" in _:
                 for brokerId in _["tradeClosedIDs"]:
@@ -139,7 +158,7 @@ class TradeBook:
                 continue
             self.updateOpenAlpha(alpha, openTrades)
             self.downscaleAlpha(alpha)
-            TradingActivityLogger.pushUpdateTrade(self.algorithm, self.tradeBook[alpha])
+            TradingActivityLogger.pushUpdateTrade(self.tradeBook[alpha])
         [self.tradeBook.pop(alpha) for alpha in alphasToDrop]
         
     def liquidateAlpha(self, alpha, order, orderEvent):
@@ -153,7 +172,7 @@ class TradeBook:
 
         self.tradeBook[alpha]["financing"] = 0
         self.downscaleAlpha(alpha)
-        TradingActivityLogger.pushUpdateTrade(self.algorithm, self.tradeBook[alpha])
+        TradingActivityLogger.pushUpdateTrade(self.tradeBook[alpha])
             
     def updateOpenAlpha(self, alpha, openTrades):
         setter = {"marginUsed": 0,"unrealizedPL": 0,"currentUnits": 0,"financing": 0}

@@ -1,11 +1,14 @@
 from apiSecrets import apiKey
+import requests
 import pytz
 import re
 
 class Config:
+    cbstatementsUrl = "https://api.alphagoldmine.com/market/alternative/cbstatements"
     insightsUrl = "https://api.alphagoldmine.com/algo/insights"
     fillEventsUrl = "https://api.alphagoldmine.com/algo/fillcancelevents"
     updateTradeUrl = "https://api.alphagoldmine.com/algo/updateTrade"
+    getTradebookUrl = "https://api.alphagoldmine.com/algo/getTradebook"
     ny = pytz.timezone("America/New_York")
     orderStatus = {
         5: 'Canceled',
@@ -46,71 +49,43 @@ class TradingActivityLogger:
         else:
             action = spl[0]
 
-        headers = {
-            'apikey': apiKey,
-            "symbol": str(order.Symbol),
+        body= {
+            "symbol": order.Symbol,
             "alpha": tags[1],
             "action": action,
-            "datetime": str(order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None)) if order.LastFillTime is not None else str(algorithm.Time),
-            "fillPrice": str(orderEvent.FillPrice),
+            "datetime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None) if order.LastFillTime is not None else algorithm.Time,
+            "fillPrice": orderEvent.FillPrice,
             "stopLimitPrice": Utility.asArray([
                 orderEvent.StopPrice if orderEvent.StopPrice is not None else 0, 
                 orderEvent.LimitPrice if orderEvent.LimitPrice is not None else 0
                 ]),
             "currency": order.PriceCurrency,
-            "quantity": str(order.Quantity),
+            "quantity": order.Quantity,
             "securityType": algorithm.Securities[order.Symbol].__class__.__name__,
             "orderType": order.__class__.__name__,
             "orderStatus": Config.orderStatus[orderEvent.Status],
-            "orderFee": str(orderEvent.OrderFee.Value.Amount),
+            "orderFee": orderEvent.OrderFee.Value.Amount,
             "tag": Utility.asArray(Config.splitOther.findall(order.Tag)),
-            "orderId": str(order.Id),
+            "orderId": order.Id,
             "brokerId": Utility.asArray(order.BrokerId),
         }
-        algorithm.Download(Config.fillEventsUrl, headers)
+        requests.post(Config.fillEventsUrl, headers={'apikey': apiKey}, json={k:str(v) for k,v in body.items()})
     
     @staticmethod
-    def pushInsights(algorithm, insight, direction):
-        headers = {
-            'apikey': apiKey,
-            "symbol": str(insight.Symbol),
+    def pushInsights(insight, direction):
+        body = {
+            "symbol": insight.Symbol,
             "alpha": insight.SourceModel,
-            "datetime": str(insight.GeneratedTimeUtc.astimezone(Config.ny).replace(tzinfo=None)),
-            "direction": str(direction),
-            "confidence": str(insight.Confidence) if insight.Confidence is not None else str(1.0),
+            "datetime": insight.GeneratedTimeUtc.astimezone(Config.ny).replace(tzinfo=None),
+            "direction": direction,
+            "confidence": insight.Confidence if insight.Confidence is not None else 1.0,
         }
-        algorithm.Download(Config.insightsUrl, headers)
+        requests.post(Config.insightsUrl, headers={'apikey': apiKey}, json={k:str(v) for k,v in body.items()})
     
     @staticmethod
-    def pushOpenTrade(algorithm, order, orderEvent, book):
-        headers = {
-            "apikey": apiKey,
-            "symbol": str(order.Symbol),
-            "alpha": book["alpha"],
-            "state": "OPEN",
-            "openTime": str(order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None)),
-            "openPrice": str(orderEvent.FillPrice),
-            "stopLimitPrice": Utility.asArray([
-                orderEvent.StopPrice if orderEvent.StopPrice is not None else 0, 
-                orderEvent.LimitPrice if orderEvent.LimitPrice is not None else 0
-                ]),
-            "iniQuantity": str(order.Quantity),
-            "securityType": algorithm.Securities[order.Symbol].__class__.__name__,
-            "orderFee": str(orderEvent.OrderFee.Value.Amount),
-            "currency": order.PriceCurrency,
-            "oOrderId": str(order.Id),
-            "oBrokerId": Utility.asArray(order.BrokerId),
-            "unrealizedPL": str(book["unrealizedPL"]),
-            "marginUsed": str(book["marginUsed"]),
-        }
-        algorithm.Download(Config.updateTradeUrl, headers)
-    
-    @staticmethod
-    def pushUpdateTrade(algorithm, book):
-        _book = book.copy()
+    def pushUpdateTrade(_book):
+        book = _book.copy()
         colsToArray = ["cOrderId", "cBrokerId", "oOrderId", "oBrokerId"]
-        _book.update({"apikey": apiKey})
-        for col in colsToArray:
-            _book[col] = Utility.asArray(_book[col])
-        algorithm.Download(Config.updateTradeUrl, {k:str(v) for k,v in _book.items()})
-        # algorithm.Debug({k:str(v) for k,v in book.items()})
+        for col in colsToArray: 
+            book[col] = Utility.asArray(book[col])
+        requests.post(Config.updateTradeUrl, headers={'apikey': apiKey}, json={k:str(v) for k,v in book.items()})

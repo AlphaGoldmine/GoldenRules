@@ -20,17 +20,6 @@ class InterestsOverWeekEnd(AlphaModel):
     def Update(self, algorithm, data):
         insights = []
         dt = algorithm.Time
-        ### TODELETE --------
-        calendar = algorithm.TradingCalendar.GetDaysByType(
-                TradingDayType.BusinessDay, dt.date(), dt.date())
-        tradingDays = [i.Date for i in calendar]
-        
-        if len(tradingDays) >= 1:
-            # if TradingDay().BusinessDay:
-            insights.append(
-                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
-                )
-        ### TODELETE --------
         
 
         ny = pytz.timezone("America/New_York")
