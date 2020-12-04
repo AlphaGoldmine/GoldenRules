@@ -3,6 +3,8 @@ import json
 import pandas as pd
 import datetime
 from dateutil.parser import parse
+from apiSecrets import apiKey
+from LoggingFramework import Utility, Config
 
 url = "https://api-fxpractice.oanda.com/v3"
 accUrl = f"{url}/accounts"
@@ -39,30 +41,12 @@ trade = requests.get(tradeUrl, headers=openTradesHeader).json()
 
 order = f"{accUrl}/{accId}/orders/{orderID}"
 trade = requests.get(order, headers=openTradesHeader).json()
-print(json.dumps(trade, indent=2))
+# print(json.dumps(trade, indent=2))
 
 
 order = 7069
 tradesUrl = f"{accUrl}/{accId}/trades/{order}"
 transactionUrl = f"{accUrl}/{accId}/transactions/{order}"
-
-# trade = requests.get(tradesUrl, headers=openTradesHeader)#.json()#["trade"]
-# if trade.status_code == 404:
-tradeIds = []
-transaction = requests.get(transactionUrl, headers=openTradesHeader).json()["transaction"]
-# print(json.dumps(transaction, indent=2))
-if "tradeOpened" in transaction:
-    tradeIds.append(transaction["tradeOpened"]["tradeID"])
-if "tradeReduced" in transaction:
-    tradeIds.append(transaction["tradeReduced"]["tradeID"])
-if "tradesClosed" in transaction:
-    # print(json.dumps(transaction["tradesClosed"], indent=2))
-    for trade in transaction["tradesClosed"]:
-        tradeIds.append(trade["tradeID"])
-print(tradeIds)
-trades = []
-for tradeId in tradeIds:
-    trades.append(requests.get(f"{accUrl}/{accId}/trades/{tradeId}", headers=openTradesHeader).json()["trade"])
 
 # print(json.dumps(trades, indent=2))
 
@@ -70,3 +54,21 @@ for tradeId in tradeIds:
 # print(parse(trade["openTime"]).replace(tzinfo=None))
 
 # print(list(map(int, ["123", "2"])))
+
+
+
+def getOpenTradesDB():
+    headers = {
+        "apiKey": apiKey,
+        "Content-Type": "json"
+    }
+    return requests.get(Config.getTradebookUrl, headers=headers).json()
+
+for v in getOpenTradesDB():
+    print(v)
+
+asd = {
+}
+
+for i in asd:
+    print(i)

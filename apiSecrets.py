@@ -1,2 +1,3 @@
 apiKey = "YOUR_ALPHAGOLDMINE_API_KEY"
+# apiKey = "YOUR_ALPHAGOLDMINE_API_KEY" #Steffen
 oandaTocken = "Bearer YOUR_OANDA_ACCESS_TOKEN"
