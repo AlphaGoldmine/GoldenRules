@@ -9,12 +9,14 @@ class TurnaroundTuesday(AlphaModel):
         self.predictionInterval = timedelta(days=1)
         self.marketIsTradable = False
 
-        self.openAt = (16,30)
+        self.openAt = (15,30)
         self.closeAt = (10,30)
+        
+        self.openedTrade = False
 
     def OnSecuritiesChanged(self, algorithm, changes):
         for added in changes.AddedSecurities:
-            if str(added.Symbol) == "SPX500USD":
+            if str(added.Symbol) == "SPY":
                 self.symbol = added.Symbol
                 self.sma = Sma(algorithm, self.symbol)
                 break
@@ -46,11 +48,15 @@ class TurnaroundTuesday(AlphaModel):
                 insights.append(
                     Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
                 )
-        elif dt.weekday() == 2 and (dtAware.hour, dtAware.minute) == self.closeAt:
+                self.openedTrade = True
+        
+        if not self.openedTrade: return insights
+        if dt.weekday() == 2 and (dtAware.hour, dtAware.minute) == self.closeAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
             )
             self.marketIsTradable = False
+            self.openedTrade = False
 
         return insights
 
@@ -60,8 +66,10 @@ class Sma:
     def __init__(self, algorithm, symbol):
         self.algorithm = algorithm
         self.symbol = symbol
-        self.sma = self.algorithm.SMA(str(self.symbol), 34, Resolution.Daily)
-        # self.algorithm.SetWarmUp(timedelta(days=34))
+        self.sma = self.algorithm.SMA(self.symbol, 34, Resolution.Daily)
+    
+    def warmUp(self):
+        hist = self.algorithm.History(self.symbol, ...)
         
     @property
     def tradingBelow(self):
