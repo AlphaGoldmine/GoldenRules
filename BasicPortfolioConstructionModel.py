@@ -15,8 +15,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
 
             direction = 1 if insight.Direction == InsightDirection.Up else -1 if insight.Direction == InsightDirection.Down else 0
 
-            if not self.algorithm.backtest:
-                TradingActivityLogger.pushInsights(insight, direction)
+            TradingActivityLogger.pushInsights(insight, direction)
 
             stop = self.algorithm.stopLosses[insight.SourceModel]
             qty = floor((self.positionRisk * tpv) / stop) * direction

@@ -16,8 +16,6 @@ class GoldenRules(QCAlgorithm):
         self.SetCash(100000)  # Set Strategy Cash
         self.positionRisk = 0.03 # Set max portfolio loss percentage per trade
 
-        self.backtest = False
-
         self.SetTimeZone(TimeZones.NewYork)
         self.UniverseSettings.Resolution = Resolution.Minute
         self.Settings.FreePortfolioPercentage = 1
@@ -35,9 +33,8 @@ class GoldenRules(QCAlgorithm):
 
         self.SetExecution(ImmediateExecutionModel())
 
-        if not self.backtest:
-            self.Schedule.On(self.DateRules.EveryDay(), self.TimeRules.At(1,0), self.getFedStatemtents)
-            self.Schedule.On(self.DateRules.EveryDay(), self.TimeRules.At(1,0), self.tradeBook.updateTradeBook)
+        self.Schedule.On(self.DateRules.EveryDay(), self.TimeRules.At(1,0), self.getFedStatemtents)
+        self.Schedule.On(self.DateRules.EveryDay(), self.TimeRules.At(1,0), self.tradeBook.updateTradeBook)
     
     def getFedStatemtents(self, url=Config.cbstatementsUrl):
         data = pd.DataFrame(json.loads(self.Download(url, {'apikey': apiKey}))["rows"])
@@ -54,12 +51,11 @@ class GoldenRules(QCAlgorithm):
     def OnOrderEvent(self, orderEvent):
         # push fill and cancel events
         if orderEvent.Status == OrderStatus.Filled or orderEvent.Status == OrderStatus.Canceled:
-            if not self.backtest:
-                order = self.Transactions.GetOrderById(orderEvent.OrderId)
-                TradingActivityLogger.pushFillCancelEvent(self, order, orderEvent)
-        
-                if orderEvent.Status == OrderStatus.Filled:
-                    self.tradeBook.openTradeBook(order, orderEvent)
+            order = self.Transactions.GetOrderById(orderEvent.OrderId)
+            TradingActivityLogger.pushFillCancelEvent(self, order, orderEvent)
+    
+            if orderEvent.Status == OrderStatus.Filled:
+                self.tradeBook.openTradeBook(order, orderEvent)
 
 
             

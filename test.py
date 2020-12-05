@@ -33,11 +33,11 @@ openPositions = requests.get(oPosUrl, headers=openTradesHeader)
 # for trade in openPositions.json()["trades"]:
 #     print(json.dumps(trade, indent=2))
 
-orderID = 6627
+orderID = 11589
 tradeUrl = f"{accUrl}/{accId}/trades/{orderID}"
 trade = requests.get(tradeUrl, headers=openTradesHeader).json()
 
-# print(json.dumps(trade, indent=2))
+print(json.dumps(trade, indent=2))
 
 order = f"{accUrl}/{accId}/orders/{orderID}"
 trade = requests.get(order, headers=openTradesHeader).json()
@@ -60,15 +60,12 @@ transactionUrl = f"{accUrl}/{accId}/transactions/{order}"
 def getOpenTradesDB():
     headers = {
         "apiKey": apiKey,
-        "Content-Type": "json"
+        # "Content-Type": "json"
     }
     return requests.get(Config.getTradebookUrl, headers=headers).json()
 
 for v in getOpenTradesDB():
     print(v)
 
-asd = {
-}
-
-for i in asd:
-    print(i)
+"""     "closeTime": "2020-12-04T17:10:01.944775572Z",
+    "averageClosePrice": "1833.454" """
