@@ -57,15 +57,15 @@ transactionUrl = f"{accUrl}/{accId}/transactions/{order}"
 
 
 
-def getOpenTradesDB():
-    headers = {
-        "apiKey": apiKey,
-        # "Content-Type": "json"
-    }
-    return requests.get(Config.getTradebookUrl, headers=headers).json()
+# def getOpenTradesDB():
+#     headers = {
+#         "apiKey": apiKey,
+#         # "Content-Type": "json"
+#     }
+#     return requests.get(Config.getTradebookUrl, headers=headers).json()
 
-for v in getOpenTradesDB():
-    print(v)
+# for v in getOpenTradesDB():
+#     print(v)
 
 """     "closeTime": "2020-12-04T17:10:01.944775572Z",
     "averageClosePrice": "1833.454" """
