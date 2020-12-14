@@ -25,6 +25,27 @@ class Config:
     splitOther = re.compile(r"- ([a-zA-Z0-9][^-]+)")
     emergencySplit = re.compile(r"(\w+) - ")
 
+    camelCase = {
+        "symbol": "symbol",
+        "alpha": "alpha",
+        "currentunits": "currentUnits",
+        "state": "state",
+        "otime": "oTime",
+        "oprice": "oPrice",
+        "initialunits": "initialUnits",
+        "securitytype": "securityType",
+        "currency": "currency",
+        "obrokerid": "oBrokerId",
+        "fees": "fees",
+        "unrealizedpl": "unrealizedPL",
+        "marginused": "marginUsed",
+        "financing": "financing",
+        "realizedpl": "realizedPL",
+        "ctime": "cTime",
+        "cprice": "cPrice",
+        "cbrokerid": "cBrokerId",
+    }
+
 class Utility:
     @staticmethod
     def asArray(l):
@@ -85,7 +106,7 @@ class TradingActivityLogger:
     @staticmethod
     def pushUpdateTrade(_book):
         book = _book.copy()
-        colsToArray = ["cOrderId", "cBrokerId", "oOrderId", "oBrokerId"]
-        for col in colsToArray: 
+        colsToArray = ["cBrokerId", "oBrokerId"]
+        for col in colsToArray:
             book[col] = Utility.asArray(book[col])
         requests.post(Config.updateTradeUrl, headers={'apikey': apiKey}, json={k:str(v) for k,v in book.items()})

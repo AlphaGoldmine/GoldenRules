@@ -29,12 +29,14 @@ class GoldenRules(QCAlgorithm):
         self.stopLosses = self.getStrategyStopLosses()
 
         self.tradeBook = TradeBook(self, oandaTocken)
+        self.tradeBook.syncDB()
+        
         self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self, self.positionRisk))
 
         self.SetExecution(ImmediateExecutionModel())
 
         self.Schedule.On(self.DateRules.EveryDay(), self.TimeRules.At(1,0), self.getFedStatemtents)
-        self.Schedule.On(self.DateRules.EveryDay(), self.TimeRules.At(1,0), self.tradeBook.updateTradeBook)
+        self.Schedule.On(self.DateRules.EveryDay(), self.TimeRules.At(1,0), self.tradeBook.syncDB)
     
     def getFedStatemtents(self, url=Config.cbstatementsUrl):
         data = pd.DataFrame(json.loads(self.Download(url, {'apikey': apiKey}))["rows"])
@@ -85,4 +87,4 @@ class GoldenRules(QCAlgorithm):
             "WindowDressing": 100,
             "SellTripleWitching": 350,
             "ShortSuperstar": 70,
-        }
+        }   
