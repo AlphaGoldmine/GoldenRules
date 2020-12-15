@@ -73,9 +73,6 @@ class TradeBook:
             "marginUsed": 0.0,
             "financing": 0.0,
             "realizedPL": 0.0,
-            # need to implement api if cTime is zero push null to db
-            # "cTime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None) if order.LastFillTime is not None else self.algorithm.Time,
-            # "cPrice": 0,
             "cBrokerId": [],
         }
     
@@ -86,6 +83,7 @@ class TradeBook:
         for brokerId in order.BrokerId:
             _ = self.broker.getOrder(brokerId)["order"]
 
+            alphasToClose = set()
             if "tradeOpenedID" in _:
                 trade = self.broker.getTrade(_["tradeOpenedID"])
                 if alpha not in self.book:
@@ -94,15 +92,18 @@ class TradeBook:
                 TradingActivityLogger.pushUpdateTrade(self.book[alpha])
             
             if "tradeClosedIDs" in _:
-                alphasToClose = []
                 for brokerId in _["tradeClosedIDs"]:
                     trade = self.broker.getTrade(brokerId)
                     alpha = self.getAlpha(trade)
                     if alpha is not None:
                         self.copyIdToClosed(alpha, trade)
                         self.removeTradesFromOpenTradeList(alpha, [trade])
-                        alphasToClose.append(alpha)
-                [self.closeTrades(a, orderEvent) for a in set(alphasToClose)]
+                        alphasToClose.add(alpha)
+                
+                for a in alphasToClose:
+                    self.fullUpdateAlpha(a, orderEvent)
+                    TradingActivityLogger.pushUpdateTrade(self.book[a])
+                    self.popAlphaIfNoOpenTrades(a)
     
     def getAlpha(self, trade):
         """itereate over tradebook["oBrokerId] to look for match in alpha - get alpha"""
@@ -115,33 +116,18 @@ class TradeBook:
     def copyIdToClosed(self, alpha, trade):
         self.book[alpha]["cBrokerId"] = list(set(self.book[alpha]["cBrokerId"] + [int(trade["id"])]))
 
-    def closeTrades(self, alpha, orderEvent):
+    def fullUpdateAlpha(self, alpha, orderEvent):
+        self.updateAlpha(alpha)
         if not self.book[alpha]["oBrokerId"]:
             self.liquidateAlpha(alpha, orderEvent)
-            TradingActivityLogger.pushUpdateTrade(self.book[alpha])
-            self.book.pop(alpha)
-        else:
-            self.updateAlphaWithOpenTrades(alpha)
-            self.updateAlphaWithClosedTrades(alpha)
-            TradingActivityLogger.pushUpdateTrade(self.book[alpha])
     
-    def updateAlphaWithOpenTrades(self, alpha):
-        setter = {"marginUsed": 0,"unrealizedPL": 0,"currentUnits": 0,"financing": 0}
-        for brokerId in self.book[alpha]["oBrokerId"]:
-            trade = self.broker.getTrade(brokerId)
-            setter["marginUsed"] += float(trade["marginUsed"])
-            setter["unrealizedPL"] += float(trade["unrealizedPL"])
-            setter["currentUnits"] += float(trade["currentUnits"])
-            setter["financing"] += float(trade["financing"])
-        self.book[alpha]["marginUsed"] = setter["marginUsed"]
-        self.book[alpha]["unrealizedPL"] = setter["unrealizedPL"]
-        self.book[alpha]["currentUnits"] = setter["currentUnits"]
-        self.book[alpha]["financing"] = setter["financing"]
+    def popAlphaIfNoOpenTrades(self, alpha):
+        if not self.book[alpha]["oBrokerId"]:
+            self.book.pop(alpha)
 
     def liquidateAlpha(self, alpha, orderEvent):
         self.book[alpha]["marginUsed"] = 0
         self.book[alpha]["unrealizedPL"] = 0
-        self.book[alpha]["currentUnits"] = 0
         self.book[alpha]["state"] = "CLOSED"
         self.book[alpha]["cTime"] = self.getLatestClosingTime(alpha)
         self.book[alpha]["cPrice"] = self.getAvgClosingPrice(alpha)
@@ -149,7 +135,6 @@ class TradeBook:
             self.book[alpha]["fees"] += orderEvent.OrderFee.Value.Amount
         except:
             self.book[alpha]["fees"] += 0
-        self.updateAlphaWithClosedTrades(alpha)
     
     def getAvgClosingPrice(self, alpha):
         sumUnits = 0.0
@@ -166,15 +151,32 @@ class TradeBook:
         id = max(self.book[alpha]["cBrokerId"])
         return parse(self.broker.getTrade(id)["closeTime"]).astimezone(Config.ny).replace(tzinfo=None)
     
-    def updateAlphaWithClosedTrades(self, alpha):
-        setter = {"financing":0,"realizedPL":0}
-        for brokerId in self.book[alpha]["cBrokerId"]:
-            trade = self.broker.getTrade(brokerId)
-            setter["realizedPL"] += float(trade["realizedPL"])
-            setter["financing"] += float(trade["financing"])
-        self.book[alpha]["realizedPL"] = setter["realizedPL"]
-        self.book[alpha]["financing"] += setter["financing"]
+    def updateAlpha(self, alpha):
+        """update all trades for an alpha with trade information from broker"""
+        setter = {"realizedPL":0,"marginUsed":0,"unrealizedPL":0,"currentUnits":0,"financing":0,"initialUnits":0}
+        if self.book[alpha]["oBrokerId"]:
+            for id in self.book[alpha]["oBrokerId"]:
+                t = self.broker.getTrade(id)
+                setter["marginUsed"] += float(t["marginUsed"])
+                setter["unrealizedPL"] += float(t["unrealizedPL"])
+                setter["currentUnits"] += float(t["currentUnits"])
+                setter["initialUnits"] += float(t["initialUnits"])
+                setter["financing"] += float(t["financing"])
 
+        if self.book[alpha]["cBrokerId"]:
+            for id in self.book[alpha]["cBrokerId"]:
+                t = self.broker.getTrade(id)
+                setter["realizedPL"] += float(t["realizedPL"])
+                setter["financing"] += float(t["financing"])
+                setter["currentUnits"] += float(t["currentUnits"])
+                setter["initialUnits"] += float(t["initialUnits"])
+        
+        self.book[alpha]["realizedPL"] = setter["realizedPL"]
+        self.book[alpha]["marginUsed"] = setter["marginUsed"]
+        self.book[alpha]["unrealizedPL"] = setter["unrealizedPL"]
+        self.book[alpha]["currentUnits"] = setter["currentUnits"]
+        self.book[alpha]["initialUnits"] = setter["initialUnits"]
+        self.book[alpha]["financing"] = setter["financing"]
 
     def addTrade(self, alpha, trade):
         self.book[alpha]["oBrokerId"] = list(set(self.book[alpha]["oBrokerId"] + [int(trade["id"])]))
@@ -185,11 +187,6 @@ class TradeBook:
         self.book[alpha]["financing"] += float(trade["financing"])
         self.book[alpha]["realizedPL"] += float(trade["realizedPL"])
         
-        # Need to get average price, but i think i can get it from Lean
-        # Update Lean can only do it for positions not for trades
-        # so fuck it, will be the first entry price
-    
-
     def syncDB(self):
         """Synchronizing DB with the book"""
         openTrades = self.getOpenTradesDB()
@@ -214,20 +211,13 @@ class TradeBook:
             # if in oBrokerId are trades with the status "CLOSED" then pop them
             if tradesToClose: self.removeTradesFromOpenTradeList(alpha, tradesToClose)
 
-            self.updateAlphaWithOpenTrades(alpha)
-
-            # if at least one closed trade exists, alpha will be updated with it
-            if self.book[alpha]["cBrokerId"]: self.updateAlphaWithClosedTrades(alpha)
-            
-            # if oBrokerId list is empty, then alpha needs to be liquidated
-            if not self.book[alpha]["oBrokerId"]: 
-                self.liquidateAlpha(alpha, 0)
-            
+            self.fullUpdateAlpha(alpha, 0)
             TradingActivityLogger.pushUpdateTrade(self.book[alpha])
             
-            # if alpha is liquidated drop it from book. Need a double check to be sure
-            if not self.book[alpha]["oBrokerId"]: 
-                self.book.pop(alpha)
+            # If no open trades alpha will be poped from the book.
+            self.popAlphaIfNoOpenTrades(alpha)
+        
+        self.algorithm.Debug("Database Synchronized")
 
     def getOpenTradesDB(self):
         headers = {
