@@ -60,19 +60,19 @@ class TradeBook:
         self.book[alpha] = {
             "symbol": order.Symbol,
             "alpha": alpha,
-            "currentUnits": 0,
+            "currentUnits": 0.0,
             "state": "OPEN",
             "oTime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None) if order.LastFillTime is not None else self.algorithm.Time,
             "oPrice": orderEvent.FillPrice,
-            "initialUnits": order.Quantity,
+            "initialUnits": 0.0,
             "securityType": self.algorithm.Securities[order.Symbol].__class__.__name__,
             "currency": order.PriceCurrency,
             "oBrokerId": [],
             "fees": orderEvent.OrderFee.Value.Amount,
-            "unrealizedPL": 0,
-            "marginUsed": 0,
-            "financing": 0,
-            "realizedPL": 0,
+            "unrealizedPL": 0.0,
+            "marginUsed": 0.0,
+            "financing": 0.0,
+            "realizedPL": 0.0,
             # need to implement api if cTime is zero push null to db
             # "cTime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None) if order.LastFillTime is not None else self.algorithm.Time,
             # "cPrice": 0,
@@ -179,6 +179,7 @@ class TradeBook:
     def addTrade(self, alpha, trade):
         self.book[alpha]["oBrokerId"] = list(set(self.book[alpha]["oBrokerId"] + [int(trade["id"])]))
         self.book[alpha]["currentUnits"] += float(trade["currentUnits"])
+        self.book[alpha]["initialUnits"] += float(trade["initialUnits"])
         self.book[alpha]["marginUsed"] += float(trade["marginUsed"])
         self.book[alpha]["unrealizedPL"] += float(trade["unrealizedPL"])
         self.book[alpha]["financing"] += float(trade["financing"])
