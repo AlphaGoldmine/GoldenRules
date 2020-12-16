@@ -11,7 +11,9 @@ RUN git clone \
 
 # Clone only Data Folder specify commit
 RUN cd /ENGINE && git checkout e98b31fc4c1a1b7c3951f9e94a3448ec701c09b6 -- Data
-
+# Copy Algo files
+WORKDIR /Lean/Algorithm.Python
+COPY . .
+# Run Algo from Main Folder
 WORKDIR /Lean/Launcher/bin/Debug
-
 ENTRYPOINT [ "mono", "QuantConnect.Lean.Launcher.exe" ]
