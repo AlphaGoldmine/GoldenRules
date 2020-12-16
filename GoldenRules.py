@@ -44,11 +44,11 @@ class GoldenRules(QCAlgorithm):
         statement = (data["type"] != "Minutes") & (data["type"] != "") & (data["status"] == "") & (data["bank"] == "FED")
         self.fedStatemtents = list(data[statement]["datetime"])
 
-    def OnData(self, data):
-        if self.Time.minute % 5 == 0:
-            for key in data.Keys:
-                if str(key) == "XAUUSD" or str(key) == "DE10YBEUR":
-                    self.Liquidate(key, "#Liquidate#ALHPA")
+    # def OnData(self, data):
+    #     if self.Time.minute % 5 == 0:
+    #         for key in data.Keys:
+    #             if str(key) == "XAUUSD" or str(key) == "DE10YBEUR":
+    #                 self.Liquidate(key, "#Liquidate#ALHPA")
 
     def OnOrderEvent(self, orderEvent):
         # push fill and cancel events
