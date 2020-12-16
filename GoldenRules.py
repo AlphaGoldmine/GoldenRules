@@ -70,7 +70,7 @@ class GoldenRules(QCAlgorithm):
         self.AddAlpha(EuroBust(fedStatemtents))
         self.AddAlpha(PreFOMCAnnouncementDrift(fedStatemtents))
         self.AddAlpha(BuyTripleWitching())
-        self.AddAlpha(WindowDressing())#
+        self.AddAlpha(WindowDressing())
         self.AddAlpha(SellTripleWitching())
         # self.AddAlpha(ShortSuperstar())
 
