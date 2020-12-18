@@ -1,7 +1,9 @@
-from apiSecrets import apiKey
 import requests
 import pytz
 import re
+import os
+
+apiKey = os.getenv("ALPHA_APIKEY")
 
 class Config:
     cbstatementsUrl = "https://api.alphagoldmine.com/market/alternative/cbstatements"

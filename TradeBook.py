@@ -1,6 +1,5 @@
 import requests
 from dateutil.parser import parse
-from apiSecrets import oandaTocken, apiKey
 from LoggingFramework import TradingActivityLogger, Config, Utility
 
 class OandaBroker:
@@ -51,9 +50,10 @@ class OandaBroker:
         return order.json()
 
 class TradeBook:
-    def __init__(self, algorithm, token) -> None:
+    def __init__(self, algorithm, brokerToken, apiKey) -> None:
         self.algorithm = algorithm
-        self.broker = OandaBroker(token)
+        self.apiKey = apiKey
+        self.broker = OandaBroker(brokerToken)
         self.book = {}
     
     def initializeTrade(self, alpha, order, orderEvent):
@@ -221,7 +221,7 @@ class TradeBook:
 
     def getOpenTradesDB(self):
         headers = {
-            "apiKey": apiKey,
+            "apiKey": self.apiKey,
             "Content-Type": "json"
         }
         return requests.get(Config.getTradebookUrl, headers=headers).json()
