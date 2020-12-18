@@ -3,13 +3,15 @@ from AlphaModels import *
 from BasicUniverseSelectionModel import BasicUniverseSelectionModel
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from LoggingFramework import Config, TradingActivityLogger
-from apiSecrets import apiKey, oandaTocken
 from TradeBook import TradeBook
 
 import pandas as pd
 import json
+import os
 
 class GoldenRules(QCAlgorithm):
+    oandaToken = f"Bearer {os.getenv('OANDA_KEY')}"
+    apiKey = os.getenv("ALPHA_APIKEY")
     def Initialize(self):
         self.SetStartDate(2020, 1, 1)  # Set Start Date
         # self.SetEndDate(2020, 10, 8)  # Set End Date
@@ -28,7 +30,7 @@ class GoldenRules(QCAlgorithm):
         self.setAlphas(self.fedStatemtents)
         self.stopLosses = self.getStrategyStopLosses()
 
-        self.tradeBook = TradeBook(self, oandaTocken)
+        self.tradeBook = TradeBook(self, self.oandaToken, self.apiKey)
         self.tradeBook.syncDB()
         
         self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self, self.positionRisk))
@@ -39,7 +41,7 @@ class GoldenRules(QCAlgorithm):
         self.Schedule.On(self.DateRules.EveryDay(), self.TimeRules.At(1,0), self.tradeBook.syncDB)
     
     def getFedStatemtents(self, url=Config.cbstatementsUrl):
-        data = pd.DataFrame(json.loads(self.Download(url, {'apikey': apiKey}))["rows"])
+        data = pd.DataFrame(json.loads(self.Download(url, {'apikey': self.apiKey}))["rows"])
         data["datetime"] = pd.to_datetime(data["datetime"]).dt.date
         statement = (data["type"] != "Minutes") & (data["type"] != "") & (data["status"] == "") & (data["bank"] == "FED")
         self.fedStatemtents = list(data[statement]["datetime"])
