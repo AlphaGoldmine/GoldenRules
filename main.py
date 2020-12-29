@@ -4,7 +4,7 @@ from BasicUniverseSelectionModel import BasicUniverseSelectionModel
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from LoggingFramework import Config, TradingActivityLogger
 from TradeBook import TradeBook
-
+# from apiSecrets import apiKey
 import pandas as pd
 import json
 import os
@@ -12,6 +12,7 @@ import os
 class GoldenRules(QCAlgorithm):
     oandaToken = f"Bearer {os.getenv('OANDA_KEY')}"
     apiKey = os.getenv("ALPHA_APIKEY")
+    # apiKey = apiKey
     def Initialize(self):
         self.SetStartDate(2020, 1, 1)  # Set Start Date
         # self.SetEndDate(2020, 10, 8)  # Set End Date
@@ -21,7 +22,7 @@ class GoldenRules(QCAlgorithm):
         self.SetTimeZone(TimeZones.NewYork)
         self.UniverseSettings.Resolution = Resolution.Minute
         self.Settings.FreePortfolioPercentage = 1
-        # self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
+        self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
         
         self.SetUniverseSelection(BasicUniverseSelectionModel(self))
 
