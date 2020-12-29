@@ -16,7 +16,7 @@ class TurnaroundTuesday(AlphaModel):
 
     def OnSecuritiesChanged(self, algorithm, changes):
         for added in changes.AddedSecurities:
-            if str(added.Symbol) == "SPY":
+            if str(added.Symbol) == "SPX500USD":
                 self.symbol = added.Symbol
                 self.sma = Sma(algorithm, self.symbol)
                 break
@@ -38,7 +38,7 @@ class TurnaroundTuesday(AlphaModel):
         
         
         if not self.marketIsTradable: return insights
-        if not self.sma.sma.IsReady: return insights
+        if not self.sma.IsReady: return insights
 
         ny = pytz.timezone("America/New_York")
         dtAware = ny.localize(dt)
@@ -66,11 +66,21 @@ class Sma:
     def __init__(self, algorithm, symbol):
         self.algorithm = algorithm
         self.symbol = symbol
-        self.sma = self.algorithm.SMA(self.symbol, 34, Resolution.Daily)
+        # self.sma = self.algorithm.SMA(self.symbol, 34, Resolution.Daily)
+        self.sma = SimpleMovingAverage(34)
+        self.algorithm.RegisterIndicator(self.symbol, self.sma, Resolution.Daily)
+        self.warmUp()
     
     def warmUp(self):
-        hist = self.algorithm.History(self.symbol, ...)
+        hist = self.algorithm.History(self.symbol, 34, Resolution.Daily)
+        if not hist.empty:
+            for i, row in hist.loc[self.symbol].iterrows():
+                self.sma.Update(i, row["close"])
         
     @property
     def tradingBelow(self):
         return self.algorithm.Securities[self.symbol].Close < self.sma.Current.Value
+    
+    @property
+    def IsReady(self):
+        return self.sma.IsReady
