@@ -6,11 +6,11 @@ import os
 apiKey = os.getenv("ALPHA_APIKEY")
 
 class Config:
-    cbstatementsUrl = "https://api.alphagoldmine.com/market/alternative/cbstatements"
-    insightsUrl = "https://api.alphagoldmine.com/algo/insights"
-    fillEventsUrl = "https://api.alphagoldmine.com/algo/fillcancelevents"
-    updateTradeUrl = "https://api.alphagoldmine.com/algo/updateTrade"
-    getTradebookUrl = "https://api.alphagoldmine.com/algo/getTradebook"
+    cbstatementsUrl = "https://dev.api.alphagoldmine.com/api/market/alternative/cbstatements"
+    insightsUrl = "https://dev.api.alphagoldmine.com/api/algo/insights"
+    fillEventsUrl = "https://dev.api.alphagoldmine.com/api/algo/fillcancelevents"
+    updateTradeUrl = "https://dev.api.alphagoldmine.com/api/algo/updateTrade"
+    getTradebookUrl = "https://dev.api.alphagoldmine.com/api/algo/getTradebook"
     ny = pytz.timezone("America/New_York")
     orderStatus = {
         5: 'Canceled',
@@ -30,22 +30,22 @@ class Config:
     camelCase = {
         "symbol": "symbol",
         "alpha": "alpha",
-        "currentunits": "currentUnits",
+        "currentUnits": "currentUnits",
         "state": "state",
-        "otime": "oTime",
-        "oprice": "oPrice",
-        "initialunits": "initialUnits",
-        "securitytype": "securityType",
+        "oTime": "oTime",
+        "oPrice": "oPrice",
+        "initialUnits": "initialUnits",
+        "securityType": "securityType",
         "currency": "currency",
-        "obrokerid": "oBrokerId",
+        "oBrokerId": "oBrokerId",
         "fees": "fees",
-        "unrealizedpl": "unrealizedPL",
-        "marginused": "marginUsed",
+        "unrealizedPL": "unrealizedPL",
+        "marginUsed": "marginUsed",
         "financing": "financing",
-        "realizedpl": "realizedPL",
-        "ctime": "cTime",
-        "cprice": "cPrice",
-        "cbrokerid": "cBrokerId",
+        "realizedPL": "realizedPL",
+        "cTime": "cTime",
+        "cPrice": "cPrice",
+        "cBrokerId": "cBrokerId",
     }
 
 class Utility:
