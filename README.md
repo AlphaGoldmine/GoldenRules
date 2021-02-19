@@ -46,3 +46,8 @@ The core of the LEAN Engine is written in C#; but it operates seamlessly on Linu
 
 
 [4]: https://www.quantconnect.com/
+
+### Build from Dockerfile locally
+docker build -t alphagoldmine/goldenrules .
+### Start Docker Container
+docker run --rm  --env-file $(pwd)/secrets.env -v $(pwd)/config.json:/Lean/Launcher/bin/Debug/config.json --name DEV_ALPHA alphagoldmine/goldenrules

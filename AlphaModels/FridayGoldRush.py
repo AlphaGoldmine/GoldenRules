@@ -21,17 +21,17 @@ class FridayGoldRush(AlphaModel):
         dt = algorithm.Time
         insights = []
         
-        ### DEBUG -------
-        # calendar = algorithm.TradingCalendar.GetDaysByType(
-        #         TradingDayType.BusinessDay, dt.date(), dt.date())
-        # tradingDays = [i.Date for i in calendar]
+        # DEBUG -------
+        calendar = algorithm.TradingCalendar.GetDaysByType(
+                TradingDayType.BusinessDay, dt.date(), dt.date())
+        tradingDays = [i.Date for i in calendar]
         
-        # if len(tradingDays) >= 1:
-        #     # if TradingDay().BusinessDay:
-        #     insights.append(
-        #             Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
-        #         )
-        ### DEBUG ---------
+        if len(tradingDays) >= 1:
+            # if TradingDay().BusinessDay:
+            insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                )
+        # DEBUG ---------
 
 
         # check if Thursday and Friday are business days otherwise do nothing

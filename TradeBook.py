@@ -196,8 +196,8 @@ class TradeBook:
 
         for a in openTrades:
             alpha = a["alpha"]
-            skip = ["userid", "oorderid", "corderid"]
-            self.book[alpha] = {Config.camelCase[k]:v for k,v in a.items() if k not in skip}
+            skip = ["algoId", "oorderid", "corderid"]
+            self.book[alpha] = {v for k,v in a.items() if k not in skip}
             
 
             tradesToClose = []

@@ -4,7 +4,6 @@ from BasicUniverseSelectionModel import BasicUniverseSelectionModel
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from LoggingFramework import Config, TradingActivityLogger
 from TradeBook import TradeBook
-# from apiSecrets import apiKey
 import pandas as pd
 import json
 import os
@@ -12,7 +11,6 @@ import os
 class GoldenRules(QCAlgorithm):
     oandaToken = f"Bearer {os.getenv('OANDA_KEY')}"
     apiKey = os.getenv("ALPHA_APIKEY")
-    # apiKey = apiKey
     def Initialize(self):
         self.SetStartDate(2020, 1, 1)  # Set Start Date
         # self.SetEndDate(2020, 10, 8)  # Set End Date
@@ -32,7 +30,7 @@ class GoldenRules(QCAlgorithm):
         self.stopLosses = self.getStrategyStopLosses()
 
         self.tradeBook = TradeBook(self, self.oandaToken, self.apiKey)
-        self.tradeBook.syncDB()
+        #self.tradeBook.syncDB()
         
         self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self, self.positionRisk))
 
@@ -42,7 +40,7 @@ class GoldenRules(QCAlgorithm):
         self.Schedule.On(self.DateRules.EveryDay(), self.TimeRules.At(1,0), self.tradeBook.syncDB)
     
     def getFedStatemtents(self, url=Config.cbstatementsUrl):
-        data = pd.DataFrame(json.loads(self.Download(url, {'apikey': self.apiKey}))["rows"])
+        data = pd.DataFrame(json.loads(self.Download(url, {'apiKey': self.apiKey}))["rows"])
         data["datetime"] = pd.to_datetime(data["datetime"]).dt.date
         statement = (data["type"] != "Minutes") & (data["type"] != "") & (data["status"] == "") & (data["bank"] == "FED")
         self.fedStatemtents = list(data[statement]["datetime"])
@@ -65,16 +63,16 @@ class GoldenRules(QCAlgorithm):
 
             
     def setAlphas(self, fedStatemtents):
-        self.AddAlpha(TurnaroundTuesday())
+        #self.AddAlpha(TurnaroundTuesday())
         self.AddAlpha(FridayGoldRush())
-        self.AddAlpha(InterestsOverWeekEnd())
-        self.AddAlpha(ShortSummer())
-        self.AddAlpha(EuroBoost(fedStatemtents))
-        self.AddAlpha(EuroBust(fedStatemtents))
-        self.AddAlpha(PreFOMCAnnouncementDrift(fedStatemtents))
-        self.AddAlpha(BuyTripleWitching())
-        self.AddAlpha(WindowDressing())
-        self.AddAlpha(SellTripleWitching())
+        #self.AddAlpha(InterestsOverWeekEnd())
+        #self.AddAlpha(ShortSummer())
+        #self.AddAlpha(EuroBoost(fedStatemtents))
+        #self.AddAlpha(EuroBust(fedStatemtents))
+        #self.AddAlpha(PreFOMCAnnouncementDrift(fedStatemtents))
+        #self.AddAlpha(BuyTripleWitching())
+        #self.AddAlpha(WindowDressing())
+        #self.AddAlpha(SellTripleWitching())
         # self.AddAlpha(ShortSuperstar())
 
     def getStrategyStopLosses(self):
