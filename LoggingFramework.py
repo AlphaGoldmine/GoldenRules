@@ -4,13 +4,15 @@ import re
 import os
 
 apiKey = os.getenv("ALPHA_APIKEY")
+apiURL = os.getenv("ALPHA_APIURL")
+
 
 class Config:
-    cbstatementsUrl = "https://dev.api.alphagoldmine.com/api/market/alternative/cbstatements"
-    insightsUrl = "https://dev.api.alphagoldmine.com/api/algo/insights"
-    fillEventsUrl = "https://dev.api.alphagoldmine.com/api/algo/fillcancelevents"
-    updateTradeUrl = "https://dev.api.alphagoldmine.com/api/algo/updateTrade"
-    getTradebookUrl = "https://dev.api.alphagoldmine.com/api/algo/getTradebook"
+    cbstatementsUrl = f"https://{apiURL}/market/alternative/cbstatements"
+    insightsUrl = f"https://{apiURL}/algo/insights"
+    fillEventsUrl = f"https://{apiURL}/algo/fillcancelevents"
+    updateTradeUrl = f"https://{apiURL}/algo/updateTrade"
+    getTradebookUrl = f"https://{apiURL}/algo/getTradebook"
     ny = pytz.timezone("America/New_York")
     orderStatus = {
         5: 'Canceled',
@@ -48,6 +50,20 @@ class Config:
         "cBrokerId": "cBrokerId",
     }
 
+class Req:
+    def pretty_print_POST(req):
+        print('{}\n{}\r\n{}\r\n\r\n{}'.format(
+            '-----------START-----------',
+            req.method + ' ' + req.url,
+            '\r\n'.join('{}: {}'.format(k, v) for k, v in req.headers.items()),
+            req.body,
+        ))
+    @staticmethod
+    def post(target, body):
+        req = requests.post(target, headers={'apikey': apiKey}, json={k:str(v) for k,v in body.items()})
+        prepared = req.prepare()
+        pretty_print_POST(prepared)
+
 class Utility:
     @staticmethod
     def asArray(l):
@@ -62,10 +78,9 @@ class Utility:
         return tags
 
 class TradingActivityLogger:
-    
     @staticmethod
     def pushFillCancelEvent(algorithm, order, orderEvent):
-        tags = Utility.splitTag(order.Tag)        
+        tags = Utility.splitTag(order.Tag)
         spl = Config.emergencySplit.findall(tags[0])
         if not spl:
             action = tags[0]
@@ -92,8 +107,8 @@ class TradingActivityLogger:
             "orderId": order.Id,
             "brokerId": Utility.asArray(order.BrokerId),
         }
-        requests.post(Config.fillEventsUrl, headers={'apikey': apiKey}, json={k:str(v) for k,v in body.items()})
-    
+        Req.post(Config.fillEventsUrl,body)
+
     @staticmethod
     def pushInsights(insight, direction):
         body = {
@@ -103,7 +118,7 @@ class TradingActivityLogger:
             "direction": direction,
             "confidence": insight.Confidence if insight.Confidence is not None else 1.0,
         }
-        requests.post(Config.insightsUrl, headers={'apikey': apiKey}, json={k:str(v) for k,v in body.items()})
+        Req.post(Config.insightsUrl,body)
     
     @staticmethod
     def pushUpdateTrade(_book):
@@ -111,4 +126,4 @@ class TradingActivityLogger:
         colsToArray = ["cBrokerId", "oBrokerId"]
         for col in colsToArray:
             book[col] = Utility.asArray(book[col])
-        requests.post(Config.updateTradeUrl, headers={'apikey': apiKey}, json={k:str(v) for k,v in book.items()})
+        Req.post(Config.updateTradeUrl,book)
