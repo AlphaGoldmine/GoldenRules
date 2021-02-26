@@ -58,11 +58,11 @@ class TradeBook:
     
     def initializeTrade(self, alpha, order, orderEvent):
         self.book[alpha] = {
-            "symbol": order.Symbol,
+            "symbol": str(order.Symbol),
             "alpha": alpha,
             "currentUnits": 0.0,
             "state": "OPEN",
-            "oTime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None) if order.LastFillTime is not None else self.algorithm.Time,
+            "oTime": str(order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None) if order.LastFillTime is not None else self.algorithm.Time),
             "oPrice": orderEvent.FillPrice,
             "initialUnits": 0.0,
             "securityType": self.algorithm.Securities[order.Symbol].__class__.__name__,
@@ -129,7 +129,8 @@ class TradeBook:
         self.book[alpha]["marginUsed"] = 0
         self.book[alpha]["unrealizedPL"] = 0
         self.book[alpha]["state"] = "CLOSED"
-        self.book[alpha]["cTime"] = self.getLatestClosingTime(alpha)
+        self.book[alpha]["cTime"] = str(self.getLatestClosingTime(alpha))
+        # TODO: cTime differs from oTime no Timezone defined?
         self.book[alpha]["cPrice"] = self.getAvgClosingPrice(alpha)
         try:
             self.book[alpha]["fees"] += orderEvent.OrderFee.Value.Amount
@@ -196,9 +197,8 @@ class TradeBook:
 
         for a in openTrades:
             alpha = a["alpha"]
-            skip = ["algoId", "oorderid", "corderid"]
+            skip = ["algoId", "oOrderId", "cOrderId"]
             self.book[alpha] = {v for k,v in a.items() if k not in skip}
-            
 
             tradesToClose = []
             for o in self.book[alpha]["oBrokerId"]:
@@ -207,16 +207,16 @@ class TradeBook:
                 if t["state"] == "CLOSED":
                     self.copyIdToClosed(alpha, t)
                     tradesToClose.append(t)
-            
+
             # if in oBrokerId are trades with the status "CLOSED" then pop them
             if tradesToClose: self.removeTradesFromOpenTradeList(alpha, tradesToClose)
 
             self.fullUpdateAlpha(alpha, 0)
             TradingActivityLogger.pushUpdateTrade(self.book[alpha])
-            
+
             # If no open trades alpha will be poped from the book.
             self.popAlphaIfNoOpenTrades(alpha)
-        
+
         self.algorithm.Debug("Database Synchronized")
 
     def getOpenTradesDB(self):
