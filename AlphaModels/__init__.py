@@ -9,6 +9,9 @@ try:
     from .BuyTripleWitching import BuyTripleWitching
     from .WindowDressing import WindowDressing
     from .SellTripleWitching import SellTripleWitching
+    from .TaxGameLONG import TaxGameLONG
+    from .TaxGameSHORT import TaxGameSHORT
+    from .XMasRally import XMasRally
 except:
     from FridayGoldRush import FridayGoldRush
     from TurnaroundTuesday import TurnaroundTuesday
@@ -20,3 +23,6 @@ except:
     from BuyTripleWitching import BuyTripleWitching
     from WindowDressing import WindowDressing
     from SellTripleWitching import SellTripleWitching
+    from TaxGameLONG import TaxGameLONG
+    from TaxGameSHORT import TaxGameSHORT
+    from XMasRally import XMasRally
