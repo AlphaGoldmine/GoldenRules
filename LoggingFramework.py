@@ -76,7 +76,7 @@ class TradingActivityLogger:
             "orderType": order.__class__.__name__,
             "orderStatus": Config.orderStatus[orderEvent.Status],
             "orderFee": orderEvent.OrderFee.Value.Amount,
-            "tag": [order.Tag],
+            "tag": Config.splitOther.findall(order.Tag),
             "orderId": order.Id,
             "brokerId": order.BrokerId,
         }
@@ -86,10 +86,10 @@ class TradingActivityLogger:
     def pushInsights(insight, direction):
         body = {
             "symbol": str(insight.Symbol),
-            "alpha": str(insight.SourceModel),
+            "alpha": insight.SourceModel,
             "datetime": str(insight.GeneratedTimeUtc.astimezone(Config.ny).replace(tzinfo=None)),
-            "direction": str(direction),
-            "confidence": str(insight.Confidence if insight.Confidence is not None else 1.0),
+            "direction": direction,
+            "confidence": insight.Confidence if insight.Confidence is not None else 1.0,
         }
         Req.post(Config.insightsUrl, body)
 

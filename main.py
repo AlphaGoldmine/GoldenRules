@@ -22,8 +22,7 @@ class GoldenRules(QCAlgorithm):
         self.SetTimeZone(TimeZones.NewYork)
         self.UniverseSettings.Resolution = Resolution.Minute
         self.Settings.FreePortfolioPercentage = 1
-        self.SetBrokerageModel(
-            BrokerageName.OandaBrokerage, AccountType.Margin)
+        self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
 
         self.SetUniverseSelection(BasicUniverseSelectionModel(self))
 
@@ -35,27 +34,25 @@ class GoldenRules(QCAlgorithm):
         self.tradeBook = TradeBook(self, self.oandaToken, self.apiKey)
         self.tradeBook.syncDB()
 
-        self.SetPortfolioConstruction(
-            BasicPortfolioConstructionModel(self, self.positionRisk))
+        self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self, self.positionRisk))
 
         self.SetExecution(ImmediateExecutionModel())
 
-        self.Schedule.On(self.DateRules.EveryDay(),
-                         self.TimeRules.At(1, 0), self.getFedStatemtents)
-        self.Schedule.On(self.DateRules.EveryDay(),
-                         self.TimeRules.At(1, 0), self.tradeBook.syncDB)
+        self.Schedule.On(self.DateRules.EveryDay(),self.TimeRules.At(1,0),self.getFedStatemtents)
+        self.Schedule.On(self.DateRules.EveryDay(),self.TimeRules.At(1,0),self.tradeBook.syncDB)
 
     def getFedStatemtents(self, url=Config.cbstatementsUrl):
-        data = pd.DataFrame(json.loads(self.Download(
-            url, {'apiKey': self.apiKey}))["rows"])
+        data = pd.DataFrame(json.loads(self.Download(url,{'apiKey':self.apiKey}))["rows"])
         data["datetime"] = pd.to_datetime(data["datetime"]).dt.date
         self.fedStatemtents = list(data["datetime"])
-
+#=========================================================
+# DEBUG
     def OnData(self, data):
         if self.Time.minute % 5 == 0:
             for key in data.Keys:
                 if str(key) == "XAUUSD" or str(key) == "DE10YBEUR":
                     self.Liquidate(key, "#Liquidate#ALHPA")
+#=========================================================
 
     def OnOrderEvent(self, orderEvent):
         # push fill and cancel events

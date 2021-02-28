@@ -130,7 +130,6 @@ class TradeBook:
         self.book[alpha]["unrealizedPL"] = 0
         self.book[alpha]["state"] = "CLOSED"
         self.book[alpha]["cTime"] = str(self.getLatestClosingTime(alpha))
-        # TODO: cTime differs from oTime no Timezone defined?
         self.book[alpha]["cPrice"] = self.getAvgClosingPrice(alpha)
         try:
             self.book[alpha]["fees"] += orderEvent.OrderFee.Value.Amount
@@ -198,7 +197,7 @@ class TradeBook:
         for a in openTrades:
             alpha = a["alpha"]
             skip = ["algoId", "oOrderId", "cOrderId"]
-            self.book[alpha] = {v for k,v in a.items() if k not in skip}
+            self.book[alpha] = {k:v for k,v in a.items() if k not in skip}
 
             tradesToClose = []
             for o in self.book[alpha]["oBrokerId"]:
