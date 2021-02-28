@@ -24,7 +24,6 @@ class GoldenRules(QCAlgorithm):
         self.Settings.FreePortfolioPercentage = 1
         self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
 
-        # TODO #55 simplify universe selection, cuz its a hack
         # self.SetUniverseSelection(BasicUniverseSelectionModel(self))
         
         # Add Cfds
@@ -86,6 +85,9 @@ class GoldenRules(QCAlgorithm):
         # self.AddAlpha(WindowDressing(self.SPX500USD))
         # self.AddAlpha(SellTripleWitching(self.US30USD))
         # self.AddAlpha(ShortSuperstar(self.DE30EUR))
+        # self.AddAlpha(TaxGameLONG(self.EURUSD))
+        # self.AddAlpha(TaxGameSHORT(self.EURUSD))
+        # self.AddAlpha(XMasRally(self.SPX500USD))
 
     def getStrategyStopLosses(self):
         return {
@@ -100,4 +102,7 @@ class GoldenRules(QCAlgorithm):
             "WindowDressing": 100,
             "SellTripleWitching": 350,
             "ShortSuperstar": 70,
+            "TaxGameLONG": 0.006,
+            "TaxGameSHORT": 0.012,
+            "XMasSPY": 100,
         }
