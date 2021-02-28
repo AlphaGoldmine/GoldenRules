@@ -5,9 +5,9 @@ import datetime
 import pytz
 
 class ShortSuperstar(AlphaModel):
-    def __init__(self):
+    def __init__(self, symbol):
         self.Name = self.__class__.__name__
-        self.symbol = None
+        self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
         
         self.entryDay = None
@@ -15,11 +15,10 @@ class ShortSuperstar(AlphaModel):
     
     def OnSecuritiesChanged(self, algorithm, changes):
         for added in changes.AddedSecurities:
-            if str(added.Symbol) == "DE30EUR":
-                self.symbol = added.Symbol
+            if added.Symbol == self.symbol:
                 self.symbolData = SymbolData(algorithm, added.Symbol, self.ptsAboveHigh)
                 break
-        
+            
 
     def Update(self, algorithm, data):
         insights = []
