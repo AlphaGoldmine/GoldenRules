@@ -3,10 +3,10 @@ from datetime import timedelta
 import pytz
 
 class EuroBoost(AlphaModel):
-    def __init__(self, fedStatemtents):
+    def __init__(self, symbol, fedStatemtents):
         self.Name = self.__class__.__name__
         self.fedStatemtents = fedStatemtents
-        self.symbol = None
+        self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
         self.openAt = (15,40)
         self.closeAt = (13,50)
@@ -16,12 +16,6 @@ class EuroBoost(AlphaModel):
 
         self.holdingPeriod = 2
         self.tradingDays = []
-
-    def OnSecuritiesChanged(self, algorithm, changes):
-        for added in changes.AddedSecurities:
-            if str(added.Symbol) == "EURUSD":
-                self.symbol = added.Symbol
-                break
 
     def Update(self, algorithm, data):
         insights = []
