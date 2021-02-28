@@ -5,21 +5,15 @@ import pytz
 import pandas as pd
 
 class PreFOMCAnnouncementDrift(AlphaModel):
-    def __init__(self, fedStatemtents):
+    def __init__(self, symbol, fedStatemtents):
         self.Name = self.__class__.__name__
         self.fedStatemtents = fedStatemtents
-        self.symbol = None
+        self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
         self.openAt = (12,0)
         self.closeAt = (14,10)
         
         self.entryDates = [date-timedelta(days=1) for date in self.fedStatemtents]
-
-    def OnSecuritiesChanged(self, algorithm, changes):
-        for added in changes.AddedSecurities:
-            if str(added.Symbol) == "SPX500USD":
-                self.symbol = added.Symbol
-                break
 
     def Update(self, algorithm, data):
         insights = []

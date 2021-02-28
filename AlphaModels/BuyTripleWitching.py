@@ -5,9 +5,9 @@ import pytz
 
 
 class BuyTripleWitching(AlphaModel):
-    def __init__(self):
+    def __init__(self, symbol):
         self.Name = self.__class__.__name__
-        self.symbol = None
+        self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
         
         self.openAt = (15,40)
@@ -17,13 +17,6 @@ class BuyTripleWitching(AlphaModel):
         self.tradingDays = []
 
         self.dayOnWichCalendarCalculated = 0
-
-    
-    def OnSecuritiesChanged(self, algorithm, changes):
-        for added in changes.AddedSecurities:
-            if str(added.Symbol) == "SPX500USD":
-                self.symbol = added.Symbol
-                break
 
     def Update(self, algorithm, data):
         dt = algorithm.Time
