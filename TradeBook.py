@@ -199,8 +199,10 @@ class TradeBook:
             skip = ["algoId", "oOrderId", "cOrderId"]
             self.book[alpha] = {k:v for k,v in a.items() if k not in skip}
 
+            self.algorithm.Debug(self.book[alpha])
             tradesToClose = []
             for o in self.book[alpha]["oBrokerId"]:
+                self.algorithm.Debug(self.broker.getTradeRequest(o).json())
                 t = self.broker.getTrade(o)
 
                 if t["state"] == "CLOSED":
