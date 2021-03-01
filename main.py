@@ -1,6 +1,6 @@
 from QCImports import *
 from AlphaModels import *
-from BasicUniverseSelectionModel import BasicUniverseSelectionModel
+# from BasicUniverseSelectionModel import BasicUniverseSelectionModel
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from LoggingFramework import Config, TradingActivityLogger
 from TradeBook import TradeBook
@@ -24,7 +24,17 @@ class GoldenRules(QCAlgorithm):
         self.Settings.FreePortfolioPercentage = 1
         self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
 
-        self.SetUniverseSelection(BasicUniverseSelectionModel(self))
+        # self.SetUniverseSelection(BasicUniverseSelectionModel(self))
+        
+        # Add Cfds
+        self.DE30EUR = self.AddCfd("DE30EUR").Symbol
+        self.DE10YBEUR = self.AddCfd("DE10YBEUR").Symbol
+        self.SPX500USD = self.AddCfd("SPX500USD").Symbol
+        self.US30USD = self.AddCfd("US30USD").Symbol
+        self.XAUUSD = self.AddCfd("XAUUSD").Symbol
+        
+        # Add Forex
+        self.EURUSD = self.AddForex("EURUSD").Symbol
 
         self.fedStatemtents = []
         self.getFedStatemtents()
@@ -64,17 +74,20 @@ class GoldenRules(QCAlgorithm):
                 self.tradeBook.openTradeBook(order, orderEvent)
 
     def setAlphas(self, fedStatemtents):
-        # self.AddAlpha(TurnaroundTuesday())
-        self.AddAlpha(FridayGoldRush())
-        # self.AddAlpha(InterestsOverWeekEnd())
-        # self.AddAlpha(ShortSummer())
-        # self.AddAlpha(EuroBoost(fedStatemtents))
-        # self.AddAlpha(EuroBust(fedStatemtents))
-        # self.AddAlpha(PreFOMCAnnouncementDrift(fedStatemtents))
-        # self.AddAlpha(BuyTripleWitching())
-        # self.AddAlpha(WindowDressing())
-        # self.AddAlpha(SellTripleWitching())
-        # self.AddAlpha(ShortSuperstar())
+        # self.AddAlpha(TurnaroundTuesday(self.SPX500USD))
+        self.AddAlpha(FridayGoldRush(self.XAUUSD))
+        # self.AddAlpha(InterestsOverWeekEnd(self.DE10YBEUR))
+        # self.AddAlpha(ShortSummer(self.DE30EUR))
+        # self.AddAlpha(EuroBoost(self.EURUSD, fedStatemtents))
+        # self.AddAlpha(EuroBust(self.EURUSD, fedStatemtents))
+        # self.AddAlpha(PreFOMCAnnouncementDrift(self.SPX500USD, fedStatemtents))
+        # self.AddAlpha(BuyTripleWitching(self.SPX500USD))
+        # self.AddAlpha(WindowDressing(self.SPX500USD))
+        # self.AddAlpha(SellTripleWitching(self.US30USD))
+        # self.AddAlpha(ShortSuperstar(self.DE30EUR))
+        # self.AddAlpha(TaxGameLONG(self.EURUSD))
+        # self.AddAlpha(TaxGameSHORT(self.EURUSD))
+        # self.AddAlpha(XMasRally(self.SPX500USD))
 
     def getStrategyStopLosses(self):
         return {
@@ -89,4 +102,7 @@ class GoldenRules(QCAlgorithm):
             "WindowDressing": 100,
             "SellTripleWitching": 350,
             "ShortSuperstar": 70,
+            "TaxGameLONG": 0.006,
+            "TaxGameSHORT": 0.012,
+            "XMasSPY": 100,
         }
