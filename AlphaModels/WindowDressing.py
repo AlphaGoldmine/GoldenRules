@@ -4,9 +4,9 @@ import datetime
 import pytz
 
 class WindowDressing(AlphaModel):
-    def __init__(self):
+    def __init__(self, symbol):
         self.Name = self.__class__.__name__
-        self.symbol = None
+        self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
         
         self.openAt = (9,30)
@@ -17,12 +17,6 @@ class WindowDressing(AlphaModel):
         self.getTradingDaysFlag = 0
         self.tradingDays = []
     
-    def OnSecuritiesChanged(self, algorithm, changes):
-        for added in changes.AddedSecurities:
-            if str(added.Symbol) == "SPX500USD":
-                self.symbol = added.Symbol
-                break
-
     def Update(self, algorithm, data):
         insights = []
         dt = algorithm.Time
