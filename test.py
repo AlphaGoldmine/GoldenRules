@@ -3,11 +3,12 @@ import json
 import pandas as pd
 import datetime
 from dateutil.parser import parse
-from apiSecrets import apiKey
+# from apiSecrets import apiKey
 from LoggingFramework import Utility, Config
 
 url = "https://api-fxpractice.oanda.com/v3"
 accUrl = f"{url}/accounts"
+# oandaTocken = "Bearer YOUR_OANDA_ACCESS_TOKEN"
 oandaTocken = "Bearer YOUR_OANDA_ACCESS_TOKEN"
 
 
@@ -33,22 +34,23 @@ openPositions = requests.get(oPosUrl, headers=openTradesHeader)
 # for trade in openPositions.json()["trades"]:
 #     print(json.dumps(trade, indent=2))
 
-orderID = 11589
-tradeUrl = f"{accUrl}/{accId}/trades/{orderID}"
-trade = requests.get(tradeUrl, headers=openTradesHeader).json()
+# orderID = 11589
+# tradeUrl = f"{accUrl}/{accId}/trades/{orderID}"
+# trade = requests.get(tradeUrl, headers=openTradesHeader).json()
 
-print(json.dumps(trade, indent=2))
-
-order = f"{accUrl}/{accId}/orders/{orderID}"
-trade = requests.get(order, headers=openTradesHeader).json()
 # print(json.dumps(trade, indent=2))
 
+# order = f"{accUrl}/{accId}/orders/{orderID}"
+# trade = requests.get(order, headers=openTradesHeader).json()
+# # print(json.dumps(trade, indent=2))
 
-order = 7069
+
+order = 14525
 tradesUrl = f"{accUrl}/{accId}/trades/{order}"
 transactionUrl = f"{accUrl}/{accId}/transactions/{order}"
+trade = requests.get(tradesUrl, headers=openTradesHeader).json()
 
-# print(json.dumps(trades, indent=2))
+print(json.dumps(trade, indent=2))
 
 
 # print(parse(trade["openTime"]).replace(tzinfo=None))
