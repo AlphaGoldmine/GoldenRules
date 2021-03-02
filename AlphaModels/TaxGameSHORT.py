@@ -3,8 +3,9 @@ from QCImports import *
 from datetime import timedelta, date
 
 class TaxGameSHORT(AlphaModel):
-    def __init__(self, symbol):
+    def __init__(self, symbol, debug):
         self.Name = self.__class__.__name__
+        self.debug = debug
         self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
         self.openAt = (2,0)
@@ -17,6 +18,13 @@ class TaxGameSHORT(AlphaModel):
     def Update(self, algorithm, data):
         dt = algorithm.Time
         insights = []
+
+        # DEBUG -------
+        if self.debug == "trade":
+            insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                )
+        # DEBUG ---------
 
         if dt.month == 1:
             if self.checkedY != dt.year:
