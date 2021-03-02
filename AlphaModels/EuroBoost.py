@@ -3,8 +3,9 @@ from datetime import timedelta
 import pytz
 
 class EuroBoost(AlphaModel):
-    def __init__(self, symbol, fedStatemtents):
+    def __init__(self, symbol, fedStatemtents, debug):
         self.Name = self.__class__.__name__
+        self.debug = debug
         self.fedStatemtents = fedStatemtents
         self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
@@ -18,9 +19,16 @@ class EuroBoost(AlphaModel):
         self.tradingDays = []
 
     def Update(self, algorithm, data):
-        insights = []
-        
         dt = algorithm.Time
+        insights = []
+
+        # DEBUG -------
+        if self.debug == "trade":
+            insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                )
+        # DEBUG ---------
+        
         
         if dt.date() in self.entryDates:
             exitDate = dt.date() + self.dateOffset

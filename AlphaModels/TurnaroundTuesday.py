@@ -3,8 +3,9 @@ from datetime import timedelta
 import pytz
 
 class TurnaroundTuesday(AlphaModel):
-    def __init__(self, symbol):
+    def __init__(self, symbol, debug):
         self.Name = self.__class__.__name__
+        self.debug = debug
         self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
         self.marketIsTradable = False
@@ -24,6 +25,13 @@ class TurnaroundTuesday(AlphaModel):
     def Update(self, algorithm, data):
         dt = algorithm.Time
         insights = []
+
+        # DEBUG -------
+        if self.debug == "trade":
+            insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                )
+        # DEBUG ---------
         
         # check if Thursday and Friday are business days otherwise do nothing
         if dt.weekday() == 0:
