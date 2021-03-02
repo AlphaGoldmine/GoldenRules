@@ -3,8 +3,9 @@ from QCImports import *
 from datetime import timedelta, date
 
 class XMasRally(AlphaModel):
-    def __init__(self, symbol):
+    def __init__(self, symbol, debug):
         self.Name = self.__class__.__name__
+        self.debug = debug
         self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
         self.openAt = (10,0)
@@ -17,6 +18,13 @@ class XMasRally(AlphaModel):
     def Update(self, algorithm, data):
         dt = algorithm.Time
         insights = []
+
+        # DEBUG -------
+        if self.debug == "trade":
+            insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                )
+        # DEBUG ---------
 
         if dt.month == 12:
             if self.checkedY != dt.year:

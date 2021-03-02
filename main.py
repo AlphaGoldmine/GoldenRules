@@ -7,6 +7,7 @@ from TradeBook import TradeBook
 import pandas as pd
 import json
 import os
+from datetime import timedelta
 
 
 class GoldenRules(QCAlgorithm):
@@ -26,6 +27,8 @@ class GoldenRules(QCAlgorithm):
 
         # self.SetUniverseSelection(BasicUniverseSelectionModel(self))
         
+        self.debug = "trade"
+
         # Add Cfds
         self.DE30EUR = self.AddCfd("DE30EUR").Symbol
         self.DE10YBEUR = self.AddCfd("DE10YBEUR").Symbol
@@ -38,7 +41,7 @@ class GoldenRules(QCAlgorithm):
 
         self.fedStatemtents = []
         self.getFedStatemtents()
-        self.setAlphas(self.fedStatemtents)
+        self.setAlphas(self.fedStatemtents,self.debug)
         self.stopLosses = self.getStrategyStopLosses()
 
         self.tradeBook = TradeBook(self, self.oandaToken, self.apiKey)
@@ -50,19 +53,13 @@ class GoldenRules(QCAlgorithm):
 
         self.Schedule.On(self.DateRules.EveryDay(),self.TimeRules.At(1,0),self.getFedStatemtents)
         self.Schedule.On(self.DateRules.EveryDay(),self.TimeRules.At(1,0),self.tradeBook.syncDB)
+        
+        if self.debug=="trade": self.Schedule.On(self.DateRules.EveryDay(),self.TimeRules.Every(timedelta(minutes=1)),self.Liquidate)
 
     def getFedStatemtents(self, url=Config.cbstatementsUrl):
         data = pd.DataFrame(json.loads(self.Download(url,{'apiKey':self.apiKey}))["rows"])
         data["datetime"] = pd.to_datetime(data["datetime"]).dt.date
         self.fedStatemtents = list(data["datetime"])
-#=========================================================
-# DEBUG
-    def OnData(self, data):
-        if self.Time.minute % 5 == 0:
-            for key in data.Keys:
-                if str(key) == "XAUUSD" or str(key) == "DE10YBEUR":
-                    self.Liquidate(key, "#Liquidate#ALHPA")
-#=========================================================
 
     def OnOrderEvent(self, orderEvent):
         # push fill and cancel events
@@ -73,21 +70,21 @@ class GoldenRules(QCAlgorithm):
             if orderEvent.Status == OrderStatus.Filled:
                 self.tradeBook.openTradeBook(order, orderEvent)
 
-    def setAlphas(self, fedStatemtents):
-        # self.AddAlpha(TurnaroundTuesday(self.SPX500USD))
-        self.AddAlpha(FridayGoldRush(self.XAUUSD))
-        # self.AddAlpha(InterestsOverWeekEnd(self.DE10YBEUR))
-        # self.AddAlpha(ShortSummer(self.DE30EUR))
-        # self.AddAlpha(EuroBoost(self.EURUSD, fedStatemtents))
-        # self.AddAlpha(EuroBust(self.EURUSD, fedStatemtents))
-        # self.AddAlpha(PreFOMCAnnouncementDrift(self.SPX500USD, fedStatemtents))
-        # self.AddAlpha(BuyTripleWitching(self.SPX500USD))
-        # self.AddAlpha(WindowDressing(self.SPX500USD))
-        # self.AddAlpha(SellTripleWitching(self.US30USD))
-        # self.AddAlpha(ShortSuperstar(self.DE30EUR))
-        # self.AddAlpha(TaxGameLONG(self.EURUSD))
-        # self.AddAlpha(TaxGameSHORT(self.EURUSD))
-        # self.AddAlpha(XMasRally(self.SPX500USD))
+    def setAlphas(self, fedStatemtents, debug):
+        self.AddAlpha(TurnaroundTuesday(self.SPX500USD,debug))
+        self.AddAlpha(FridayGoldRush(self.XAUUSD,debug))
+        self.AddAlpha(InterestsOverWeekEnd(self.DE10YBEUR,debug))
+        self.AddAlpha(ShortSummer(self.DE30EUR,debug))
+        self.AddAlpha(EuroBoost(self.EURUSD,fedStatemtents,debug))
+        self.AddAlpha(EuroBust(self.EURUSD,fedStatemtents,debug))
+        self.AddAlpha(PreFOMCAnnouncementDrift(self.SPX500USD,fedStatemtents,debug))
+        self.AddAlpha(BuyTripleWitching(self.SPX500USD,debug))
+        self.AddAlpha(WindowDressing(self.SPX500USD,debug))
+        self.AddAlpha(SellTripleWitching(self.US30USD,debug))
+        # self.AddAlpha(ShortSuperstar(self.DE30EUR,debug))
+        self.AddAlpha(TaxGameLONG(self.EURUSD,debug))
+        self.AddAlpha(TaxGameSHORT(self.EURUSD,debug))
+        self.AddAlpha(XMasRally(self.SPX500USD,debug))
 
     def getStrategyStopLosses(self):
         return {

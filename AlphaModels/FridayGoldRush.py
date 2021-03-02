@@ -3,8 +3,9 @@ import datetime
 from datetime import timedelta
 
 class FridayGoldRush(AlphaModel):
-    def __init__(self, symbol):
+    def __init__(self, symbol, debug):
         self.Name = self.__class__.__name__
+        self.debug = debug
         self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
         self.marketIsTradable = False
@@ -16,12 +17,7 @@ class FridayGoldRush(AlphaModel):
         insights = []
 
         # DEBUG -------
-        calendar = algorithm.TradingCalendar.GetDaysByType(
-                TradingDayType.BusinessDay, dt.date(), dt.date())
-        tradingDays = [i.Date for i in calendar]
-
-        if len(tradingDays) >= 1:
-            # if TradingDay().BusinessDay:
+        if self.debug == "trade":
             insights.append(
                     Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
                 )

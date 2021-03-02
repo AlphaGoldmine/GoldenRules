@@ -4,8 +4,9 @@ import datetime
 import pytz
 
 class WindowDressing(AlphaModel):
-    def __init__(self, symbol):
+    def __init__(self, symbol, debug):
         self.Name = self.__class__.__name__
+        self.debug = debug
         self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
         
@@ -18,8 +19,15 @@ class WindowDressing(AlphaModel):
         self.tradingDays = []
     
     def Update(self, algorithm, data):
-        insights = []
         dt = algorithm.Time
+        insights = []
+
+        # DEBUG -------
+        if self.debug == "trade":
+            insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                )
+        # DEBUG ---------
 
         ny = pytz.timezone("America/New_York")
         dtAware = ny.localize(dt)
