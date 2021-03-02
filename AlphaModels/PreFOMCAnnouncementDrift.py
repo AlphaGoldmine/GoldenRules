@@ -5,8 +5,9 @@ import pytz
 import pandas as pd
 
 class PreFOMCAnnouncementDrift(AlphaModel):
-    def __init__(self, symbol, fedStatemtents):
+    def __init__(self, symbol, fedStatemtents, debug):
         self.Name = self.__class__.__name__
+        self.debug = debug
         self.fedStatemtents = fedStatemtents
         self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
@@ -16,9 +17,16 @@ class PreFOMCAnnouncementDrift(AlphaModel):
         self.entryDates = [date-timedelta(days=1) for date in self.fedStatemtents]
 
     def Update(self, algorithm, data):
-        insights = []
-        
         dt = algorithm.Time
+        insights = []
+
+        # DEBUG -------
+        if self.debug == "trade":
+            insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                )
+        # DEBUG ---------
+        
 
         # Europe/Berlin America/New_York
         ny = pytz.timezone("America/New_York")

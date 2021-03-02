@@ -18,6 +18,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
 
             stop = self.algorithm.stopLosses[insight.SourceModel]
             qty = ((self.positionRisk * tpv) / stop)
+            self.algorithm.Debug(f"{insight.SourceModel}:{str(insight.Symbol)}: ORDER SIZE: {qty}, ACCOUNT SIZE: {tpv}")
             qty = 1 if qty < 1 else round(qty)
             target = Target(insight.Symbol, qty*direction, insight.SourceModel, stop)
             self.ordersManager.placeMarketsAndStops(target)
