@@ -1,6 +1,5 @@
 from QCImports import *
 from LoggingFramework import TradingActivityLogger
-from math import floor
 import numpy as np
 
 class BasicPortfolioConstructionModel(PortfolioConstructionModel):
@@ -18,9 +17,9 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
             TradingActivityLogger.pushInsights(insight, direction)
 
             stop = self.algorithm.stopLosses[insight.SourceModel]
-            qty = floor((self.positionRisk * tpv) / stop) * direction
-
-            target = Target(insight.Symbol, qty, insight.SourceModel, stop)
+            qty = ((self.positionRisk * tpv) / stop)
+            qty = 1 if qty < 1 else round(qty)
+            target = Target(insight.Symbol, qty*direction, insight.SourceModel, stop)
             self.ordersManager.placeMarketsAndStops(target)
 
         return []
