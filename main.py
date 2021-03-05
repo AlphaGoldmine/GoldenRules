@@ -9,20 +9,7 @@ from datetime import timedelta
 
 
 class GoldenRules(QCAlgorithm):
-    confJsonPath="/Lean/Launcher/bin/Debug/config.json"
     def Initialize(self):
-        #====================================
-        # read config.json
-        self.confJson = self.readConfig()
-        self.apiKey = self.confJson['AG_APIKEY']
-        self.apiUrl = self.confJson["AG_APIURL"]
-        self.oandaToken = "Bearer " + self.confJson['oanda-access-token']
-        self.oandaUrl = self.confJson["oandaUrl"]
-        self.accId = self.confJson["oanda-account-id"]
-        #====================================
-
-
-
         self.SetStartDate(2020, 1, 1)  # Set Start Date
         # self.SetEndDate(2020, 10, 8)  # Set End Date
         self.SetCash(1000)  # Set Strategy Cash
@@ -35,7 +22,6 @@ class GoldenRules(QCAlgorithm):
 
         
         self.debug = "trade"
-        
 
         # Add Cfds
         self.DE30EUR = self.AddCfd("DE30EUR").Symbol
@@ -52,7 +38,7 @@ class GoldenRules(QCAlgorithm):
         self.setAlphas(self.fedStatemtents,self.debug)
         self.stopLosses = self.getStrategyStopLosses()
 
-        self.tradeBook = TradeBook(self, self.oandaToken, self.oandaUrl, self.accId, self.apiKey)
+        self.tradeBook = TradeBook(self)
         self.tradeBook.syncDB()
 
         self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self, self.positionRisk))
@@ -64,12 +50,8 @@ class GoldenRules(QCAlgorithm):
         
         if self.debug=="trade": self.Schedule.On(self.DateRules.EveryDay(),self.TimeRules.Every(timedelta(minutes=1)),self.Liquidate)
 
-    def readConfig(self):
-        with open(self.confJsonPath,"r") as f:
-            return json.loads(re.sub("\s//.*", "", ''.join(line for line in f), flags=re.MULTILINE))
-
     def getFedStatemtents(self, url=Config.cbstatementsUrl):
-        data = pd.DataFrame(json.loads(self.Download(url,{'apiKey':self.apiKey}))["rows"])
+        data = pd.DataFrame(json.loads(self.Download(url,{'apiKey':Config.apiKey}))["rows"])
         data["datetime"] = pd.to_datetime(data["datetime"]).dt.date
         self.fedStatemtents = list(data["datetime"])
 
