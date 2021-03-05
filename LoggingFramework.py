@@ -1,19 +1,28 @@
-import requests
-import pytz
-import re
-import os
-apiKey = os.getenv("ALPHA_APIKEY")
-# apiURL ENV should be dev.api.alphgoldmine.com or api.alphagoldmine.com
-apiURL = os.getenv("ALPHA_APIURL")
-
+import requests, pytz, re, json
 
 class Config:
+    #====================================
+    # read config.json
+    confJsonPath="/Lean/Launcher/bin/Debug/config.json"
+    confJson = json.loads(re.sub("\s//.*", "", ''.join(line for line in open(confJsonPath,"r")), flags=re.MULTILINE))
+    apiKey = confJson['AG_APIKEY']
+    oandaToken = "Bearer " + confJson['oanda-access-token']
+    apiURL = confJson["AG_APIURL"]
+    oandaUrl = confJson["oandaUrl"]
+    accId = confJson["oanda-account-id"]
+    
+    #====================================
+    # push or pull to/from DB
     cbstatementsUrl = f"https://{apiURL}/market/alternative/cbstatements"
     insightsUrl = f"https://{apiURL}/algo/insights"
     fillEventsUrl = f"https://{apiURL}/algo/fillcancelevents"
     updateTradeUrl = f"https://{apiURL}/algo/updateTrade"
     getTradebookUrl = f"https://{apiURL}/algo/getTradebook"
+    
+    #====================================
     ny = pytz.timezone("America/New_York")
+    
+    #====================================
     orderStatus = {
         5: 'Canceled',
         8: 'CancelPending',
@@ -25,6 +34,8 @@ class Config:
         1: 'Submitted',
         9: 'UpdateSubmitted'
     }
+    
+    #====================================
     spiltHash = re.compile(r"#(\w+)")
     splitOther = re.compile(r"- ([a-zA-Z0-9][^-]+)")
     emergencySplit = re.compile(r"(\w+) - ")
@@ -33,7 +44,7 @@ class Config:
 class Req:
     @staticmethod
     def post(target, body):
-        requests.post(target, headers={'apikey': apiKey}, json=body)
+        requests.post(target, headers={'apikey': Config.apiKey}, json=body)
 
 
 class Utility:
