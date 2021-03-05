@@ -3,9 +3,10 @@ from dateutil.parser import parse
 from LoggingFramework import TradingActivityLogger, Config, Utility
 
 class OandaBroker:
-    url = "https://api-fxpractice.oanda.com/v3/accounts"
-    def __init__(self, token, accId=None):
+    # url = "https://api-fxpractice.oanda.com/v3/accounts"
+    def __init__(self, token, url, accId=None):
         self.__token = token
+        self.url = url
         self.__accId = self.getAccountId() if accId == None else accId
         self.__headerSpecific = {
             "Authorization": self.__token,
@@ -50,10 +51,10 @@ class OandaBroker:
         return order.json()
 
 class TradeBook:
-    def __init__(self, algorithm, brokerToken, apiKey) -> None:
+    def __init__(self, algorithm, brokerToken, oandaUrl, accId, apiKey) -> None:
         self.algorithm = algorithm
         self.apiKey = apiKey
-        self.broker = OandaBroker(brokerToken)
+        self.broker = OandaBroker(brokerToken,oandaUrl,accId)
         self.book = {}
     
     def initializeTrade(self, alpha, order, orderEvent):
