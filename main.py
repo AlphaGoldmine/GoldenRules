@@ -1,20 +1,28 @@
 from QCImports import *
 from AlphaModels import *
-# from BasicUniverseSelectionModel import BasicUniverseSelectionModel
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from LoggingFramework import Config, TradingActivityLogger
 from TradeBook import TradeBook
 import pandas as pd
-import json
-import os
+import json, re
 from datetime import timedelta
 
 
 class GoldenRules(QCAlgorithm):
-    oandaToken = f"Bearer {os.getenv('OANDA_KEY')}"
-    apiKey = os.getenv("ALPHA_APIKEY")
-
+    confJsonPath="/Lean/Launcher/bin/Debug/config.json"
     def Initialize(self):
+        #====================================
+        # read config.json
+        self.confJson = self.readConfig()
+        self.apiKey = self.confJson['AG_APIKEY']
+        self.apiUrl = self.confJson["AG_APIURL"]
+        self.oandaToken = "Bearer " + self.confJson['oanda-access-token']
+        self.oandaUrl = self.confJson["oandaUrl"]
+        self.accId = self.confJson["oanda-account-id"]
+        #====================================
+
+
+
         self.SetStartDate(2020, 1, 1)  # Set Start Date
         # self.SetEndDate(2020, 10, 8)  # Set End Date
         self.SetCash(1000)  # Set Strategy Cash
@@ -25,9 +33,9 @@ class GoldenRules(QCAlgorithm):
         self.Settings.FreePortfolioPercentage = 1
         self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
 
-        # self.SetUniverseSelection(BasicUniverseSelectionModel(self))
         
         self.debug = "trade"
+        
 
         # Add Cfds
         self.DE30EUR = self.AddCfd("DE30EUR").Symbol
@@ -44,7 +52,7 @@ class GoldenRules(QCAlgorithm):
         self.setAlphas(self.fedStatemtents,self.debug)
         self.stopLosses = self.getStrategyStopLosses()
 
-        self.tradeBook = TradeBook(self, self.oandaToken, self.apiKey)
+        self.tradeBook = TradeBook(self, self.oandaToken, self.oandaUrl, self.accId, self.apiKey)
         self.tradeBook.syncDB()
 
         self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self, self.positionRisk))
@@ -55,6 +63,10 @@ class GoldenRules(QCAlgorithm):
         self.Schedule.On(self.DateRules.EveryDay(),self.TimeRules.At(1,0),self.tradeBook.syncDB)
         
         if self.debug=="trade": self.Schedule.On(self.DateRules.EveryDay(),self.TimeRules.Every(timedelta(minutes=1)),self.Liquidate)
+
+    def readConfig(self):
+        with open(self.confJsonPath,"r") as f:
+            return json.loads(re.sub("\s//.*", "", ''.join(line for line in f), flags=re.MULTILINE))
 
     def getFedStatemtents(self, url=Config.cbstatementsUrl):
         data = pd.DataFrame(json.loads(self.Download(url,{'apiKey':self.apiKey}))["rows"])
@@ -101,5 +113,5 @@ class GoldenRules(QCAlgorithm):
             "ShortSuperstar": 70,
             "TaxGameLONG": 0.006,
             "TaxGameSHORT": 0.012,
-            "XMasSPY": 100,
+            "XMasRally": 100,
         }
