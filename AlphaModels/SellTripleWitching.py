@@ -7,9 +7,10 @@ import pytz
 
 
 class SellTripleWitching(AlphaModel):
-    def __init__(self):
+    def __init__(self, symbol, debug):
         self.Name = self.__class__.__name__
-        self.symbol = None
+        self.debug = debug
+        self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
         
         self.openAt = (15,40)
@@ -20,16 +21,16 @@ class SellTripleWitching(AlphaModel):
 
         self.dayOnWichCalendarCalculated = 0
 
-    
-    def OnSecuritiesChanged(self, algorithm, changes):
-        for added in changes.AddedSecurities:
-            if str(added.Symbol) == "US30USD":
-                self.symbol = added.Symbol
-                break
-
     def Update(self, algorithm, data):
         dt = algorithm.Time
         insights = []
+
+        # DEBUG -------
+        if self.debug == "trade":
+            insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                )
+        # DEBUG ---------
 
         
         if dt.month not in self.monthsToTrade: return insights

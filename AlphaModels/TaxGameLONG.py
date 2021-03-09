@@ -1,0 +1,55 @@
+from QCImports import *
+    
+from datetime import timedelta, date
+
+class TaxGameLONG(AlphaModel):
+    def __init__(self, symbol, debug):
+        self.Name = self.__class__.__name__
+        self.debug = debug
+        self.symbol = symbol
+        self.predictionInterval = timedelta(days=1)
+        self.openAt = (2,0)
+        self.closeAt = (9,0)
+        self.entryExit = []
+        self.traded = False
+        self.checkedY = 0
+
+    
+    def Update(self, algorithm, data):
+        dt = algorithm.Time
+        insights = []
+
+        # DEBUG -------
+        if self.debug == "trade":
+            insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                )
+        # DEBUG ---------
+
+        if dt.month == 12:
+            if self.checkedY != dt.year:
+                entry = date(dt.year, 12, 23)
+                exit = date(dt.year, 12, 30)
+                o = algorithm.TradingCalendar.GetDaysByType(TradingDayType.BusinessDay, entry, entry+timedelta(10))
+                c = algorithm.TradingCalendar.GetDaysByType(TradingDayType.BusinessDay, exit, exit+timedelta(5))
+                self.entryExit = [[i.Date.date() for i in o][0], [i.Date.date() for i in c][0]]
+                self.checkedY = dt.year
+
+        if not self.entryExit: return insights
+        
+        if not self.traded:
+            if dt.date() in (self.entryExit[0], self.entryExit[0] + timedelta(1)) and dt.hour >= self.openAt[0]:
+                insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                )
+                self.traded = True
+        
+        else:
+            if dt.date() in (self.entryExit[1], self.entryExit[1] + timedelta(1)) and dt.hour >= self.closeAt[0]:
+                insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
+                )
+                self.entryExit = []
+                self.traded = False
+
+        return insights

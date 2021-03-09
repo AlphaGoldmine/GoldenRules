@@ -1,59 +1,62 @@
-import requests
-import pytz
-import re
-import os
-
-apiKey = os.getenv("ALPHA_APIKEY")
+import requests, pytz, re, json
 
 class Config:
-    cbstatementsUrl = "https://api.alphagoldmine.com/market/alternative/cbstatements"
-    insightsUrl = "https://api.alphagoldmine.com/algo/insights"
-    fillEventsUrl = "https://api.alphagoldmine.com/algo/fillcancelevents"
-    updateTradeUrl = "https://api.alphagoldmine.com/algo/updateTrade"
-    getTradebookUrl = "https://api.alphagoldmine.com/algo/getTradebook"
+    #====================================
+    # read config.json
+    confJsonPath="/Lean/Launcher/bin/Debug/config.json"
+    confJson = json.loads(re.sub("\s//.*", "", ''.join(line for line in open(confJsonPath,"r")), flags=re.MULTILINE))
+    apiKey = confJson['AG_APIKEY']
+    oandaToken = "Bearer " + confJson['oanda-access-token']
+    apiURL = confJson["AG_APIURL"]
+    oandaUrl = confJson["oandaUrl"]
+    accId = confJson["oanda-account-id"]
+    
+    #====================================
+    #STRATS
+    strats = confJson["strats"]
+
+    #====================================
+    # push or pull to/from DB
+    cbstatementsUrl = f"https://{apiURL}/market/alternative/cbstatements"
+    insightsUrl = f"https://{apiURL}/algo/insights"
+    fillEventsUrl = f"https://{apiURL}/algo/fillcancelevents"
+    updateTradeUrl = f"https://{apiURL}/algo/updateTrade"
+    getTradebookUrl = f"https://{apiURL}/algo/getTradebook"
+    
+    #====================================
     ny = pytz.timezone("America/New_York")
+    
+    #====================================
     orderStatus = {
         5: 'Canceled',
-        8: 'CancelPending', 
-        3: 'Filled', 
-        7: 'Invalid', 
-        0: 'New', 
-        6: 'None', 
-        2: 'PartiallyFilled', 
-        1: 'Submitted', 
+        8: 'CancelPending',
+        3: 'Filled',
+        7: 'Invalid',
+        0: 'New',
+        6: 'None',
+        2: 'PartiallyFilled',
+        1: 'Submitted',
         9: 'UpdateSubmitted'
     }
+    
+    #====================================
     spiltHash = re.compile(r"#(\w+)")
     splitOther = re.compile(r"- ([a-zA-Z0-9][^-]+)")
     emergencySplit = re.compile(r"(\w+) - ")
 
-    camelCase = {
-        "symbol": "symbol",
-        "alpha": "alpha",
-        "currentunits": "currentUnits",
-        "state": "state",
-        "otime": "oTime",
-        "oprice": "oPrice",
-        "initialunits": "initialUnits",
-        "securitytype": "securityType",
-        "currency": "currency",
-        "obrokerid": "oBrokerId",
-        "fees": "fees",
-        "unrealizedpl": "unrealizedPL",
-        "marginused": "marginUsed",
-        "financing": "financing",
-        "realizedpl": "realizedPL",
-        "ctime": "cTime",
-        "cprice": "cPrice",
-        "cbrokerid": "cBrokerId",
-    }
+
+class Req:
+    @staticmethod
+    def post(target, body):
+        requests.post(target, headers={'apikey': Config.apiKey}, json=body)
+
 
 class Utility:
     @staticmethod
     def asArray(l):
         l2str = ','.join(f'"{x}"' for x in l)
         return f'{{{l2str}}}'
-    
+
     @staticmethod
     def splitTag(tag):
         tags = Config.spiltHash.findall(tag)
@@ -61,54 +64,51 @@ class Utility:
             tags = [tag, "@UserName"]
         return tags
 
+
 class TradingActivityLogger:
-    
     @staticmethod
     def pushFillCancelEvent(algorithm, order, orderEvent):
-        tags = Utility.splitTag(order.Tag)        
+        tags = Utility.splitTag(order.Tag)
         spl = Config.emergencySplit.findall(tags[0])
         if not spl:
             action = tags[0]
         else:
             action = spl[0]
 
-        body= {
-            "symbol": order.Symbol,
+        body = {
+            "symbol": str(order.Symbol),
             "alpha": tags[1],
             "action": action,
-            "datetime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None) if order.LastFillTime is not None else algorithm.Time,
+            "datetime": str(order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None) if order.LastFillTime is not None else algorithm.Time),
             "fillPrice": orderEvent.FillPrice,
-            "stopLimitPrice": Utility.asArray([
-                orderEvent.StopPrice if orderEvent.StopPrice is not None else 0, 
+            "stopLimitPrice": [
+                orderEvent.StopPrice if orderEvent.StopPrice is not None else 0,
                 orderEvent.LimitPrice if orderEvent.LimitPrice is not None else 0
-                ]),
+            ],
             "currency": order.PriceCurrency,
             "quantity": order.Quantity,
             "securityType": algorithm.Securities[order.Symbol].__class__.__name__,
             "orderType": order.__class__.__name__,
             "orderStatus": Config.orderStatus[orderEvent.Status],
             "orderFee": orderEvent.OrderFee.Value.Amount,
-            "tag": Utility.asArray(Config.splitOther.findall(order.Tag)),
+            "tag": Config.splitOther.findall(order.Tag),
             "orderId": order.Id,
-            "brokerId": Utility.asArray(order.BrokerId),
+            "brokerId": order.BrokerId,
         }
-        requests.post(Config.fillEventsUrl, headers={'apikey': apiKey}, json={k:str(v) for k,v in body.items()})
-    
+        Req.post(Config.fillEventsUrl, body)
+
     @staticmethod
     def pushInsights(insight, direction):
         body = {
-            "symbol": insight.Symbol,
+            "symbol": str(insight.Symbol),
             "alpha": insight.SourceModel,
-            "datetime": insight.GeneratedTimeUtc.astimezone(Config.ny).replace(tzinfo=None),
+            "datetime": str(insight.GeneratedTimeUtc.astimezone(Config.ny).replace(tzinfo=None)),
             "direction": direction,
             "confidence": insight.Confidence if insight.Confidence is not None else 1.0,
         }
-        requests.post(Config.insightsUrl, headers={'apikey': apiKey}, json={k:str(v) for k,v in body.items()})
-    
+        Req.post(Config.insightsUrl, body)
+
     @staticmethod
     def pushUpdateTrade(_book):
         book = _book.copy()
-        colsToArray = ["cBrokerId", "oBrokerId"]
-        for col in colsToArray:
-            book[col] = Utility.asArray(book[col])
-        requests.post(Config.updateTradeUrl, headers={'apikey': apiKey}, json={k:str(v) for k,v in book.items()})
+        Req.post(Config.updateTradeUrl, book)

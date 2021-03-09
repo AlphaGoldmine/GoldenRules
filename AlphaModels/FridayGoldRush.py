@@ -1,37 +1,27 @@
 from QCImports import *
-    
 import datetime
 from datetime import timedelta
+
 class FridayGoldRush(AlphaModel):
-    def __init__(self):
+    def __init__(self, symbol, debug):
         self.Name = self.__class__.__name__
-        self.symbol = None
+        self.debug = debug
+        self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
         self.marketIsTradable = False
         self.openAt = (15,40)
         self.closeAt = (15,40)
-    
-    def OnSecuritiesChanged(self, algorithm, changes):
-        for added in changes.AddedSecurities:
-            if str(added.Symbol) == "XAUUSD":
-                self.symbol = added.Symbol
-                break
 
     def Update(self, algorithm, data):
         dt = algorithm.Time
         insights = []
-        
-        ### DEBUG -------
-        # calendar = algorithm.TradingCalendar.GetDaysByType(
-        #         TradingDayType.BusinessDay, dt.date(), dt.date())
-        # tradingDays = [i.Date for i in calendar]
-        
-        # if len(tradingDays) >= 1:
-        #     # if TradingDay().BusinessDay:
-        #     insights.append(
-        #             Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
-        #         )
-        ### DEBUG ---------
+
+        # DEBUG -------
+        if self.debug == "trade":
+            insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                )
+        # DEBUG ---------
 
 
         # check if Thursday and Friday are business days otherwise do nothing
@@ -40,10 +30,8 @@ class FridayGoldRush(AlphaModel):
                 TradingDayType.BusinessDay, dt.date(), dt.date() + timedelta(days=1)
                 )
             tradingDays = [i.Date for i in calendar]
-            
             if len(tradingDays) >= 2:
                 self.marketIsTradable = True
-        
         if not self.marketIsTradable: return insights
 
 
