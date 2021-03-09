@@ -12,6 +12,10 @@ class Config:
     accId = confJson["oanda-account-id"]
     
     #====================================
+    #STRATS
+    strats = confJson["strats"]
+
+    #====================================
     # push or pull to/from DB
     cbstatementsUrl = f"https://{apiURL}/market/alternative/cbstatements"
     insightsUrl = f"https://{apiURL}/algo/insights"
