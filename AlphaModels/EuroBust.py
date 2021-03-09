@@ -3,10 +3,11 @@ from datetime import timedelta
 import pytz
 
 class EuroBust(AlphaModel):
-    def __init__(self, fedStatemtents):
+    def __init__(self, symbol, fedStatemtents, debug):
         self.Name = self.__class__.__name__
+        self.debug = debug
         self.fedStatemtents = fedStatemtents
-        self.symbol = None
+        self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
         self.openAt = (15,40)
         self.closeAt = (15,40)
@@ -15,16 +16,17 @@ class EuroBust(AlphaModel):
 
         self.tradingDays = []
 
-    def OnSecuritiesChanged(self, algorithm, changes):
-        for added in changes.AddedSecurities:
-            if str(added.Symbol) == "EURUSD":
-                self.symbol = added.Symbol
-                break
-
     def Update(self, algorithm, data):
-        insights = []
-        
         dt = algorithm.Time
+        insights = []
+
+        # DEBUG -------
+        if self.debug == "trade":
+            insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                )
+        # DEBUG ---------
+        
         
         if dt.date() in self.fedStatemtents:
             start = dt.date() + self.dateOffset

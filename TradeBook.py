@@ -3,9 +3,9 @@ from dateutil.parser import parse
 from LoggingFramework import TradingActivityLogger, Config, Utility
 
 class OandaBroker:
-    url = "https://api-fxpractice.oanda.com/v3/accounts"
-    def __init__(self, token, accId=None):
+    def __init__(self, token=Config.oandaToken, url=Config.oandaUrl, accId=Config.accId):
         self.__token = token
+        self.url = url
         self.__accId = self.getAccountId() if accId == None else accId
         self.__headerSpecific = {
             "Authorization": self.__token,
@@ -50,19 +50,18 @@ class OandaBroker:
         return order.json()
 
 class TradeBook:
-    def __init__(self, algorithm, brokerToken, apiKey) -> None:
+    def __init__(self, algorithm) -> None:
         self.algorithm = algorithm
-        self.apiKey = apiKey
-        self.broker = OandaBroker(brokerToken)
+        self.broker = OandaBroker()
         self.book = {}
     
     def initializeTrade(self, alpha, order, orderEvent):
         self.book[alpha] = {
-            "symbol": order.Symbol,
+            "symbol": str(order.Symbol),
             "alpha": alpha,
             "currentUnits": 0.0,
             "state": "OPEN",
-            "oTime": order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None) if order.LastFillTime is not None else self.algorithm.Time,
+            "oTime": str(order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None) if order.LastFillTime is not None else self.algorithm.Time),
             "oPrice": orderEvent.FillPrice,
             "initialUnits": 0.0,
             "securityType": self.algorithm.Securities[order.Symbol].__class__.__name__,
@@ -129,7 +128,7 @@ class TradeBook:
         self.book[alpha]["marginUsed"] = 0
         self.book[alpha]["unrealizedPL"] = 0
         self.book[alpha]["state"] = "CLOSED"
-        self.book[alpha]["cTime"] = self.getLatestClosingTime(alpha)
+        self.book[alpha]["cTime"] = str(self.getLatestClosingTime(alpha))
         self.book[alpha]["cPrice"] = self.getAvgClosingPrice(alpha)
         try:
             self.book[alpha]["fees"] += orderEvent.OrderFee.Value.Amount
@@ -196,32 +195,33 @@ class TradeBook:
 
         for a in openTrades:
             alpha = a["alpha"]
-            skip = ["userid", "oorderid", "corderid"]
-            self.book[alpha] = {Config.camelCase[k]:v for k,v in a.items() if k not in skip}
-            
+            skip = ["algoId", "oOrderId", "cOrderId"]
+            self.book[alpha] = {k:v for k,v in a.items() if k not in skip}
 
+            self.algorithm.Debug(self.book[alpha])
             tradesToClose = []
             for o in self.book[alpha]["oBrokerId"]:
+                self.algorithm.Debug(self.broker.getTradeRequest(o).json())
                 t = self.broker.getTrade(o)
 
                 if t["state"] == "CLOSED":
                     self.copyIdToClosed(alpha, t)
                     tradesToClose.append(t)
-            
+
             # if in oBrokerId are trades with the status "CLOSED" then pop them
             if tradesToClose: self.removeTradesFromOpenTradeList(alpha, tradesToClose)
 
             self.fullUpdateAlpha(alpha, 0)
             TradingActivityLogger.pushUpdateTrade(self.book[alpha])
-            
+
             # If no open trades alpha will be poped from the book.
             self.popAlphaIfNoOpenTrades(alpha)
-        
+
         self.algorithm.Debug("Database Synchronized")
 
     def getOpenTradesDB(self):
         headers = {
-            "apiKey": self.apiKey,
+            "apiKey": Config.apiKey,
             "Content-Type": "json"
         }
         return requests.get(Config.getTradebookUrl, headers=headers).json()
