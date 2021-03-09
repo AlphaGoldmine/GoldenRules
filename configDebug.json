@@ -1,7 +1,9 @@
 { 
   // AlphaGoldmine ApiKey
+  // "AG_APIKEY": "YOUR_ALPHAGOLDMINE_API_KEY",
   "AG_APIKEY": "YOUR_ALPHAGOLDMINE_API_KEY",
-  "AG_APIURL": "dev.api.alphagoldmine.com/api",
+  // "AG_APIURL": "dev.api.alphagoldmine.com/api",
+  "AG_APIURL": "api.alphagoldmine.com/api",
   "oandaUrl": "https://api-fxpractice.oanda.com/v3/accounts",
   
   // CRED FOR DEV TESTING ONLY
