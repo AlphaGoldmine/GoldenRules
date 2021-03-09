@@ -6,9 +6,11 @@ from TradeBook import TradeBook
 import pandas as pd
 import json, re
 from datetime import timedelta
+import os
 
 
 class GoldenRules(QCAlgorithm):
+    debug = os.getenv("DEBUG")
     def Initialize(self):
         self.SetStartDate(2020, 1, 1)  # Set Start Date
         # self.SetEndDate(2020, 10, 8)  # Set End Date
@@ -21,7 +23,7 @@ class GoldenRules(QCAlgorithm):
         self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
 
         
-        self.debug = "trade"
+        # self.debug = "trade"
 
         # Add Cfds
         self.DE30EUR = self.AddCfd("DE30EUR").Symbol
@@ -67,7 +69,7 @@ class GoldenRules(QCAlgorithm):
     def setAlphas(self, fedStatemtents, debug):
         self.AddAlpha(TurnaroundTuesday(self.SPX500USD,debug))
         self.AddAlpha(FridayGoldRush(self.XAUUSD,debug))
-        self.AddAlpha(InterestsOverWeekEnd(self.DE10YBEUR,debug))
+        # self.AddAlpha(InterestsOverWeekEnd(self.DE10YBEUR,debug))
         self.AddAlpha(ShortSummer(self.DE30EUR,debug))
         self.AddAlpha(EuroBoost(self.EURUSD,fedStatemtents,debug))
         self.AddAlpha(EuroBust(self.EURUSD,fedStatemtents,debug))
