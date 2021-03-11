@@ -22,7 +22,7 @@ class GoldenRules(QCAlgorithm):
         self.Settings.FreePortfolioPercentage = 1
         self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
 
-        if self.debug != "": self.Debug(f"DEBUG MODE: {self.debug}")
+        if self.debug is not None: self.Debug(f"DEBUG MODE: {self.debug}")
 
         # Add Cfds
         self.DE30EUR = self.AddCfd("DE30EUR").Symbol
