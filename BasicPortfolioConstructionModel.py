@@ -39,8 +39,7 @@ class OrdersManager:
 
     def placeMarketsAndStops(self, target):
         
-        if target.quantity == 0:
-            self.algorithm.Liquidate(target.symbol, f"#Liquidated#{target.alpha}")
+        if target.quantity == 0: self.algorithm.Liquidate(target.symbol, f"#Liquidated#{target.alpha}")
         else:
             marketTicket = self.algorithm.MarketOrder(
                 target.symbol,
@@ -51,10 +50,12 @@ class OrdersManager:
 
             if marketTicket.Status == OrderStatus.Filled:
                 stopPrice = marketTicket.AverageFillPrice + np.sign(-1*target.quantity) * target.stop
-                
+                try: n = len(str(self.algorithm.Securities[target.symbol].Close).split(".")[1])
+                except(IndexError): n = 0
+                stopPrice = round(stopPrice, n)
                 stopMarket = self.algorithm.StopMarketOrder(
                     target.symbol,
-                    -1*target.quantity,
+                    int(-1*target.quantity),
                     stopPrice,
                     f"#StoppedOut#{target.alpha}"
                 )

@@ -1,8 +1,8 @@
 { 
   // AlphaGoldmine ApiKey
-  "AG_APIKEY": "ckl3qnr4i00146an82o34oxly-NBLQ9sbT1H08YEOK5D6SPft34cT7JJI2",
-  "AG_APIURL": "dev.api.alphagoldmine.com/api",
-  // "AG_APIURL": "api.alphagoldmine.com/api",
+  "AG_APIKEY": "cklwn9gco0001h8pkdj8qg3wd-8fCVU4TZAY69rALkByHuT0a5KZ32s71Y",
+  // "AG_APIURL": "dev.api.alphagoldmine.com/api",
+  "AG_APIURL": "api.alphagoldmine.com/api",
   "oandaUrl": "https://api-fxpractice.oanda.com/v3/accounts",
 
 
@@ -93,8 +93,8 @@
   "tradier-refresh-session": true,
   // oanda configuration
   "oanda-environment": "Practice",
-  "oanda-access-token": "3f33c031b2ec6cd2d0ddd3148a5584a0-dd272b6d22a0f6145006247b47f4a536",
-  "oanda-account-id": "101-012-18081051-001",
+  "oanda-access-token": "a680af6899b8aa9b46d8fbfaa247aa32-972acce1bf20cfa0b87e9f721b7ae1fc",
+  "oanda-account-id": "101-004-17071840-001",
   // fxcm configuration
   "fxcm-server": "http://www.fxcorporate.com/Hosts.jsp",
   "fxcm-terminal": "Demo", //Real or Demo

@@ -20,7 +20,7 @@ class GoldenRules(QCAlgorithm):
         self.SetTimeZone(TimeZones.NewYork)
         self.UniverseSettings.Resolution = Resolution.Minute
         self.Settings.FreePortfolioPercentage = 1
-        self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
+        # self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
 
         if self.debug is not None: self.Debug(f"DEBUG MODE: {self.debug}")
 
@@ -42,6 +42,8 @@ class GoldenRules(QCAlgorithm):
         self.tradeBook = TradeBook(self)
         self.tradeBook.syncDB()
 
+        self.Debug(Config.strats)
+
         self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self, self.positionRisk))
 
         self.SetExecution(ImmediateExecutionModel())
@@ -49,7 +51,16 @@ class GoldenRules(QCAlgorithm):
         self.Schedule.On(self.DateRules.EveryDay(),self.TimeRules.At(1,0),self.getFedStatemtents)
         self.Schedule.On(self.DateRules.EveryDay(),self.TimeRules.At(1,0),self.tradeBook.syncDB)
         
+        # if self.debug=="trade": self.Schedule.On(self.DateRules.EveryDay(),self.TimeRules.Every(timedelta(minutes=1)),self.EmitInsights([
+        #     Insight.Price(self.XAUUSD, timedelta(1), InsightDirection.Up)
+        # ]))
         if self.debug=="trade": self.Schedule.On(self.DateRules.EveryDay(),self.TimeRules.Every(timedelta(minutes=1)),self.Liquidate)
+
+    def OnData(self, slice) -> None:
+        self.Debug(self.Securities[self.XAUUSD].Close)
+        if self.debug=="trade": self.EmitInsights([
+            Insight.Price(self.XAUUSD, timedelta(1), InsightDirection.Up)
+        ])
 
     def getFedStatemtents(self, url=Config.cbstatementsUrl):
         data = pd.DataFrame(json.loads(self.Download(url,{'apiKey':Config.apiKey}))["rows"])

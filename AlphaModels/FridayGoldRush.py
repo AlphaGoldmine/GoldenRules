@@ -16,6 +16,7 @@ class FridayGoldRush(AlphaModel):
         dt = algorithm.Time
         insights = []
 
+        algorithm.Debug(self.debug)
         # DEBUG -------
         if self.debug == "trade":
             insights.append(

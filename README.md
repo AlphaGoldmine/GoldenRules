@@ -57,7 +57,8 @@ docker build -t alphagoldmine/goldenrules .
 ### Start Docker Container
 
 ##### fish shell
-docker run --rm -v (pwd)/configDebug.json:/Lean/Launcher/bin/Debug/config.json -v (pwd):/Lean/Algorithm.Python --name DEV_ALPHA alphagoldmine/goldenrules
+docker run --rm --env-file debug.env -v (pwd)/configDebug.json:/Lean/Launcher/bin/Debug/config.json -v (pwd):/Lean/Algorithm.Python --name DEV_ALPHA alphagoldmine/goldenrules
+
 
 ##### bash shell
-docker run --rm -v $(pwd)/configDebug.json:/Lean/Launcher/bin/Debug/config.json -v $(pwd):/Lean/Algorithm.Python --name DEV_ALPHA alphagoldmine/goldenrules
+docker run --rm --env-file debug.env -v $(pwd)/configDebug.json:/Lean/Launcher/bin/Debug/config.json -v $(pwd):/Lean/Algorithm.Python --name DEV_ALPHA alphagoldmine/goldenrules
