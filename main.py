@@ -12,15 +12,15 @@ import os
 class GoldenRules(QCAlgorithm):
     debug = os.getenv("DEBUG")
     def Initialize(self):
-        self.SetStartDate(2020, 1, 1)  # Set Start Date
+        # self.SetStartDate(2020, 1, 1)  # Set Start Date
         # self.SetEndDate(2020, 10, 8)  # Set End Date
-        self.SetCash(1000)  # Set Strategy Cash
+        # self.SetCash(1000)  # Set Strategy Cash
         self.positionRisk = 0.05  # Set max portfolio loss percentage per trade
 
         self.SetTimeZone(TimeZones.NewYork)
         self.UniverseSettings.Resolution = Resolution.Minute
         self.Settings.FreePortfolioPercentage = 1
-        self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
+        # self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
 
         if self.debug != "": self.Debug(f"DEBUG MODE: {self.debug}")
 
