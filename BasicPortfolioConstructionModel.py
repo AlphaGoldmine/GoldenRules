@@ -52,10 +52,14 @@ class OrdersManager:
             if marketTicket.Status == OrderStatus.Filled:
                 stopPrice = marketTicket.AverageFillPrice + np.sign(-1*target.quantity) * target.stop
                 
+                try: n = len(str(self.algorithm.Securities[target.symbol].Close).split(".")[1])
+                except(IndexError): n = 0
+                stopPrice = round(stopPrice, n)
                 stopMarket = self.algorithm.StopMarketOrder(
                     target.symbol,
-                    -1*target.quantity,
+                    int(-1*target.quantity),
                     stopPrice,
                     f"#StoppedOut#{target.alpha}"
                 )
+                self.algorithm.Debug(stopMarket.ToString())
 
