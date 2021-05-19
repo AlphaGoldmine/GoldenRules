@@ -12,15 +12,15 @@ from dateutil.parser import parse
 class GoldenRules(QCAlgorithm):
     debug = os.getenv("DEBUG")
     def Initialize(self):
-        self.SetStartDate(2020, 1, 1)  # Set Start Date
+        # self.SetStartDate(2020, 1, 1)  # Set Start Date
         # self.SetEndDate(2020, 10, 8)  # Set End Date
-        self.SetCash(1000)  # Set Strategy Cash
+        # self.SetCash(1000)  # Set Strategy Cash
         self.positionRisk = 0.05  # Set max portfolio loss percentage per trade
 
         self.SetTimeZone(TimeZones.NewYork)
         self.UniverseSettings.Resolution = Resolution.Minute
         self.Settings.FreePortfolioPercentage = 1
-        self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
+        # self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
 
         if self.debug is not None: self.Debug(f"DEBUG MODE: {self.debug}")
 
@@ -55,12 +55,10 @@ class GoldenRules(QCAlgorithm):
         # data = pd.DataFrame(json.loads(self.Download(url,{'apiKey':Config.apiKey}))["rows"])
         # data["datetime"] = pd.to_datetime(data["datetime"]).dt.date
         # self.fedStatemtents = list(data["datetime"])
-
-
+        
         #### fed Statements HARDFIX
         dates = ["16-Jun-21","28-Jul-21","22-Sep-21","3-Nov-21","15-Dec-21"]
         self.fedStatemtents = [parse(d).date() for d in dates]
-
 
     def OnOrderEvent(self, orderEvent):
         # push fill and cancel events
