@@ -22,7 +22,7 @@ class GoldenRules(QCAlgorithm):
         self.Settings.FreePortfolioPercentage = 1
         # self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
 
-        if self.debug != "": self.Debug(f"DEBUG MODE: {self.debug}")
+        if self.debug is not None: self.Debug(f"DEBUG MODE: {self.debug}")
 
         # Add Cfds
         self.DE30EUR = self.AddCfd("DE30EUR").Symbol
@@ -55,7 +55,6 @@ class GoldenRules(QCAlgorithm):
         # data = pd.DataFrame(json.loads(self.Download(url,{'apiKey':Config.apiKey}))["rows"])
         # data["datetime"] = pd.to_datetime(data["datetime"]).dt.date
         # self.fedStatemtents = list(data["datetime"])
-
         
         #### fed Statements HARDFIX
         dates = ["16-Jun-21","28-Jul-21","22-Sep-21","3-Nov-21","15-Dec-21"]
