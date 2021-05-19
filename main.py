@@ -7,7 +7,7 @@ import pandas as pd
 import json, re
 from datetime import timedelta
 import os
-
+from dateutil.parser import parse
 
 class GoldenRules(QCAlgorithm):
     debug = os.getenv("DEBUG")
@@ -52,9 +52,15 @@ class GoldenRules(QCAlgorithm):
         if self.debug=="trade": self.Schedule.On(self.DateRules.EveryDay(),self.TimeRules.Every(timedelta(minutes=1)),self.Liquidate)
 
     def getFedStatemtents(self, url=Config.cbstatementsUrl):
-        data = pd.DataFrame(json.loads(self.Download(url,{'apiKey':Config.apiKey}))["rows"])
-        data["datetime"] = pd.to_datetime(data["datetime"]).dt.date
-        self.fedStatemtents = list(data["datetime"])
+        # data = pd.DataFrame(json.loads(self.Download(url,{'apiKey':Config.apiKey}))["rows"])
+        # data["datetime"] = pd.to_datetime(data["datetime"]).dt.date
+        # self.fedStatemtents = list(data["datetime"])
+
+
+        #### fed Statements HARDFIX
+        dates = ["16-Jun-21","28-Jul-21","22-Sep-21","3-Nov-21","15-Dec-21"]
+        self.fedStatemtents = [parse(d).date() for d in dates]
+
 
     def OnOrderEvent(self, orderEvent):
         # push fill and cancel events
