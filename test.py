@@ -4,7 +4,7 @@ import pandas as pd
 import datetime
 from dateutil.parser import parse
 # from apiSecrets import apiKey
-from LoggingFramework import Utility, Config
+# from LoggingFramework import Utility, Config
 
 url = "https://api-fxpractice.oanda.com/v3"
 accUrl = f"{url}/accounts"
@@ -50,7 +50,7 @@ tradesUrl = f"{accUrl}/{accId}/trades/{order}"
 transactionUrl = f"{accUrl}/{accId}/transactions/{order}"
 trade = requests.get(tradesUrl, headers=openTradesHeader).json()
 
-print(json.dumps(trade, indent=2))
+# print(json.dumps(trade, indent=2))
 
 
 # print(parse(trade["openTime"]).replace(tzinfo=None))
@@ -71,3 +71,24 @@ print(json.dumps(trade, indent=2))
 
 """     "closeTime": "2020-12-04T17:10:01.944775572Z",
     "averageClosePrice": "1833.454" """
+
+apiKey = "YOUR_ALPHAGOLDMINE_API_KEY"
+apiUrl = "api.alphagoldmine.com/api"
+# apiUrl = "http://dev.api.alphagoldmine.com/api"
+cbstatementsUrl = f"https://{apiUrl}/market/alternative/cbstatements"
+
+a = requests.get(cbstatementsUrl,headers={'apiKey':apiKey})
+data = pd.DataFrame(a.json()["rows"])
+data["datetime"] = pd.to_datetime(data["datetime"]).dt.date
+fedStatemtents = list(data["datetime"])
+
+dates = [
+    "16-Jun-21",
+    "28-Jul-21",
+    "22-Sep-21",
+    "3-Nov-21",
+    "15-Dec-21",
+    ]
+
+dates = [parse(d).date() for d in dates]
+print(dates)
