@@ -1,5 +1,8 @@
 from QCImports import *
-from AlphaModels import *
+
+try: from AlphaModels import *
+except: from AlphaModelsImports import *
+
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from LoggingFramework import Config, TradingActivityLogger
 from TradeBook import TradeBook

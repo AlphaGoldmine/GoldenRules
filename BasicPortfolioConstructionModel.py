@@ -48,7 +48,8 @@ class OrdersManager:
                 False,
                 f"#Entry#{target.alpha}"
             )
-
+            self.algorithm.Debug(f"ENTRYORDER {marketTicket.ToString()}")
+            
             if marketTicket.Status == OrderStatus.Filled:
                 stopPrice = marketTicket.AverageFillPrice + np.sign(-1*target.quantity) * target.stop
                 
@@ -61,5 +62,5 @@ class OrdersManager:
                     stopPrice,
                     f"#StoppedOut#{target.alpha}"
                 )
-                self.algorithm.Debug(stopMarket.ToString())
+                self.algorithm.Debug(f"STOPORDER {stopMarket.ToString()}")
 
