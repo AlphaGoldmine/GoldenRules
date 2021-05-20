@@ -75,12 +75,12 @@ trade = requests.get(tradesUrl, headers=openTradesHeader).json()
 apiKey = "YOUR_ALPHAGOLDMINE_API_KEY"
 apiUrl = "api.alphagoldmine.com/api"
 # apiUrl = "http://dev.api.alphagoldmine.com/api"
-cbstatementsUrl = f"https://{apiUrl}/market/alternative/cbstatements"
+# cbstatementsUrl = f"https://{apiUrl}/market/alternative/cbstatements"
 
-a = requests.get(cbstatementsUrl,headers={'apiKey':apiKey})
-data = pd.DataFrame(a.json()["rows"])
-data["datetime"] = pd.to_datetime(data["datetime"]).dt.date
-fedStatemtents = list(data["datetime"])
+# a = requests.get(cbstatementsUrl,headers={'apiKey':apiKey})
+# data = pd.DataFrame(a.json()["rows"])
+# data["datetime"] = pd.to_datetime(data["datetime"]).dt.date
+# fedStatemtents = list(data["datetime"])
 
 dates = [
     "16-Jun-21",
@@ -92,3 +92,12 @@ dates = [
 
 dates = [parse(d).date() for d in dates]
 print(dates)
+
+
+
+import imp
+a, b, c = imp.find_module("AlphaModels")
+a, b, c = imp.find_module("Algorithm.Python")
+AlphaModels = imp.load_module("AlphaModels",a,b,c)
+AlphaModels
+print(AlphaModels)
