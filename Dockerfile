@@ -16,4 +16,5 @@ WORKDIR /Lean/Algorithm.Python
 COPY . .
 # Run Algo from Main Folder
 WORKDIR /Lean/Launcher/bin/Debug
-ENTRYPOINT [ "mono", "QuantConnect.Lean.Launcher.exe" ]
+# ENTRYPOINT [ "mono", "QuantConnect.Lean.Launcher.exe" ]
+ENTRYPOINT [ "dotnet", "QuantConnect.Lean.Launcher.dll" ]
