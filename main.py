@@ -1,5 +1,20 @@
 from QCImports import *
-from AlphaModels import *
+# from AlphaModels import *
+
+from AlphaModels.FridayGoldRush import FridayGoldRush
+from AlphaModels.TurnaroundTuesday import TurnaroundTuesday
+from AlphaModels.InterestsOverWeekEnd import InterestsOverWeekEnd
+from AlphaModels.ShortSummer import ShortSummer
+from AlphaModels.EuroBoost import EuroBoost
+from AlphaModels.EuroBust import EuroBust
+from AlphaModels.PreFOMCAnnouncementDrift import PreFOMCAnnouncementDrift
+from AlphaModels.BuyTripleWitching import BuyTripleWitching
+from AlphaModels.WindowDressing import WindowDressing
+from AlphaModels.SellTripleWitching import SellTripleWitching
+from AlphaModels.TaxGameLONG import TaxGameLONG
+from AlphaModels.TaxGameSHORT import TaxGameSHORT
+from AlphaModels.XMasRally import XMasRally
+
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from LoggingFramework import Config, TradingActivityLogger
 from TradeBook import TradeBook
