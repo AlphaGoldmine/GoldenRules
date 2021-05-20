@@ -1,6 +1,6 @@
 from QCImports import *
 # from AlphaModels import *
-
+AddReference("AlphaModels")
 from AlphaModels.FridayGoldRush import FridayGoldRush
 from AlphaModels.TurnaroundTuesday import TurnaroundTuesday
 from AlphaModels.InterestsOverWeekEnd import InterestsOverWeekEnd
