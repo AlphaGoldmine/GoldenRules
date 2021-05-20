@@ -1,5 +1,6 @@
 from QCImports import *
-from AlphaModels import *
+# from AlphaModels import *
+import AlphaModels
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from LoggingFramework import Config, TradingActivityLogger
 from TradeBook import TradeBook
