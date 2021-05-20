@@ -92,3 +92,13 @@ dates = [
 
 dates = [parse(d).date() for d in dates]
 print(dates)
+
+
+import sys, os
+
+sys.path.append(os.path.join(os.getcwd(),"AlphaModels"))
+
+from clr import AddReference
+AddReference("AlphaModels")
+
+print(sys.path)
