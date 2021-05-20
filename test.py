@@ -92,4 +92,3 @@ dates = [
 
 dates = [parse(d).date() for d in dates]
 print(dates)
-
