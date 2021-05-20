@@ -93,11 +93,3 @@ dates = [
 dates = [parse(d).date() for d in dates]
 print(dates)
 
-
-import site
-import os
-site.addsitedir(os.getcwd())
-
-import AlphaModels
-
-print()
