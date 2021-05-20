@@ -1,5 +1,6 @@
 from QCImports import *
-from AlphaModels import *
+try: from QuantConnect.Algorithm.Python.AlphaModels import *
+except: from AlphaModels import *
 
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from LoggingFramework import Config, TradingActivityLogger
