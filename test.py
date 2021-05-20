@@ -94,11 +94,10 @@ dates = [parse(d).date() for d in dates]
 print(dates)
 
 
-import sys, os
 
-sys.path.append(os.path.join(os.getcwd(),"AlphaModels"))
-
-from clr import AddReference
-AddReference("AlphaModels")
-
-print(sys.path)
+import imp
+a, b, c = imp.find_module("AlphaModels")
+a, b, c = imp.find_module("Algorithm.Python")
+AlphaModels = imp.load_module("AlphaModels",a,b,c)
+AlphaModels
+print(AlphaModels)
