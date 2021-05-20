@@ -1,4 +1,5 @@
 from QCImports import *
+AddReference("AlphaModels")
 from AlphaModels import *
 
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
