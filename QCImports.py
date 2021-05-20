@@ -5,6 +5,7 @@ AddReference("QuantConnect.Algorithm")
 AddReference("QuantConnect.Indicators")
 AddReference("QuantConnect.Algorithm.Framework")
 
+
 from QuantConnect import *
 from QuantConnect.Parameters import *
 from QuantConnect.Benchmarks import *
@@ -13,6 +14,7 @@ from QuantConnect.Util import *
 from QuantConnect.Interfaces import *
 from QuantConnect.Algorithm import *
 from QuantConnect.Algorithm.Framework import *
+from QuantConnect.Algorithm.Framework.Alphas import *
 from QuantConnect.Algorithm.Framework.Selection import *
 from QuantConnect.Algorithm.Framework.Alphas import *
 from QuantConnect.Algorithm.Framework.Portfolio import *
