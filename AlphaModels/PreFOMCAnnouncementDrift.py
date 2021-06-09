@@ -27,17 +27,11 @@ class PreFOMCAnnouncementDrift(AlphaModel):
                 )
         # DEBUG ---------
         
-
-        # Europe/Berlin America/New_York
-        ny = pytz.timezone("America/New_York")
-
-        dtAware = ny.localize(dt)
-        
-        if dt.date() in self.entryDates and (dtAware.hour, dtAware.minute) == self.openAt:
+        if dt.date() in self.entryDates and (dt.hour, dt.minute) == self.openAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
             )
-        elif dt.date() in self.fedStatemtents and (dtAware.hour, dtAware.minute) == self.closeAt:
+        elif dt.date() in self.fedStatemtents and (dt.hour, dt.minute) == self.closeAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
             )
