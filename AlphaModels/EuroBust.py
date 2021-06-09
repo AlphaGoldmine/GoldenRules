@@ -35,15 +35,11 @@ class EuroBust(AlphaModel):
             self.tradingDays = [i.Date.date() for i in calender]
         if not self.tradingDays: return insights
 
-        ny = pytz.timezone("America/New_York")
-
-        dtAware = ny.localize(dt)
-        
-        if dt.date() == self.tradingDays[0] and (dtAware.hour, dtAware.minute) == self.openAt:
+        if dt.date() == self.tradingDays[0] and (dt.hour, dt.minute) == self.openAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Down)
             )
-        elif dt.date() == self.tradingDays[-1] and (dtAware.hour, dtAware.minute) == self.closeAt:
+        elif dt.date() == self.tradingDays[-1] and (dt.hour, dt.minute) == self.closeAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
             )
