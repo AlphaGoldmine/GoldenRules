@@ -46,11 +46,8 @@ class TurnaroundTuesday(AlphaModel):
         
         if not self.marketIsTradable: return insights
         if not self.sma.IsReady: return insights
-
-        ny = pytz.timezone("America/New_York")
-        dtAware = ny.localize(dt)
         
-        if dt.weekday() == 0 and (dtAware.hour, dtAware.minute) == self.openAt:
+        if dt.weekday() == 0 and (dt.hour, dt.minute) == self.openAt:
             if self.sma.tradingBelow:
                 insights.append(
                     Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
@@ -58,7 +55,7 @@ class TurnaroundTuesday(AlphaModel):
                 self.openedTrade = True
         
         if not self.openedTrade: return insights
-        if dt.weekday() == 2 and (dtAware.hour, dtAware.minute) == self.closeAt:
+        if dt.weekday() == 2 and (dt.hour, dt.minute) == self.closeAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
             )

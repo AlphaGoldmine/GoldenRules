@@ -83,21 +83,30 @@ apiUrl = "api.alphagoldmine.com/api"
 # fedStatemtents = list(data["datetime"])
 
 dates = [
-    "16-Jun-21",
-    "28-Jul-21",
-    "22-Sep-21",
-    "3-Nov-21",
-    "15-Dec-21",
+    "16-Jun-21 10:10:10",
+    # "28-Jul-21",
+    # "22-Sep-21",
+    # "3-Nov-21",
+    # "15-Dec-21",
     ]
 
-dates = [parse(d).date() for d in dates]
-print(dates)
+dates = [parse(d) for d in dates]
+# print(dates)
+
+dt = dates[0]
+
+import pytz
+print(dt.hour,dt.minute)
+
+ny = pytz.timezone("America/New_York")
+berlin = pytz.timezone("Europe/Berlin")
+dtAware = ny.localize(dt).astimezone(berlin)
+print(dtAware.hour, dtAware.minute)
 
 
-
-import imp
-a, b, c = imp.find_module("AlphaModels")
-a, b, c = imp.find_module("Algorithm.Python")
-AlphaModels = imp.load_module("AlphaModels",a,b,c)
-AlphaModels
-print(AlphaModels)
+# import imp
+# a, b, c = imp.find_module("AlphaModels")
+# a, b, c = imp.find_module("Algorithm.Python")
+# AlphaModels = imp.load_module("AlphaModels",a,b,c)
+# AlphaModels
+# print(AlphaModels)

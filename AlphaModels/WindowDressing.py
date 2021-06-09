@@ -29,10 +29,6 @@ class WindowDressing(AlphaModel):
                 )
         # DEBUG ---------
 
-        ny = pytz.timezone("America/New_York")
-        dtAware = ny.localize(dt)
-
-
         if dt.month != self.getTradingDaysFlag:
             if dt.month not in self.monthsNotToTrade and dt.day >= self.daysToWaitAtTheMonthStart:
                 start = datetime.datetime(dt.year, dt.month, 26)
@@ -44,12 +40,12 @@ class WindowDressing(AlphaModel):
         if not self.tradingDays: return insights
 
         if dt.month not in self.monthsNotToTrade:
-            if dt.date() == self.tradingDays[0] and (dtAware.hour, dtAware.minute) == self.openAt:
+            if dt.date() == self.tradingDays[0] and (dt.hour, dt.minute) == self.openAt:
                 insights.append(
                     Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
                 )
 
-        if dt.date() == self.tradingDays[-1] and (dtAware.hour, dtAware.minute) == self.closeAt:
+        if dt.date() == self.tradingDays[-1] and (dt.hour, dt.minute) == self.closeAt:
             insights.append(
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
             )
