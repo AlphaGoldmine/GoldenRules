@@ -93,7 +93,7 @@ class GoldenRules(QCAlgorithm):
             "TurnaroundTuesday": 50,
             "FridayGoldRush": 50,
             "InterestsOverWeekEnd": 20,
-            "ShortSummer": 100,
+            "ShortSummer": 600,
             "EuroBoost": 0.0100,
             "EuroBust": 0.0250,
             "PreFOMCAnnouncementDrift": 40,
