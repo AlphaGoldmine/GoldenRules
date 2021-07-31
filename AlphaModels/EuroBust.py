@@ -16,6 +16,8 @@ class EuroBust(AlphaModel):
 
         self.tradingDays = []
 
+        self.traded = False
+
     def Update(self, algorithm, data):
         dt = algorithm.Time
         insights = []
@@ -35,13 +37,17 @@ class EuroBust(AlphaModel):
             self.tradingDays = [i.Date.date() for i in calender]
         if not self.tradingDays: return insights
 
-        if dt.date() == self.tradingDays[0] and (dt.hour, dt.minute) == self.openAt:
-            insights.append(
-                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Down)
-            )
-        elif dt.date() == self.tradingDays[-1] and (dt.hour, dt.minute) == self.closeAt:
-            insights.append(
-                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
-            )
+        if not self.traded:
+            if dt.date() == self.tradingDays[0] and dt.hour >= self.openAt[0]:
+                insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Down)
+                )
+                self.traded = True
+        else:
+            if dt.date() == self.tradingDays[-1] and dt.hour >= self.closeAt[0]:
+                insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
+                )
+                self.traded = False
 
         return insights

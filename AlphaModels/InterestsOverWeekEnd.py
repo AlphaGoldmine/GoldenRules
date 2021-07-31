@@ -11,6 +11,7 @@ class InterestsOverWeekEnd(AlphaModel):
         self.openAt = (21,47)
         self.closeAt = (21,50)
         self.weekdays = [3,0]
+        self.traded = False
     
     def Update(self, algorithm, data):
         dt = algorithm.Time
@@ -29,13 +30,17 @@ class InterestsOverWeekEnd(AlphaModel):
         dtAware = ny.localize(dt).astimezone(berlin)
 
         if dt.weekday() not in self.weekdays: return insights
-        if dt.weekday() == 3 and (dtAware.hour, dtAware.minute) == self.openAt:
-            insights.append(
-                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
-            )
-        elif dt.weekday() == 0 and (dtAware.hour, dtAware.minute) == self.closeAt:
-            insights.append(
-                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
-            )
+        if not self.traded:
+            if dt.weekday() == 3 and dtAware.hour >= self.openAt[0]:
+                insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                )
+                self.traded = True
+        else:
+            if dt.weekday() == 0 and dtAware.hour >= self.closeAt[0]:
+                insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
+                )
+                self.traded = False
 
         return insights

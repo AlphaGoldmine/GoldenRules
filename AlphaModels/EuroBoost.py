@@ -17,6 +17,7 @@ class EuroBoost(AlphaModel):
 
         self.holdingPeriod = 2
         self.tradingDays = []
+        self.traded = False
 
     def Update(self, algorithm, data):
         dt = algorithm.Time
@@ -36,14 +37,18 @@ class EuroBoost(AlphaModel):
             self.tradingDays = [i.Date.date() for i in calender]
         if not self.tradingDays: return insights
 
-        if dt.date() == self.tradingDays[len(self.tradingDays) - self.holdingPeriod]:
-            if (dt.hour, dt.minute) == self.openAt:
+        if not self.traded:
+            if dt.date() == self.tradingDays[len(self.tradingDays) - self.holdingPeriod]:
+                if dt.hour >= self.openAt[0]:
+                    insights.append(
+                        Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                    )
+                    self.traded = True
+        else:
+            if dt.date() == self.tradingDays[-1] and dt.hour >= self.closeAt[0]:
                 insights.append(
-                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
                 )
-        elif dt.date() == self.tradingDays[-1] and (dt.hour, dt.minute) == self.closeAt:
-            insights.append(
-                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
-            )
+                self.traded = False
 
         return insights
