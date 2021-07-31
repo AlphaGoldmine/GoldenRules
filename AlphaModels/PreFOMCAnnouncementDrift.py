@@ -13,6 +13,7 @@ class PreFOMCAnnouncementDrift(AlphaModel):
         self.predictionInterval = timedelta(days=1)
         self.openAt = (12,0)
         self.closeAt = (14,10)
+        self.traded = False
         
         self.entryDates = [date-timedelta(days=1) for date in self.fedStatemtents]
 
@@ -26,14 +27,17 @@ class PreFOMCAnnouncementDrift(AlphaModel):
                     Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
                 )
         # DEBUG ---------
-        
-        if dt.date() in self.entryDates and (dt.hour, dt.minute) == self.openAt:
-            insights.append(
-                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
-            )
-        elif dt.date() in self.fedStatemtents and (dt.hour, dt.minute) == self.closeAt:
-            insights.append(
-                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
-            )
+        if not self.traded:
+            if dt.date() in self.entryDates and dt.hour >= self.openAt[0]:
+                insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                )
+                self.traded = True
+        else:
+            if dt.date() in self.fedStatemtents and dt.hour >= self.closeAt[0]:
+                insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
+                )
+                self.traded = False
 
         return insights

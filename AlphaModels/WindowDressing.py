@@ -17,6 +17,8 @@ class WindowDressing(AlphaModel):
         self.daysToWaitAtTheMonthStart = 10
         self.getTradingDaysFlag = 0
         self.tradingDays = []
+
+        self.traded = False
     
     def Update(self, algorithm, data):
         dt = algorithm.Time
@@ -39,15 +41,18 @@ class WindowDressing(AlphaModel):
         
         if not self.tradingDays: return insights
 
-        if dt.month not in self.monthsNotToTrade:
-            if dt.date() == self.tradingDays[0] and (dt.hour, dt.minute) == self.openAt:
+        if not self.traded:
+            if dt.month not in self.monthsNotToTrade:
+                if dt.date() == self.tradingDays[0] and dt.hour >= self.openAt[0]:
+                    insights.append(
+                        Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                    )
+                    self.traded = True
+        else:
+            if dt.date() == self.tradingDays[-1] and dt.hour >= self.closeAt[0]:
                 insights.append(
-                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
                 )
-
-        if dt.date() == self.tradingDays[-1] and (dt.hour, dt.minute) == self.closeAt:
-            insights.append(
-                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
-            )
+                self.traded = False
 
         return insights
