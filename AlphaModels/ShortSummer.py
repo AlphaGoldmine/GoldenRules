@@ -17,6 +17,8 @@ class ShortSummer(AlphaModel):
         self.monthsToTrade = [5,6,7,8,9]
         self.onceMonth = 0
         self.tradingDays = []
+
+        self.traded = False
     
     def Update(self, algorithm, data):
         dt = algorithm.Time
