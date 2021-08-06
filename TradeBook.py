@@ -201,7 +201,7 @@ class TradeBook:
             self.algorithm.Debug(self.book[alpha])
             tradesToClose = []
             for o in self.book[alpha]["oBrokerId"]:
-                self.algorithm.Debug(self.broker.getTradeRequest(o).json())
+                # self.algorithm.Debug(self.broker.getTradeRequest(o).json())
                 t = self.broker.getTrade(o)
 
                 if t["state"] == "CLOSED":

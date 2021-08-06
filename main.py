@@ -45,7 +45,7 @@ class GoldenRules(QCAlgorithm):
         self.tradeBook = TradeBook(self)
         self.tradeBook.syncDB()
 
-        self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self, self.positionRisk))
+        self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self, self.positionRisk, self.tradeBook))
 
         self.SetExecution(ImmediateExecutionModel())
 

@@ -11,6 +11,7 @@ class FridayGoldRush(AlphaModel):
         self.marketIsTradable = False
         self.openAt = (15,40)
         self.closeAt = (15,40)
+        self.traded = False
 
     def Update(self, algorithm, data):
         dt = algorithm.Time
@@ -34,15 +35,18 @@ class FridayGoldRush(AlphaModel):
                 self.marketIsTradable = True
         if not self.marketIsTradable: return insights
 
-
-        if dt.weekday() == 3 and (dt.hour, dt.minute) == self.openAt:
-            insights.append(
-                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
-            )
-        elif dt.weekday() == 4 and (dt.hour, dt.minute) == self.closeAt:
-            insights.append(
-                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
-            )
-            self.marketIsTradable = False
+        if not self.traded:
+            if dt.weekday() == 3 and dt.hour >= self.openAt[0]:
+                insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                )
+                self.traded = True
+        else:
+            if dt.weekday() == 4 and dt.hour >= self.closeAt[0]:
+                insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
+                )
+                self.marketIsTradable = False
+                self.traded = False
 
         return insights
