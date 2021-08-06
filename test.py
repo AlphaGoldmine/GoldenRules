@@ -3,6 +3,7 @@ import json
 import pandas as pd
 import datetime
 from dateutil.parser import parse
+
 # from apiSecrets import apiKey
 # from LoggingFramework import Utility, Config
 
@@ -14,7 +15,7 @@ oandaTocken = "Bearer 3f33c031b2ec6cd2d0ddd3148a5584a0-dd272b6d22a0f6145006247b4
 
 header = {
     "Authorization": oandaTocken,
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
 }
 
 payload = {}
@@ -58,7 +59,6 @@ trade = requests.get(tradesUrl, headers=openTradesHeader).json()
 # print(list(map(int, ["123", "2"])))
 
 
-
 # def getOpenTradesDB():
 #     headers = {
 #         "apiKey": apiKey,
@@ -88,7 +88,7 @@ dates = [
     # "22-Sep-21",
     # "3-Nov-21",
     # "15-Dec-21",
-    ]
+]
 
 dates = [parse(d) for d in dates]
 # print(dates)
@@ -96,7 +96,8 @@ dates = [parse(d) for d in dates]
 dt = dates[0]
 
 import pytz
-print(dt.hour,dt.minute)
+
+print(dt.hour, dt.minute)
 
 ny = pytz.timezone("America/New_York")
 berlin = pytz.timezone("Europe/Berlin")
@@ -110,3 +111,16 @@ print(dtAware.hour, dtAware.minute)
 # AlphaModels = imp.load_module("AlphaModels",a,b,c)
 # AlphaModels
 # print(AlphaModels)
+
+
+def asd():
+    print("hallo")
+
+
+l = [
+    1,
+    2,
+    3,
+    4,
+    5,
+]

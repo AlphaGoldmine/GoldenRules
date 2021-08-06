@@ -10,11 +10,11 @@ class BuyTripleWitching(AlphaModel):
         self.debug = debug
         self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
-        
-        self.openAt = (15,40)
-        self.closeAt = (15,40)
-        
-        self.monthsToTrade = [3,6,9,12]
+
+        self.openAt = (15, 40)
+        self.closeAt = (15, 40)
+
+        self.monthsToTrade = [3, 6, 9, 12]
         self.tradingDays = []
 
         self.dayOnWichCalendarCalculated = 0
@@ -27,44 +27,46 @@ class BuyTripleWitching(AlphaModel):
         # DEBUG -------
         if self.debug == "trade":
             insights.append(
-                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
-                )
+                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+            )
         # DEBUG ---------
-        
-        if dt.month not in self.monthsToTrade: return insights
 
-
+        if dt.month not in self.monthsToTrade:
+            return insights
 
         if dt.day != self.dayOnWichCalendarCalculated:
             if self.getWeekOfMonth(dt) == 3:
                 if dt.weekday() == 0:
                     calendar = algorithm.TradingCalendar.GetDaysByType(
-                        TradingDayType.BusinessDay, dt.date(), dt.date() + timedelta(days=4)
-                        )
+                        TradingDayType.BusinessDay,
+                        dt.date(),
+                        dt.date() + timedelta(days=4),
+                    )
                     self.tradingDays = [i.Date.date() for i in calendar]
-            
+
             self.dayOnWichCalendarCalculated = dt.day
 
-            
-        
-        if not self.tradingDays: return insights
-        
+        if not self.tradingDays:
+            return insights
+
         if not self.traded:
             if dt.date() == self.tradingDays[0] and dt.hour >= self.openAt[0]:
                 insights.append(
-                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                    Insight.Price(
+                        self.symbol, self.predictionInterval, InsightDirection.Up
+                    )
                 )
                 self.traded = True
         else:
             if dt.date() == self.tradingDays[-1] and dt.hour >= self.closeAt[0]:
                 insights.append(
-                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
+                    Insight.Price(
+                        self.symbol, self.predictionInterval, InsightDirection.Flat
+                    )
                 )
                 self.traded = False
         return insights
-    
 
     def getWeekOfMonth(self, dt):
         adjustedDom = dt.day + dt.replace(day=1).weekday()
-        return int(ceil(adjustedDom/7.0))
-
+        return int(ceil(adjustedDom / 7.0))
