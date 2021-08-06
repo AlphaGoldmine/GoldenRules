@@ -2,6 +2,7 @@ from QCImports import *
 from datetime import timedelta
 import pytz
 
+
 class TurnaroundTuesday(AlphaModel):
     def __init__(self, symbol, debug):
         self.Name = self.__class__.__name__
@@ -10,9 +11,9 @@ class TurnaroundTuesday(AlphaModel):
         self.predictionInterval = timedelta(days=1)
         self.marketIsTradable = False
 
-        self.openAt = (15,30)
-        self.closeAt = (10,30)
-        
+        self.openAt = (15, 30)
+        self.closeAt = (10, 30)
+
         self.traded = False
 
     def OnSecuritiesChanged(self, algorithm, changes):
@@ -21,7 +22,6 @@ class TurnaroundTuesday(AlphaModel):
                 self.sma = Sma(algorithm, self.symbol)
                 break
 
-
     def Update(self, algorithm, data):
         dt = algorithm.Time
         insights = []
@@ -29,35 +29,40 @@ class TurnaroundTuesday(AlphaModel):
         # DEBUG -------
         if self.debug == "trade":
             insights.append(
-                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
-                )
+                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+            )
         # DEBUG ---------
-        
+
         # check if Thursday and Friday are business days otherwise do nothing
         if dt.weekday() == 0:
             calendar = algorithm.TradingCalendar.GetDaysByType(
                 TradingDayType.BusinessDay, dt.date(), dt.date() + timedelta(days=2)
-                )
+            )
             tradingDays = [i.Date for i in calendar]
-            
+
             if len(tradingDays) >= 2:
                 self.marketIsTradable = True
-        
-        
-        if not self.marketIsTradable: return insights
-        if not self.sma.IsReady: return insights
-        
+
+        if not self.marketIsTradable:
+            return insights
+        if not self.sma.IsReady:
+            return insights
+
         if not self.traded:
             if dt.weekday() == 0 and dt.hour >= self.openAt[0]:
                 if self.sma.tradingBelow:
                     insights.append(
-                        Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                        Insight.Price(
+                            self.symbol, self.predictionInterval, InsightDirection.Up
+                        )
                     )
                     self.traded = True
         else:
             if dt.weekday() == 2 and dt.hour >= self.closeAt[0]:
                 insights.append(
-                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
+                    Insight.Price(
+                        self.symbol, self.predictionInterval, InsightDirection.Flat
+                    )
                 )
                 self.marketIsTradable = False
                 self.traded = False
@@ -66,7 +71,8 @@ class TurnaroundTuesday(AlphaModel):
 
 
 class Sma:
-    '''Contains data specific to a symbol required by this model'''
+    """Contains data specific to a symbol required by this model"""
+
     def __init__(self, algorithm, symbol):
         self.algorithm = algorithm
         self.symbol = symbol
@@ -74,17 +80,17 @@ class Sma:
         self.sma = SimpleMovingAverage(34)
         self.algorithm.RegisterIndicator(self.symbol, self.sma, Resolution.Daily)
         self.warmUp()
-    
+
     def warmUp(self):
         hist = self.algorithm.History(self.symbol, 34, Resolution.Daily)
         if not hist.empty:
             for i, row in hist.loc[self.symbol].iterrows():
                 self.sma.Update(i, row["close"])
-        
+
     @property
     def tradingBelow(self):
         return self.algorithm.Securities[self.symbol].Close < self.sma.Current.Value
-    
+
     @property
     def IsReady(self):
         return self.sma.IsReady
