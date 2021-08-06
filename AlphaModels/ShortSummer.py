@@ -17,6 +17,8 @@ class ShortSummer(AlphaModel):
         self.monthsToTrade = [5,6,7,8,9]
         self.onceMonth = 0
         self.tradingDays = []
+
+        self.traded = False
     
     def Update(self, algorithm, data):
         dt = algorithm.Time
@@ -42,13 +44,17 @@ class ShortSummer(AlphaModel):
             self.onceMonth = dt.month
         
         
-        if dt.date() == self.tradingDays[0] and (dtAware.hour, dtAware.minute) == self.openAt:
-            insights.append(
-                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Down)
-            )
-        elif dt.date() == self.tradingDays[-1] and (dtAware.hour, dtAware.minute) == self.closeAt:
-            insights.append(
-                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
-            )
+        if not self.traded:
+            if dt.date() == self.tradingDays[0] and dtAware.hour >= self.openAt[0]:
+                insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Down)
+                )
+                self.traded = True
+        else:
+            if dt.date() == self.tradingDays[-1] and dtAware.hour >= self.closeAt[0]:
+                insights.append(
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
+                )
+                self.traded = False
 
         return insights

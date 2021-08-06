@@ -13,6 +13,7 @@ class ShortSuperstar(AlphaModel):
         
         self.entryDay = None
         self.ptsAboveHigh = 20
+        self.traded = False
     
     def OnSecuritiesChanged(self, algorithm, changes):
         for added in changes.AddedSecurities:
@@ -40,18 +41,21 @@ class ShortSuperstar(AlphaModel):
 
         gap = self.symbolData.gap
         lastDailyBar = self.symbolData.dailyBarWindow[0]
-        if gap and data[self.symbol].Close <= lastDailyBar.High:
-            insights.append(
-                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Down)
-            )
-            self.entryDay = dt.day
-        
-        elif self.entryDay is not None and dt.day >= self.entryDay+1:
-            if self.symbolData.openingPrice <= lastDailyBar.Open:
+        if not self.traded:
+            if gap and data[self.symbol].Close <= lastDailyBar.High:
                 insights.append(
-                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Down)
                 )
-                self.entryDay = None
+                self.entryDay = dt.day
+                self.traded = True
+        else:
+            if self.entryDay is not None and dt.day >= self.entryDay+1:
+                if self.symbolData.openingPrice <= lastDailyBar.Open:
+                    insights.append(
+                        Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
+                    )
+                    self.entryDay = None
+                    self.traded = False
 
 
         return insights

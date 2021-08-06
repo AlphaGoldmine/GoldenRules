@@ -1,12 +1,14 @@
 from QCImports import *
 from LoggingFramework import TradingActivityLogger
 import numpy as np
+from TradeBook import TradeBook
 
 class BasicPortfolioConstructionModel(PortfolioConstructionModel):
-    def __init__(self, algorithm, positionRisk):
+    def __init__(self, algorithm, positionRisk, tradeBook:TradeBook):
         self.algorithm = algorithm
         self.positionRisk = positionRisk
         self.ordersManager = OrdersManager(self.algorithm)
+        self.tradeBook = tradeBook
         
     def CreateTargets(self, algorithm: QCAlgorithm, insights):
         tpv = self.algorithm.Portfolio.TotalPortfolioValue
@@ -14,12 +16,16 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
 
             direction = 1 if insight.Direction == InsightDirection.Up else -1 if insight.Direction == InsightDirection.Down else 0
 
+            # last check to prevent order flooding - VERY IMPORTANT
+            if insight.SourceModel in self.tradeBook.book and np.sign(direction)==np.sign(self.tradeBook.book[insight.SourceModel]["currentUnits"]):
+                continue
+
             TradingActivityLogger.pushInsights(insight, direction)
 
             stop = self.algorithm.stopLosses[insight.SourceModel]
             qty = ((self.positionRisk * tpv) / stop)
             qty = 0 if qty < .6 else 1 if .6 <= qty < 1 else int(qty)
-            self.algorithm.Debug(f"{insight.SourceModel}:{str(insight.Symbol)}: ORDER SIZE: {qty}, ACCOUNT SIZE: {tpv}")
+            # self.algorithm.Debug(f"{insight.SourceModel}:{str(insight.Symbol)}: ORDER SIZE: {qty}, ACCOUNT SIZE: {tpv}")
             target = Target(insight.Symbol, qty*direction, insight.SourceModel, stop)
             self.ordersManager.placeMarketsAndStops(target)
 

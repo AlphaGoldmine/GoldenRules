@@ -13,7 +13,7 @@ class TurnaroundTuesday(AlphaModel):
         self.openAt = (15,30)
         self.closeAt = (10,30)
         
-        self.openedTrade = False
+        self.traded = False
 
     def OnSecuritiesChanged(self, algorithm, changes):
         for added in changes.AddedSecurities:
@@ -47,20 +47,20 @@ class TurnaroundTuesday(AlphaModel):
         if not self.marketIsTradable: return insights
         if not self.sma.IsReady: return insights
         
-        if dt.weekday() == 0 and (dt.hour, dt.minute) == self.openAt:
-            if self.sma.tradingBelow:
+        if not self.traded:
+            if dt.weekday() == 0 and dt.hour >= self.openAt[0]:
+                if self.sma.tradingBelow:
+                    insights.append(
+                        Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                    )
+                    self.traded = True
+        else:
+            if dt.weekday() == 2 and dt.hour >= self.closeAt[0]:
                 insights.append(
-                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
                 )
-                self.openedTrade = True
-        
-        if not self.openedTrade: return insights
-        if dt.weekday() == 2 and (dt.hour, dt.minute) == self.closeAt:
-            insights.append(
-                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
-            )
-            self.marketIsTradable = False
-            self.openedTrade = False
+                self.marketIsTradable = False
+                self.traded = False
 
         return insights
 
