@@ -6,13 +6,13 @@ from datetime import timedelta
 class FridayGoldRush(AlphaModel):
     def __init__(self, symbol, debug):
         self.Name = self.__class__.__name__
+        self.traded = lf.isTraded(self.Name)
         self.debug = debug
         self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
         self.marketIsTradable = False
         self.openAt = (15, 40)
         self.closeAt = (15, 40)
-        self.traded = False
 
     def Update(self, algorithm, data):
         dt = algorithm.Time
@@ -43,7 +43,8 @@ class FridayGoldRush(AlphaModel):
                         self.symbol, self.predictionInterval, InsightDirection.Up
                     )
                 )
-                self.traded = True
+
+                self.traded = lf.addTrade(self.Name)
         else:
             if dt.weekday() == 4 and dt.hour >= self.closeAt[0]:
                 insights.append(
@@ -52,6 +53,6 @@ class FridayGoldRush(AlphaModel):
                     )
                 )
                 self.marketIsTradable = False
-                self.traded = False
+                self.traded = lf.clearTrade(self.Name)
 
         return insights

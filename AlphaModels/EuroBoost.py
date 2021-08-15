@@ -6,6 +6,7 @@ import pytz
 class EuroBoost(AlphaModel):
     def __init__(self, symbol, fedStatemtents, debug):
         self.Name = self.__class__.__name__
+        self.traded = lf.isTraded(self.Name)
         self.debug = debug
         self.fedStatemtents = fedStatemtents
         self.symbol = symbol
@@ -18,7 +19,6 @@ class EuroBoost(AlphaModel):
 
         self.holdingPeriod = 2
         self.tradingDays = []
-        self.traded = False
 
     def Update(self, algorithm, data):
         dt = algorithm.Time
@@ -51,7 +51,8 @@ class EuroBoost(AlphaModel):
                             self.symbol, self.predictionInterval, InsightDirection.Up
                         )
                     )
-                    self.traded = True
+
+                    self.traded = lf.addTrade(self.Name)
         else:
             if dt.date() == self.tradingDays[-1] and dt.hour >= self.closeAt[0]:
                 insights.append(
@@ -59,6 +60,6 @@ class EuroBoost(AlphaModel):
                         self.symbol, self.predictionInterval, InsightDirection.Flat
                     )
                 )
-                self.traded = False
+                self.traded = lf.clearTrade(self.Name)
 
         return insights
