@@ -6,13 +6,14 @@ from datetime import timedelta, date
 class TaxGameSHORT(AlphaModel):
     def __init__(self, symbol, debug):
         self.Name = self.__class__.__name__
+        self.traded = lf.isTraded(self.Name)
         self.debug = debug
         self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
         self.openAt = (2, 0)
         self.closeAt = (9, 0)
         self.entryExit = []
-        self.traded = False
+
         self.checkedY = 0
 
     def Update(self, algorithm, data):
@@ -55,7 +56,8 @@ class TaxGameSHORT(AlphaModel):
                         self.symbol, self.predictionInterval, InsightDirection.Down
                     )
                 )
-                self.traded = True
+
+                self.traded = lf.addTrade(self.Name)
 
         else:
             if (
@@ -68,6 +70,6 @@ class TaxGameSHORT(AlphaModel):
                     )
                 )
                 self.entryExit = []
-                self.traded = False
+                self.traded = lf.clearTrade(self.Name)
 
         return insights

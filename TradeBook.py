@@ -1,6 +1,13 @@
 import requests
 from dateutil.parser import parse
-from LoggingFramework import TradingActivityLogger, Config, Utility
+from LoggingFramework import (
+    TradingActivityLogger,
+    Config,
+    Utility,
+    isTraded,
+    addTrade,
+    clearTrade,
+)
 
 
 class OandaBroker:
@@ -132,10 +139,12 @@ class TradeBook:
         self.updateAlpha(alpha)
         if not self.book[alpha]["oBrokerId"]:
             self.liquidateAlpha(alpha, orderEvent)
+            clearTrade(alpha)
 
     def popAlphaIfNoOpenTrades(self, alpha):
         if not self.book[alpha]["oBrokerId"]:
             self.book.pop(alpha)
+            clearTrade(alpha)
 
     def liquidateAlpha(self, alpha, orderEvent):
         self.book[alpha]["marginUsed"] = 0

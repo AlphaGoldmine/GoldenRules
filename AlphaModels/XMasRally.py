@@ -6,6 +6,7 @@ from datetime import timedelta, date
 class XMasRally(AlphaModel):
     def __init__(self, symbol, debug):
         self.Name = self.__class__.__name__
+        self.traded = lf.isTraded(self.Name)
         self.debug = debug
         self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
@@ -13,7 +14,7 @@ class XMasRally(AlphaModel):
         self.closeAt = (15, 0)
 
         self.entryExit = []
-        self.traded = False
+
         self.checkedY = 0
 
     def Update(self, algorithm, data):
@@ -56,7 +57,8 @@ class XMasRally(AlphaModel):
                         self.symbol, self.predictionInterval, InsightDirection.Up
                     )
                 )
-                self.traded = True
+
+                self.traded = lf.addTrade(self.Name)
 
         else:
             if (
@@ -69,6 +71,6 @@ class XMasRally(AlphaModel):
                     )
                 )
                 self.entryExit = []
-                self.traded = False
+                self.traded = lf.clearTrade(self.Name)
 
         return insights
