@@ -6,6 +6,7 @@ import pytz
 class EuroBust(AlphaModel):
     def __init__(self, symbol, fedStatemtents, debug):
         self.Name = self.__class__.__name__
+        self.traded = lf.isTraded(self.Name)
         self.debug = debug
         self.fedStatemtents = fedStatemtents
         self.symbol = symbol
@@ -16,8 +17,6 @@ class EuroBust(AlphaModel):
         self.dateOffset = timedelta(days=3)
 
         self.tradingDays = []
-
-        self.traded = False
 
     def Update(self, algorithm, data):
         dt = algorithm.Time
@@ -47,7 +46,8 @@ class EuroBust(AlphaModel):
                         self.symbol, self.predictionInterval, InsightDirection.Down
                     )
                 )
-                self.traded = True
+
+                self.traded = lf.addTrade(self.Name)
         else:
             if dt.date() == self.tradingDays[-1] and dt.hour >= self.closeAt[0]:
                 insights.append(
@@ -55,6 +55,6 @@ class EuroBust(AlphaModel):
                         self.symbol, self.predictionInterval, InsightDirection.Flat
                     )
                 )
-                self.traded = False
+                self.traded = lf.clearTrade(self.Name)
 
         return insights

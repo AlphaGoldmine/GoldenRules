@@ -8,13 +8,13 @@ import pandas as pd
 class PreFOMCAnnouncementDrift(AlphaModel):
     def __init__(self, symbol, fedStatemtents, debug):
         self.Name = self.__class__.__name__
+        self.traded = lf.isTraded(self.Name)
         self.debug = debug
         self.fedStatemtents = fedStatemtents
         self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
         self.openAt = (12, 0)
         self.closeAt = (14, 10)
-        self.traded = False
 
         self.entryDates = [date - timedelta(days=1) for date in self.fedStatemtents]
 
@@ -35,7 +35,8 @@ class PreFOMCAnnouncementDrift(AlphaModel):
                         self.symbol, self.predictionInterval, InsightDirection.Up
                     )
                 )
-                self.traded = True
+
+                self.traded = lf.addTrade(self.Name)
         else:
             if dt.date() in self.fedStatemtents and dt.hour >= self.closeAt[0]:
                 insights.append(
@@ -43,6 +44,6 @@ class PreFOMCAnnouncementDrift(AlphaModel):
                         self.symbol, self.predictionInterval, InsightDirection.Flat
                     )
                 )
-                self.traded = False
+                self.traded = lf.clearTrade(self.Name)
 
         return insights

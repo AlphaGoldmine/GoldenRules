@@ -1,4 +1,4 @@
-import requests, pytz, re, json
+import requests, pytz, re, json, os
 
 
 class Config:
@@ -51,6 +51,45 @@ class Config:
     spiltHash = re.compile(r"#(\w+)")
     splitOther = re.compile(r"- ([a-zA-Z0-9][^-]+)")
     emergencySplit = re.compile(r"(\w+) - ")
+
+    # ====================================
+    AlphasInUse = "/Lean/Algorithm.Python/AlphasInUse"
+
+
+def pathTo(alpha):
+    return os.path.join(Config.AlphasInUse, alpha, "True")
+
+
+def isTraded(alpha):
+    return os.path.isfile(pathTo(alpha))
+
+
+def clearTrade(alpha):
+    """Deletes a file if an open position existed
+
+    Args:
+        alpha (str): Alpha
+
+    Returns:
+        bool: Returns False, needed for boolean flag in Alphas
+    """
+    if isTraded(alpha):
+        os.remove(pathTo(alpha))
+    return False
+
+
+def addTrade(alpha):
+    """Creates a file if a position was opened.
+
+    Args:
+        alpha (str): Alpha
+
+    Returns:
+        bool: Returns True, needed for boolean flag in Alphas
+    """
+    if not isTraded(alpha):
+        os.mknod(pathTo(alpha))
+    return True
 
 
 class Req:

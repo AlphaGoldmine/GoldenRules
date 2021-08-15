@@ -6,6 +6,7 @@ import pytz
 class TurnaroundTuesday(AlphaModel):
     def __init__(self, symbol, debug):
         self.Name = self.__class__.__name__
+        self.traded = lf.isTraded(self.Name)
         self.debug = debug
         self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
@@ -13,8 +14,6 @@ class TurnaroundTuesday(AlphaModel):
 
         self.openAt = (15, 30)
         self.closeAt = (10, 30)
-
-        self.traded = False
 
     def OnSecuritiesChanged(self, algorithm, changes):
         for added in changes.AddedSecurities:
@@ -56,7 +55,8 @@ class TurnaroundTuesday(AlphaModel):
                             self.symbol, self.predictionInterval, InsightDirection.Up
                         )
                     )
-                    self.traded = True
+
+                    self.traded = lf.addTrade(self.Name)
         else:
             if dt.weekday() == 2 and dt.hour >= self.closeAt[0]:
                 insights.append(
@@ -65,7 +65,7 @@ class TurnaroundTuesday(AlphaModel):
                     )
                 )
                 self.marketIsTradable = False
-                self.traded = False
+                self.traded = lf.clearTrade(self.Name)
 
         return insights
 
