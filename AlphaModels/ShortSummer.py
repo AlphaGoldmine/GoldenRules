@@ -8,6 +8,7 @@ import pytz
 class ShortSummer(AlphaModel):
     def __init__(self, symbol, debug):
         self.Name = self.__class__.__name__
+        self.traded = lf.isTraded(self.Name)
         self.debug = debug
         self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
@@ -18,8 +19,6 @@ class ShortSummer(AlphaModel):
         self.monthsToTrade = [5, 6, 7, 8, 9]
         self.onceMonth = 0
         self.tradingDays = []
-
-        self.traded = False
 
     def Update(self, algorithm, data):
         dt = algorithm.Time
@@ -53,7 +52,8 @@ class ShortSummer(AlphaModel):
                         self.symbol, self.predictionInterval, InsightDirection.Down
                     )
                 )
-                self.traded = True
+
+                self.traded = lf.addTrade(self.Name)
         else:
             if dt.date() == self.tradingDays[-1] and dtAware.hour >= self.closeAt[0]:
                 insights.append(
@@ -61,6 +61,6 @@ class ShortSummer(AlphaModel):
                         self.symbol, self.predictionInterval, InsightDirection.Flat
                     )
                 )
-                self.traded = False
+                self.traded = lf.clearTrade(self.Name)
 
         return insights

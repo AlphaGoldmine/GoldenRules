@@ -49,6 +49,7 @@ class GoldenRules(QCAlgorithm):
 
         self.tradeBook = TradeBook(self)
         self.tradeBook.syncDB()
+        # TODO #71 flags are reseting after algo restart leads to not issuing Insights
 
         self.SetPortfolioConstruction(
             BasicPortfolioConstructionModel(self, self.positionRisk, self.tradeBook)
@@ -92,6 +93,7 @@ class GoldenRules(QCAlgorithm):
                 self.tradeBook.openTradeBook(order, orderEvent)
 
     def setAlphas(self, fedStatemtents, debug):
+        self.initializeAlphasInUse()
         if "TurnaroundTuesday" in Config.strats:
             self.AddAlpha(TurnaroundTuesday(self.SPX500USD, debug))
         if "FridayGoldRush" in Config.strats:
@@ -121,6 +123,10 @@ class GoldenRules(QCAlgorithm):
             self.AddAlpha(TaxGameSHORT(self.EURUSD, debug))
         if "XMasRally" in Config.strats:
             self.AddAlpha(XMasRally(self.SPX500USD, debug))
+
+    def initializeAlphasInUse(self):
+        for alpha in Config.strats:
+            os.makedirs(os.path.join(Config.AlphasInUse, alpha), exist_ok=True)
 
     def getStrategyStopLosses(self):
         return {

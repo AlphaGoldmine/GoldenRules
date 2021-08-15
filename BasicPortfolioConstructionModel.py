@@ -24,9 +24,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
             )
 
             # last check to prevent order flooding - VERY IMPORTANT
-            if insight.SourceModel in self.tradeBook.book and np.sign(
-                direction
-            ) == np.sign(self.tradeBook.book[insight.SourceModel]["currentUnits"]):
+            if floodPrevented(insight.SourceModel, self.tradeBook.book, direction):
                 continue
 
             TradingActivityLogger.pushInsights(insight, direction)
@@ -85,3 +83,7 @@ class OrdersManager:
                     f"#StoppedOut#{target.alpha}",
                 )
                 self.algorithm.Debug(f"STOPORDER {stopMarket.ToString()}")
+
+
+def floodPrevented(alpha, book, direction):
+    return alpha in book and np.sign(direction) == np.sign(book[alpha]["currentUnits"])

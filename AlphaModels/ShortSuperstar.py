@@ -8,13 +8,13 @@ import pytz
 class ShortSuperstar(AlphaModel):
     def __init__(self, symbol, debug):
         self.Name = self.__class__.__name__
+        self.traded = lf.isTraded(self.Name)
         self.debug = debug
         self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
 
         self.entryDay = None
         self.ptsAboveHigh = 20
-        self.traded = False
 
     def OnSecuritiesChanged(self, algorithm, changes):
         for added in changes.AddedSecurities:
@@ -50,7 +50,8 @@ class ShortSuperstar(AlphaModel):
                     )
                 )
                 self.entryDay = dt.day
-                self.traded = True
+
+                self.traded = lf.addTrade(self.Name)
         else:
             if self.entryDay is not None and dt.day >= self.entryDay + 1:
                 if self.symbolData.openingPrice <= lastDailyBar.Open:
@@ -60,7 +61,7 @@ class ShortSuperstar(AlphaModel):
                         )
                     )
                     self.entryDay = None
-                    self.traded = False
+                    self.traded = lf.clearTrade(self.Name)
 
         return insights
 

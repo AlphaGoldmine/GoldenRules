@@ -7,6 +7,7 @@ import pytz
 class BuyTripleWitching(AlphaModel):
     def __init__(self, symbol, debug):
         self.Name = self.__class__.__name__
+        self.traded = lf.isTraded(self.Name)
         self.debug = debug
         self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
@@ -18,7 +19,6 @@ class BuyTripleWitching(AlphaModel):
         self.tradingDays = []
 
         self.dayOnWichCalendarCalculated = 0
-        self.traded = False
 
     def Update(self, algorithm, data):
         dt = algorithm.Time
@@ -30,7 +30,6 @@ class BuyTripleWitching(AlphaModel):
                 Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
             )
         # DEBUG ---------
-
         if dt.month not in self.monthsToTrade:
             return insights
 
@@ -56,7 +55,9 @@ class BuyTripleWitching(AlphaModel):
                         self.symbol, self.predictionInterval, InsightDirection.Up
                     )
                 )
-                self.traded = True
+
+                self.traded = lf.addTrade(self.Name)
+
         else:
             if dt.date() == self.tradingDays[-1] and dt.hour >= self.closeAt[0]:
                 insights.append(
@@ -64,7 +65,7 @@ class BuyTripleWitching(AlphaModel):
                         self.symbol, self.predictionInterval, InsightDirection.Flat
                     )
                 )
-                self.traded = False
+                self.traded = lf.clearTrade(self.Name)
         return insights
 
     def getWeekOfMonth(self, dt):
