@@ -26,7 +26,7 @@ class FridayGoldRush(AlphaModel):
                         self.symbol, self.predictionInterval, InsightDirection.Up
                     )
                 )
-                self.traded = addTrade(self.Name)
+                self.traded = lf.addTrade(self.Name)
         # DEBUG ---------
 
         # check if Thursday and Friday are business days otherwise do nothing

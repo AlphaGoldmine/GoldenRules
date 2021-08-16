@@ -32,7 +32,7 @@ class EuroBoost(AlphaModel):
                         self.symbol, self.predictionInterval, InsightDirection.Up
                     )
                 )
-                self.traded = addTrade(self.Name)
+                self.traded = lf.addTrade(self.Name)
         # DEBUG ---------
 
         if dt.date() in self.entryDates:
