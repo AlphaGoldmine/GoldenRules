@@ -6,7 +6,7 @@ except:
     from AlphaModelsImports import *
 
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
-from LoggingFramework import Config, TradingActivityLogger
+from LoggingFramework import Config, TradingActivityLogger, clearTrade
 from TradeBook import TradeBook
 import pandas as pd
 import json, re
@@ -68,8 +68,13 @@ class GoldenRules(QCAlgorithm):
             self.Schedule.On(
                 self.DateRules.EveryDay(),
                 self.TimeRules.Every(timedelta(minutes=1)),
-                self.Liquidate,
+                self.liqDebug,
             )
+
+    def liqDebug(self):
+        self.Liquidate()
+        for alpha in Config.AlphasInUse:
+            clearTrade(alpha)
 
     def getFedStatemtents(self, url=Config.cbstatementsUrl):
         # data = pd.DataFrame(json.loads(self.Download(url,{'apiKey':Config.apiKey}))["rows"])

@@ -152,18 +152,4 @@ class other:
         return "%s(%r)" % (self.__class__, self.__dict__)
 
 
-a = Dic(dic)
-
-b = other(a)
-
-print(b)
-dic.update({"f": 4})
-
-print(b)
-
-print(str(True))
-
-os.mknod(str(True))
-
-os.remove(str(True))
-os.remove(str(True))
+## invert Binary Tree
