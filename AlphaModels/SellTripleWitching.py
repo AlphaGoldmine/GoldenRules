@@ -12,16 +12,14 @@ class SellTripleWitching(AlphaModel):
         self.debug = debug
         self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
-        
-        self.openAt = (15,40)
-        self.closeAt = (15,40)
-        
-        self.monthsToTrade = [6,9]
+
+        self.openAt = (15, 40)
+        self.closeAt = (15, 40)
+
+        self.monthsToTrade = [6, 9]
         self.tradingDays = []
 
         self.dayOnWichCalendarCalculated = 0
-
-        self.traded = False
 
     def Update(self, algorithm, data):
         dt = algorithm.Time
@@ -29,14 +27,17 @@ class SellTripleWitching(AlphaModel):
 
         # DEBUG -------
         if self.debug == "trade":
-            insights.append(
-                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
+            if not lf.isTraded(self.Name):
+                insights.append(
+                    Insight.Price(
+                        self.symbol, self.predictionInterval, InsightDirection.Up
+                    )
                 )
+                lf.addTrade(self.Name)
         # DEBUG ---------
 
-        
-        if dt.month not in self.monthsToTrade: return insights
-        
+        if dt.month not in self.monthsToTrade:
+            return insights
 
         if dt.day != self.dayOnWichCalendarCalculated:
             if self.getWeekOfMonth(dt) == 3:
@@ -46,27 +47,31 @@ class SellTripleWitching(AlphaModel):
                         TradingDayType.BusinessDay, dt.date(), exitDate
                     )
                     self.tradingDays = [i.Date.date() for i in calender]
-            
+
             self.dayOnWichCalendarCalculated = dt.day
 
-            
-        
-        if not self.tradingDays: return insights
+        if not self.tradingDays:
+            return insights
 
-        if not self.traded:
+        if not lf.isTraded(self.Name):
             if dt.date() == self.tradingDays[0] and dt.hour >= self.openAt[0]:
                 insights.append(
-                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Down)
+                    Insight.Price(
+                        self.symbol, self.predictionInterval, InsightDirection.Down
+                    )
                 )
-                self.traded = True
+
+                lf.addTrade(self.Name)
         else:
             if dt.date() == self.tradingDays[-1] and dt.hour >= self.closeAt[0]:
                 insights.append(
-                    Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Flat)
+                    Insight.Price(
+                        self.symbol, self.predictionInterval, InsightDirection.Flat
+                    )
                 )
-                self.traded = False
+                lf.clearTrade(self.Name)
         return insights
-    
+
     def getWeekOfMonth(self, dt):
         adjustedDom = dt.day + dt.replace(day=1).weekday()
-        return int(ceil(adjustedDom/7.0))
+        return int(ceil(adjustedDom / 7.0))

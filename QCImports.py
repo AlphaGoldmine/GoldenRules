@@ -1,4 +1,5 @@
 from clr import AddReference
+
 AddReference("System")
 AddReference("QuantConnect.Common")
 AddReference("QuantConnect.Algorithm")
@@ -40,5 +41,10 @@ from QuantConnect.Securities.Forex import *
 from QuantConnect.Securities.Interfaces import *
 from QuantConnect.Python import *
 from QuantConnect.Storage import *
+
 QCAlgorithmFramework = QCAlgorithm
 QCAlgorithmFrameworkBridge = QCAlgorithm
+
+
+# My Imports
+import LoggingFramework as lf

@@ -1,61 +1,108 @@
-import requests, pytz, re, json
+import requests, pytz, re, json, os
+
 
 class Config:
-    #====================================
+    # ====================================
     # read config.json
-    confJsonPath="/Lean/Launcher/bin/Debug/config.json"
-    confJson = json.loads(re.sub("\s//.*", "", ''.join(line for line in open(confJsonPath,"r")), flags=re.MULTILINE))
-    apiKey = confJson['AG_APIKEY']
-    oandaToken = "Bearer " + confJson['oanda-access-token']
+    confJsonPath = "/Lean/Launcher/bin/Debug/config.json"
+    confJson = json.loads(
+        re.sub(
+            "\s//.*",
+            "",
+            "".join(line for line in open(confJsonPath, "r")),
+            flags=re.MULTILINE,
+        )
+    )
+    apiKey = confJson["AG_APIKEY"]
+    oandaToken = "Bearer " + confJson["oanda-access-token"]
     apiURL = confJson["AG_APIURL"]
     oandaUrl = confJson["oandaUrl"]
     accId = confJson["oanda-account-id"]
-    
-    #====================================
-    #STRATS
+
+    # ====================================
+    # STRATS
     strats = confJson["strats"]
 
-    #====================================
+    # ====================================
     # push or pull to/from DB
     cbstatementsUrl = f"https://{apiURL}/market/alternative/cbstatements"
     insightsUrl = f"https://{apiURL}/algo/insights"
     fillEventsUrl = f"https://{apiURL}/algo/fillcancelevents"
     updateTradeUrl = f"https://{apiURL}/algo/updateTrade"
     getTradebookUrl = f"https://{apiURL}/algo/getTradebook"
-    
-    #====================================
+
+    # ====================================
     ny = pytz.timezone("America/New_York")
-    
-    #====================================
+
+    # ====================================
     orderStatus = {
-        5: 'Canceled',
-        8: 'CancelPending',
-        3: 'Filled',
-        7: 'Invalid',
-        0: 'New',
-        6: 'None',
-        2: 'PartiallyFilled',
-        1: 'Submitted',
-        9: 'UpdateSubmitted'
+        5: "Canceled",
+        8: "CancelPending",
+        3: "Filled",
+        7: "Invalid",
+        0: "New",
+        6: "None",
+        2: "PartiallyFilled",
+        1: "Submitted",
+        9: "UpdateSubmitted",
     }
-    
-    #====================================
+
+    # ====================================
     spiltHash = re.compile(r"#(\w+)")
     splitOther = re.compile(r"- ([a-zA-Z0-9][^-]+)")
     emergencySplit = re.compile(r"(\w+) - ")
+
+    # ====================================
+    AlphasInUse = "/Lean/Algorithm.Python/AlphasInUse"
+
+
+def pathTo(alpha):
+    return os.path.join(Config.AlphasInUse, alpha, "True")
+
+
+def isTraded(alpha):
+    return os.path.isfile(pathTo(alpha))
+
+
+def clearTrade(alpha):
+    """Deletes a file if an open position existed
+
+    Args:
+        alpha (str): Alpha
+
+    Returns:
+        bool: Returns False, needed for boolean flag in Alphas
+    """
+    if isTraded(alpha):
+        os.remove(pathTo(alpha))
+    return False
+
+
+def addTrade(alpha):
+    """Creates a file if a position was opened.
+
+    Args:
+        alpha (str): Alpha
+
+    Returns:
+        bool: Returns True, needed for boolean flag in Alphas
+    """
+    if not isTraded(alpha):
+        os.mknod(pathTo(alpha))
+    return True
 
 
 class Req:
     @staticmethod
     def post(target, body):
-        requests.post(target, headers={'apikey': Config.apiKey}, json=body)
+        requests.post(target, headers={"apikey": Config.apiKey}, json=body)
 
 
 class Utility:
     @staticmethod
     def asArray(l):
-        l2str = ','.join(f'"{x}"' for x in l)
-        return f'{{{l2str}}}'
+        l2str = ",".join(f'"{x}"' for x in l)
+        return f"{{{l2str}}}"
 
     @staticmethod
     def splitTag(tag):
@@ -79,11 +126,15 @@ class TradingActivityLogger:
             "symbol": str(order.Symbol),
             "alpha": tags[1],
             "action": action,
-            "datetime": str(order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None) if order.LastFillTime is not None else algorithm.Time),
+            "datetime": str(
+                order.LastFillTime.astimezone(Config.ny).replace(tzinfo=None)
+                if order.LastFillTime is not None
+                else algorithm.Time
+            ),
             "fillPrice": orderEvent.FillPrice,
             "stopLimitPrice": [
                 orderEvent.StopPrice if orderEvent.StopPrice is not None else 0,
-                orderEvent.LimitPrice if orderEvent.LimitPrice is not None else 0
+                orderEvent.LimitPrice if orderEvent.LimitPrice is not None else 0,
             ],
             "currency": order.PriceCurrency,
             "quantity": order.Quantity,
@@ -102,7 +153,9 @@ class TradingActivityLogger:
         body = {
             "symbol": str(insight.Symbol),
             "alpha": insight.SourceModel,
-            "datetime": str(insight.GeneratedTimeUtc.astimezone(Config.ny).replace(tzinfo=None)),
+            "datetime": str(
+                insight.GeneratedTimeUtc.astimezone(Config.ny).replace(tzinfo=None)
+            ),
             "direction": direction,
             "confidence": insight.Confidence if insight.Confidence is not None else 1.0,
         }
