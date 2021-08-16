@@ -26,9 +26,13 @@ class WindowDressing(AlphaModel):
 
         # DEBUG -------
         if self.debug == "trade":
-            insights.append(
-                Insight.Price(self.symbol, self.predictionInterval, InsightDirection.Up)
-            )
+            if not self.traded:
+                insights.append(
+                    Insight.Price(
+                        self.symbol, self.predictionInterval, InsightDirection.Up
+                    )
+                )
+                self.traded = addTrade(self.Name)
         # DEBUG ---------
 
         if dt.month != self.getTradingDaysFlag:
