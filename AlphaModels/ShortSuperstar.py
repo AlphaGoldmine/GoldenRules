@@ -8,7 +8,6 @@ import pytz
 class ShortSuperstar(AlphaModel):
     def __init__(self, symbol, debug):
         self.Name = self.__class__.__name__
-        self.traded = lf.isTraded(self.Name)
         self.debug = debug
         self.symbol = symbol
         self.predictionInterval = timedelta(days=1)
@@ -28,13 +27,13 @@ class ShortSuperstar(AlphaModel):
 
         # DEBUG -------
         if self.debug == "trade":
-            if not self.traded:
+            if not lf.isTraded(self.Name):
                 insights.append(
                     Insight.Price(
                         self.symbol, self.predictionInterval, InsightDirection.Up
                     )
                 )
-                self.traded = lf.addTrade(self.Name)
+                lf.addTrade(self.Name)
         # DEBUG ---------
 
         ny = pytz.timezone("America/New_York")
@@ -46,7 +45,7 @@ class ShortSuperstar(AlphaModel):
 
         gap = self.symbolData.gap
         lastDailyBar = self.symbolData.dailyBarWindow[0]
-        if not self.traded:
+        if not lf.isTraded(self.Name):
             if gap and data[self.symbol].Close <= lastDailyBar.High:
                 insights.append(
                     Insight.Price(
@@ -55,7 +54,7 @@ class ShortSuperstar(AlphaModel):
                 )
                 self.entryDay = dt.day
 
-                self.traded = lf.addTrade(self.Name)
+                lf.addTrade(self.Name)
         else:
             if self.entryDay is not None and dt.day >= self.entryDay + 1:
                 if self.symbolData.openingPrice <= lastDailyBar.Open:
@@ -65,7 +64,7 @@ class ShortSuperstar(AlphaModel):
                         )
                     )
                     self.entryDay = None
-                    self.traded = lf.clearTrade(self.Name)
+                    lf.clearTrade(self.Name)
 
         return insights
 
