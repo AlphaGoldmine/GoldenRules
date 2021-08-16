@@ -67,7 +67,7 @@ class GoldenRules(QCAlgorithm):
         if self.debug == "trade":
             self.Schedule.On(
                 self.DateRules.EveryDay(),
-                self.TimeRules.Every(timedelta(minutes=1)),
+                self.TimeRules.Every(timedelta(minutes=3)),
                 self.liqDebug,
             )
 
