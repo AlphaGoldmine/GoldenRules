@@ -8,7 +8,6 @@ import pandas as pd
 class PreFOMCAnnouncementDrift(AlphaModel):
     def __init__(self, symbol, fedStatemtents, debug):
         self.Name = self.__class__.__name__
-        self.traded = lf.isTraded(self.Name)
         self.debug = debug
         self.fedStatemtents = fedStatemtents
         self.symbol = symbol
@@ -24,15 +23,15 @@ class PreFOMCAnnouncementDrift(AlphaModel):
 
         # DEBUG -------
         if self.debug == "trade":
-            if not self.traded:
+            if not lf.isTraded(self.Name):
                 insights.append(
                     Insight.Price(
                         self.symbol, self.predictionInterval, InsightDirection.Up
                     )
                 )
-                self.traded = lf.addTrade(self.Name)
+                lf.addTrade(self.Name)
         # DEBUG ---------
-        if not self.traded:
+        if not lf.isTraded(self.Name):
             if dt.date() in self.entryDates and dt.hour >= self.openAt[0]:
                 insights.append(
                     Insight.Price(
@@ -40,7 +39,7 @@ class PreFOMCAnnouncementDrift(AlphaModel):
                     )
                 )
 
-                self.traded = lf.addTrade(self.Name)
+                lf.addTrade(self.Name)
         else:
             if dt.date() in self.fedStatemtents and dt.hour >= self.closeAt[0]:
                 insights.append(
@@ -48,6 +47,6 @@ class PreFOMCAnnouncementDrift(AlphaModel):
                         self.symbol, self.predictionInterval, InsightDirection.Flat
                     )
                 )
-                self.traded = lf.clearTrade(self.Name)
+                lf.clearTrade(self.Name)
 
         return insights
