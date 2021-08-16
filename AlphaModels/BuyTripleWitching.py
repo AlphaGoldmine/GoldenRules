@@ -1,4 +1,3 @@
-from LoggingFramework import addTrade
 from QCImports import *
 from datetime import timedelta
 from math import ceil
@@ -33,7 +32,7 @@ class BuyTripleWitching(AlphaModel):
                         self.symbol, self.predictionInterval, InsightDirection.Up
                     )
                 )
-                self.traded = addTrade(self.Name)
+                self.traded = lf.addTrade(self.Name)
         # DEBUG ---------
 
         if dt.month not in self.monthsToTrade:
