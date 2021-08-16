@@ -1,14 +1,12 @@
-{ 
+{
   // AlphaGoldmine ApiKey
   "AG_APIKEY": "ckl3qnr4i00146an82o34oxly-NBLQ9sbT1H08YEOK5D6SPft34cT7JJI2",
   "AG_APIURL": "dev.api.alphagoldmine.com/api",
   // "AG_APIURL": "api.alphagoldmine.com/api",
   "oandaUrl": "https://api-fxpractice.oanda.com/v3/accounts",
-
-
   //////////////////////////////
   //STRATS
-  "strats":[
+  "strats": [
     "TurnaroundTuesday",
     "FridayGoldRush",
     // "InterestsOverWeekEnd",
@@ -25,7 +23,6 @@
     "XMasRally"
   ],
   //////////////////////////////
-  
   // CRED FOR DEV TESTING ONLY
   // CRED FOR DEV TESTING ONLY
   // CRED FOR DEV TESTING ONLY
