@@ -30,7 +30,7 @@ class PreFOMCAnnouncementDrift(AlphaModel):
                         self.symbol, self.predictionInterval, InsightDirection.Up
                     )
                 )
-                self.traded = addTrade(self.Name)
+                self.traded = lf.addTrade(self.Name)
         # DEBUG ---------
         if not self.traded:
             if dt.date() in self.entryDates and dt.hour >= self.openAt[0]:
