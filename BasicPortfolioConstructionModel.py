@@ -23,9 +23,9 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
                 else 0
             )
 
-            # last check to prevent order flooding - VERY IMPORTANT
-            if floodPrevented(insight.SourceModel, self.tradeBook.book, direction):
-                continue
+            # # last check to prevent order flooding - VERY IMPORTANT
+            # if floodPrevented(insight.SourceModel, self.tradeBook.book, direction):
+            #     continue
 
             TradingActivityLogger.pushInsights(insight, direction)
 
