@@ -51,7 +51,9 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
         return targets
 
 
-class Target(IPortfolioTarget):
+class Target(
+    System.Object, QuantConnect.Algorithm.Framework.Portfolio.IPortfolioTarget
+):
     def __init__(self, symbol, quantity, alpha, stop) -> None:
         self.symbol = symbol
         self.quantity = quantity
