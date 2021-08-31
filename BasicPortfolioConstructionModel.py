@@ -8,8 +8,9 @@ from TradeBook import TradeBook
 
 
 class BasicPortfolioConstructionModel(PortfolioConstructionModel):
-    def __init__(self, positionRisk, tradeBook: TradeBook):
+    def __init__(self, positionRisk, stopLosses, tradeBook: TradeBook):
         self.positionRisk = positionRisk
+        self.stopLosses = stopLosses
         self.tradeBook = tradeBook
 
     def CreateTargets(
@@ -34,7 +35,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
 
             TradingActivityLogger.pushInsights(insight, direction)
 
-            stop = algorithm.stopLosses[insight.SourceModel]
+            stop = self.stopLosses[insight.SourceModel]
             qty = (self.positionRisk * tpv) / stop
             qty = 0 if qty < 0.6 else 1 if 0.6 <= qty < 1 else int(qty)
             # self.algorithm.Debug(f"{insight.SourceModel}:{str(insight.Symbol)}: ORDER SIZE: {qty}, ACCOUNT SIZE: {tpv}")

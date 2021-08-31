@@ -53,7 +53,9 @@ class GoldenRules(QCAlgorithm):
         # TODO #71 flags are reseting after algo restart leads to not issuing Insights
 
         self.SetPortfolioConstruction(
-            BasicPortfolioConstructionModel(self.positionRisk, self.tradeBook)
+            BasicPortfolioConstructionModel(
+                self.positionRisk, self.stopLosses, self.tradeBook
+            )
         )
 
         self.SetExecution(SimpleExecutionModel())
