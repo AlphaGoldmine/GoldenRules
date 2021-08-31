@@ -41,6 +41,9 @@ from QuantConnect.Securities.Forex import *
 from QuantConnect.Securities.Interfaces import *
 from QuantConnect.Python import *
 from QuantConnect.Storage import *
+import System
+import System.Collections
+import System.Collections.Generic
 
 QCAlgorithmFramework = QCAlgorithm
 QCAlgorithmFrameworkBridge = QCAlgorithm

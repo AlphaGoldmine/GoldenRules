@@ -1,18 +1,23 @@
 from QCImports import *
+import QuantConnect
+import typing
+
 from LoggingFramework import TradingActivityLogger
 import numpy as np
 from TradeBook import TradeBook
 
 
 class BasicPortfolioConstructionModel(PortfolioConstructionModel):
-    def __init__(self, algorithm, positionRisk, tradeBook: TradeBook):
-        self.algorithm = algorithm
+    def __init__(self, positionRisk, tradeBook: TradeBook):
         self.positionRisk = positionRisk
-        self.ordersManager = OrdersManager(self.algorithm)
         self.tradeBook = tradeBook
 
-    def CreateTargets(self, algorithm: QCAlgorithm, insights):
-        tpv = self.algorithm.Portfolio.TotalPortfolioValue
+    def CreateTargets(
+        self, algorithm: QCAlgorithm, insights: typing.List[Insight]
+    ) -> System.Collections.Generic.IEnumerable[IPortfolioTarget]:
+
+        tpv = algorithm.Portfolio.TotalPortfolioValue
+        targets = []
         for insight in insights:
 
             direction = (
@@ -29,22 +34,36 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
 
             TradingActivityLogger.pushInsights(insight, direction)
 
-            stop = self.algorithm.stopLosses[insight.SourceModel]
+            stop = algorithm.stopLosses[insight.SourceModel]
             qty = (self.positionRisk * tpv) / stop
             qty = 0 if qty < 0.6 else 1 if 0.6 <= qty < 1 else int(qty)
             # self.algorithm.Debug(f"{insight.SourceModel}:{str(insight.Symbol)}: ORDER SIZE: {qty}, ACCOUNT SIZE: {tpv}")
-            target = Target(insight.Symbol, qty * direction, insight.SourceModel, stop)
-            self.ordersManager.placeMarketsAndStops(target)
 
-        return []
+            qtyPortfolioAdj = algorithm.Portfolio[insight.Symbol].Quantity
+            if np.sign(qtyPortfolioAdj) != direction:
+                qtyPortfolioAdj = 0
+
+            targetQty = qty * direction + qtyPortfolioAdj
+
+            targets.append(Target(insight.Symbol, targetQty, insight.SourceModel, stop))
+
+        return targets
 
 
-class Target:
-    def __init__(self, symbol, quantity, alpha, stop):
+class Target(IPortfolioTarget):
+    def __init__(self, symbol, quantity, alpha, stop) -> None:
         self.symbol = symbol
         self.quantity = quantity
         self.alpha = alpha
         self.stop = stop
+
+    @property
+    def Symbol(self) -> QuantConnect.Symbol:
+        return self.symbol
+
+    @property
+    def Quantity(self) -> float:
+        return self.quantity
 
 
 class OrdersManager:

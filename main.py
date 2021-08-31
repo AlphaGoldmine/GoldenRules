@@ -1,3 +1,4 @@
+from typing import List
 from QCImports import *
 
 try:
@@ -5,10 +6,10 @@ try:
 except:
     from AlphaModelsImports import *
 
-from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
+from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel, Target
 from LoggingFramework import Config, TradingActivityLogger, clearTrade
 from TradeBook import TradeBook
-import pandas as pd
+import pandas as pd, numpy as np
 import json, re
 from datetime import timedelta
 import os
@@ -52,10 +53,10 @@ class GoldenRules(QCAlgorithm):
         # TODO #71 flags are reseting after algo restart leads to not issuing Insights
 
         self.SetPortfolioConstruction(
-            BasicPortfolioConstructionModel(self, self.positionRisk, self.tradeBook)
+            BasicPortfolioConstructionModel(self.positionRisk, self.tradeBook)
         )
 
-        self.SetExecution(ImmediateExecutionModel())
+        self.SetExecution(SimpleExecutionModel())
 
         self.Schedule.On(
             self.DateRules.EveryDay(), self.TimeRules.At(1, 0), self.getFedStatemtents
@@ -64,7 +65,7 @@ class GoldenRules(QCAlgorithm):
             self.DateRules.EveryDay(), self.TimeRules.At(1, 0), self.tradeBook.syncDB
         )
 
-        if self.debug == "trade":
+        if self.debug in ["trade", "FridayGoldRush"]:
             self.Schedule.On(
                 self.DateRules.EveryDay(),
                 self.TimeRules.Every(timedelta(minutes=3)),
@@ -150,3 +151,69 @@ class GoldenRules(QCAlgorithm):
             "TaxGameSHORT": 0.012,
             "XMasRally": 100,
         }
+
+
+class SimpleExecutionModel(ExecutionModel):
+    """Execution model that submits orders while the current market price is more favorable that the current volume weighted average price."""
+
+    def __init__(self):
+        """Initializes a new instance of the SimpleExecutionModel class"""
+        self.targetsCollection = PortfolioTargetCollection()
+        self.symbolData = {}
+
+        # Gets or sets the maximum order quantity as a percentage of the current bar's volume.
+        # This defaults to 0.01m = 1%. For example, if the current bar's volume is 100,
+        # then the maximum order size would equal 1 share.
+        self.MaximumOrderQuantityPercentVolume = 0.01
+
+    def Execute(self, algorithm, targets: List[Target]):
+        """Executes market orders if the standard deviation of price is more
+       than the configured number of deviations in the favorable direction.
+       Args:
+           algorithm: The algorithm instance
+           targets: The portfolio targets"""
+
+        # update the complete set of portfolio targets with the new targets
+        self.targetsCollection.AddRange(targets)
+
+        # for performance we check count value, OrderByMarginImpact and ClearFulfilled are expensive to call
+        if self.targetsCollection.Count > 0:
+            for target in self.targetsCollection.OrderByMarginImpact(algorithm):
+                # calculate remaining quantity to be ordered
+                unorderedQuantity = OrderSizing.GetUnorderedQuantity(algorithm, target)
+
+                if target.Quantity == 0:
+                    algorithm.Liquidate(target.Symbol, f"#Liquidated#{target.alpha}")
+
+                else:
+                    marketTicket = algorithm.MarketOrder(
+                        target.Symbol,
+                        unorderedQuantity,
+                        False,
+                        f"#Entry#{target.alpha}",
+                    )
+                    algorithm.Debug(f"ENTRYORDER {marketTicket.ToString()}")
+
+                    if marketTicket.Status == OrderStatus.Filled:
+                        stopPrice = (
+                            marketTicket.AverageFillPrice
+                            + np.sign(-1 * unorderedQuantity) * target.stop
+                        )
+
+                        try:
+                            dec = str(algorithm.Securities[target.Symbol].Close)
+                            dec = dec.split(".")[1]
+                            n = len(dec)
+                        except (IndexError):
+                            n = 0
+
+                        stopPrice = round(stopPrice, n)
+                        stopMarket = algorithm.StopMarketOrder(
+                            target.Symbol,
+                            int(-1 * unorderedQuantity),
+                            stopPrice,
+                            f"#StoppedOut#{target.alpha}",
+                        )
+                        algorithm.Debug(f"STOPORDER {stopMarket.ToString()}")
+
+            self.targetsCollection.ClearFulfilled(algorithm)

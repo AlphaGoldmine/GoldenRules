@@ -125,31 +125,6 @@
 #     5,
 # ]
 
+import numpy as np
 
-import os
-
-
-dic = {"asd": 2}
-
-
-def alpha(dic):
-    print(dic)
-
-
-class Dic:
-    def __init__(self, dic) -> None:
-        self.dic = dic
-
-    def __repr__(self) -> str:
-        return "%s(%r)" % (self.__class__, self.__dict__)
-
-
-class other:
-    def __init__(self, dic) -> None:
-        self.dic = dic
-
-    def __repr__(self) -> str:
-        return "%s(%r)" % (self.__class__, self.__dict__)
-
-
-## invert Binary Tree
+print(np.sign(0))
