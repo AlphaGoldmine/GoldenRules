@@ -60,15 +60,15 @@ class TurnaroundTuesday(AlphaModel):
                     )
 
                     lf.addTrade(self.Name)
-        else:
-            if dt.weekday() == 2 and dt.hour >= self.closeAt[0]:
-                insights.append(
-                    Insight.Price(
-                        self.symbol, self.predictionInterval, InsightDirection.Flat
-                    )
+
+        if dt.weekday() == 2 and dt.hour >= self.closeAt[0]:
+            insights.append(
+                Insight.Price(
+                    self.symbol, self.predictionInterval, InsightDirection.Flat
                 )
-                self.marketIsTradable = False
-                lf.clearTrade(self.Name)
+            )
+            self.marketIsTradable = False
+            lf.clearTrade(self.Name)
 
         return insights
 

@@ -55,16 +55,16 @@ class ShortSuperstar(AlphaModel):
                 self.entryDay = dt.day
 
                 lf.addTrade(self.Name)
-        else:
-            if self.entryDay is not None and dt.day >= self.entryDay + 1:
-                if self.symbolData.openingPrice <= lastDailyBar.Open:
-                    insights.append(
-                        Insight.Price(
-                            self.symbol, self.predictionInterval, InsightDirection.Flat
-                        )
+
+        if self.entryDay is not None and dt.day >= self.entryDay + 1:
+            if self.symbolData.openingPrice <= lastDailyBar.Open:
+                insights.append(
+                    Insight.Price(
+                        self.symbol, self.predictionInterval, InsightDirection.Flat
                     )
-                    self.entryDay = None
-                    lf.clearTrade(self.Name)
+                )
+                self.entryDay = None
+                lf.clearTrade(self.Name)
 
         return insights
 

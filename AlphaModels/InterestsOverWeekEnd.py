@@ -44,13 +44,13 @@ class InterestsOverWeekEnd(AlphaModel):
                 )
 
                 lf.addTrade(self.Name)
-        else:
-            if dt.weekday() == 0 and dtAware.hour >= self.closeAt[0]:
-                insights.append(
-                    Insight.Price(
-                        self.symbol, self.predictionInterval, InsightDirection.Flat
-                    )
+
+        if dt.weekday() == 0 and dtAware.hour >= self.closeAt[0]:
+            insights.append(
+                Insight.Price(
+                    self.symbol, self.predictionInterval, InsightDirection.Flat
                 )
-                lf.clearTrade(self.Name)
+            )
+            lf.clearTrade(self.Name)
 
         return insights
