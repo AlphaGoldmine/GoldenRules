@@ -18,7 +18,7 @@ class FridayGoldRush(AlphaModel):
         insights = []
 
         # DEBUG -------
-        if self.debug == "trade":
+        if self.debug == "trade" or self.debug == "FridayGoldRush":
             if not lf.isTraded(self.Name):
                 insights.append(
                     Insight.Price(
@@ -26,6 +26,13 @@ class FridayGoldRush(AlphaModel):
                     )
                 )
                 lf.addTrade(self.Name)
+            if dt.minute % 3 == 0:
+                insights.append(
+                    Insight.Price(
+                        self.symbol, self.predictionInterval, InsightDirection.Flat
+                    )
+                )
+                lf.clearTrade(self.Name)
         # DEBUG ---------
 
         # check if Thursday and Friday are business days otherwise do nothing
@@ -48,14 +55,14 @@ class FridayGoldRush(AlphaModel):
                 )
 
                 lf.addTrade(self.Name)
-        else:
-            if dt.weekday() == 4 and dt.hour >= self.closeAt[0]:
-                insights.append(
-                    Insight.Price(
-                        self.symbol, self.predictionInterval, InsightDirection.Flat
-                    )
+
+        if dt.weekday() == 4 and dt.hour >= self.closeAt[0]:
+            insights.append(
+                Insight.Price(
+                    self.symbol, self.predictionInterval, InsightDirection.Flat
                 )
-                self.marketIsTradable = False
-                lf.clearTrade(self.Name)
+            )
+            self.marketIsTradable = False
+            lf.clearTrade(self.Name)
 
         return insights
