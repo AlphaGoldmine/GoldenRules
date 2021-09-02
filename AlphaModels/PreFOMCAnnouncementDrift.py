@@ -40,13 +40,13 @@ class PreFOMCAnnouncementDrift(AlphaModel):
                 )
 
                 lf.addTrade(self.Name)
-        else:
-            if dt.date() in self.fedStatemtents and dt.hour >= self.closeAt[0]:
-                insights.append(
-                    Insight.Price(
-                        self.symbol, self.predictionInterval, InsightDirection.Flat
-                    )
+
+        if dt.date() in self.fedStatemtents and dt.hour >= self.closeAt[0]:
+            insights.append(
+                Insight.Price(
+                    self.symbol, self.predictionInterval, InsightDirection.Flat
                 )
-                lf.clearTrade(self.Name)
+            )
+            lf.clearTrade(self.Name)
 
         return insights
