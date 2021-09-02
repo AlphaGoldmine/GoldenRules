@@ -26,7 +26,8 @@ class FridayGoldRush(AlphaModel):
                     )
                 )
                 lf.addTrade(self.Name)
-            if dt.minute % 2 == 0:
+            # if dt.minute % 2 == 0:
+            else:
                 insights.append(
                     Insight.Price(
                         self.symbol, self.predictionInterval, InsightDirection.Flat
