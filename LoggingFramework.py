@@ -24,6 +24,13 @@ class Config:
     strats = confJson["strats"]
 
     # ====================================
+    # Postions Risk Per Trade
+    if "positionRisk" not in confJson:
+        positionRisk = 0.05
+    else:
+        positionRisk = confJson["positionRisk"]
+
+    # ====================================
     # push or pull to/from DB
     cbstatementsUrl = f"https://{apiURL}/market/alternative/cbstatements"
     insightsUrl = f"https://{apiURL}/algo/insights"
