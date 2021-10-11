@@ -5,38 +5,38 @@ class Config:
     # ====================================
     # read config.json
     confJsonPath = "/Lean/Launcher/bin/Debug/config.json"
-    confJson = json.loads(
-        re.sub(
-            "\s//.*",
-            "",
-            "".join(line for line in open(confJsonPath, "r")),
-            flags=re.MULTILINE,
-        )
-    )
-    apiKey = confJson["AG_APIKEY"]
-    oandaToken = "Bearer " + confJson["oanda-access-token"]
-    apiURL = confJson["AG_APIURL"]
-    oandaUrl = confJson["oandaUrl"]
-    accId = confJson["oanda-account-id"]
+    # confJson = json.loads(
+    #     re.sub(
+    #         "\s//.*",
+    #         "",
+    #         "".join(line for line in open(confJsonPath, "r")),
+    #         flags=re.MULTILINE,
+    #     )
+    # )
+    # apiKey = confJson["AG_APIKEY"]
+    # oandaToken = "Bearer " + confJson["oanda-access-token"]
+    # apiURL = confJson["AG_APIURL"]
+    # oandaUrl = confJson["oandaUrl"]
+    # accId = confJson["oanda-account-id"]
 
     # ====================================
     # STRATS
-    strats = confJson["strats"]
+    # strats = confJson["strats"]
 
     # ====================================
     # Postions Risk Per Trade
-    if "positionRisk" not in confJson:
-        positionRisk = 0.05
-    else:
-        positionRisk = confJson["positionRisk"]
+    # if "positionRisk" not in confJson:
+    #     positionRisk = 0.05
+    # else:
+    #     positionRisk = confJson["positionRisk"]
 
     # ====================================
     # push or pull to/from DB
-    cbstatementsUrl = f"https://{apiURL}/market/alternative/cbstatements"
-    insightsUrl = f"https://{apiURL}/algo/insights"
-    fillEventsUrl = f"https://{apiURL}/algo/fillcancelevents"
-    updateTradeUrl = f"https://{apiURL}/algo/updateTrade"
-    getTradebookUrl = f"https://{apiURL}/algo/getTradebook"
+    # cbstatementsUrl = f"https://{apiURL}/market/alternative/cbstatements"
+    # insightsUrl = f"https://{apiURL}/algo/insights"
+    # fillEventsUrl = f"https://{apiURL}/algo/fillcancelevents"
+    # updateTradeUrl = f"https://{apiURL}/algo/updateTrade"
+    # getTradebookUrl = f"https://{apiURL}/algo/getTradebook"
 
     # ====================================
     ny = pytz.timezone("America/New_York")
@@ -60,7 +60,7 @@ class Config:
     emergencySplit = re.compile(r"(\w+) - ")
 
     # ====================================
-    AlphasInUse = "/Lean/Algorithm.Python/AlphasInUse"
+    # AlphasInUse = "/Lean/Algorithm.Python/AlphasInUse"
 
 
 def pathTo(alpha):

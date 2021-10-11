@@ -1,15 +1,16 @@
 from QCImports import *
-from LoggingFramework import TradingActivityLogger
+
+# from LoggingFramework import TradingActivityLogger
+# from TradeBook import TradeBook
 import numpy as np
-from TradeBook import TradeBook
 
 
 class BasicPortfolioConstructionModel(PortfolioConstructionModel):
-    def __init__(self, algorithm, positionRisk, tradeBook: TradeBook):
+    def __init__(self, algorithm, positionRisk):
         self.algorithm = algorithm
         self.positionRisk = positionRisk
         self.ordersManager = OrdersManager(self.algorithm)
-        self.tradeBook = tradeBook
+        # self.tradeBook = tradeBook
 
     def CreateTargets(self, algorithm: QCAlgorithm, insights):
         tpv = self.algorithm.Portfolio.TotalPortfolioValue
@@ -27,7 +28,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
             # if floodPrevented(insight.SourceModel, self.tradeBook.book, direction):
             #     continue
 
-            TradingActivityLogger.pushInsights(insight, direction)
+            # TradingActivityLogger.pushInsights(insight, direction)
 
             stop = self.algorithm.stopLosses[insight.SourceModel]
             qty = (self.positionRisk * tpv) / stop
@@ -85,5 +86,5 @@ class OrdersManager:
                 self.algorithm.Debug(f"STOPORDER {stopMarket.ToString()}")
 
 
-def floodPrevented(alpha, book, direction):
-    return alpha in book and np.sign(direction) == np.sign(book[alpha]["currentUnits"])
+# def floodPrevented(alpha, book, direction):
+#     return alpha in book and np.sign(direction) == np.sign(book[alpha]["currentUnits"])
