@@ -22,7 +22,7 @@ class GoldenRules(QCAlgorithm):
         # self.SetStartDate(2020, 1, 1)  # Set Start Date
         # self.SetEndDate(2020, 10, 8)  # Set End Date
         # self.SetCash(1000)  # Set Strategy Cash
-        self.positionRisk = 0.05  # Set max portfolio loss percentage per trade
+        self.positionRisk = Config.positionRisk
 
         self.SetTimeZone(TimeZones.NewYork)
         self.UniverseSettings.Resolution = Resolution.Minute
