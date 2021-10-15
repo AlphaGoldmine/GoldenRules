@@ -25,17 +25,6 @@ class ShortSuperstar(AlphaModel):
         dt = algorithm.Time
         insights = []
 
-        # DEBUG -------
-        if self.debug == "trade":
-            if not lf.isTraded(self.Name):
-                insights.append(
-                    Insight.Price(
-                        self.symbol, self.predictionInterval, InsightDirection.Up
-                    )
-                )
-                lf.addTrade(self.Name)
-        # DEBUG ---------
-
         ny = pytz.timezone("America/New_York")
         berlin = pytz.timezone("Europe/Berlin")
         dtAware = ny.localize(dt).astimezone(berlin)
@@ -45,7 +34,7 @@ class ShortSuperstar(AlphaModel):
 
         gap = self.symbolData.gap
         lastDailyBar = self.symbolData.dailyBarWindow[0]
-        if not lf.isTraded(self.Name):
+        if 1 == 1:
             if gap and data[self.symbol].Close <= lastDailyBar.High:
                 insights.append(
                     Insight.Price(
@@ -53,8 +42,6 @@ class ShortSuperstar(AlphaModel):
                     )
                 )
                 self.entryDay = dt.day
-
-                lf.addTrade(self.Name)
 
         if self.entryDay is not None and dt.day >= self.entryDay + 1:
             if self.symbolData.openingPrice <= lastDailyBar.Open:
@@ -64,7 +51,6 @@ class ShortSuperstar(AlphaModel):
                     )
                 )
                 self.entryDay = None
-                lf.clearTrade(self.Name)
 
         return insights
 

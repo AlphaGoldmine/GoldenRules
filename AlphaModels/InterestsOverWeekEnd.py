@@ -17,17 +17,6 @@ class InterestsOverWeekEnd(AlphaModel):
         dt = algorithm.Time
         insights = []
 
-        # DEBUG -------
-        if self.debug == "trade":
-            if not lf.isTraded(self.Name):
-                insights.append(
-                    Insight.Price(
-                        self.symbol, self.predictionInterval, InsightDirection.Up
-                    )
-                )
-                lf.addTrade(self.Name)
-        # DEBUG ---------
-
         ny = pytz.timezone("America/New_York")
         berlin = pytz.timezone("Europe/Berlin")
 
@@ -35,7 +24,7 @@ class InterestsOverWeekEnd(AlphaModel):
 
         if dt.weekday() not in self.weekdays:
             return insights
-        if not lf.isTraded(self.Name):
+        if 1 == 1:
             if dt.weekday() == 3 and dtAware.hour >= self.openAt[0]:
                 insights.append(
                     Insight.Price(
@@ -43,14 +32,11 @@ class InterestsOverWeekEnd(AlphaModel):
                     )
                 )
 
-                lf.addTrade(self.Name)
-
         if dt.weekday() == 0 and dtAware.hour >= self.closeAt[0]:
             insights.append(
                 Insight.Price(
                     self.symbol, self.predictionInterval, InsightDirection.Flat
                 )
             )
-            lf.clearTrade(self.Name)
 
         return insights

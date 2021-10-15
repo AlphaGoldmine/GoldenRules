@@ -23,17 +23,6 @@ class BuyTripleWitching(AlphaModel):
         dt = algorithm.Time
         insights = []
 
-        # DEBUG -------
-        if self.debug == "trade":
-            if not lf.isTraded(self.Name):
-                insights.append(
-                    Insight.Price(
-                        self.symbol, self.predictionInterval, InsightDirection.Up
-                    )
-                )
-                lf.addTrade(self.Name)
-        # DEBUG ---------
-
         if dt.month not in self.monthsToTrade:
             return insights
 
@@ -52,7 +41,7 @@ class BuyTripleWitching(AlphaModel):
         if not self.tradingDays:
             return insights
 
-        if not lf.isTraded(self.Name):
+        if 1 == 1:
             if dt.date() == self.tradingDays[0] and dt.hour >= self.openAt[0]:
                 insights.append(
                     Insight.Price(
@@ -60,15 +49,13 @@ class BuyTripleWitching(AlphaModel):
                     )
                 )
 
-                lf.addTrade(self.Name)
-
         if dt.date() == self.tradingDays[-1] and dt.hour >= self.closeAt[0]:
             insights.append(
                 Insight.Price(
                     self.symbol, self.predictionInterval, InsightDirection.Flat
                 )
             )
-            lf.clearTrade(self.Name)
+
         return insights
 
     def getWeekOfMonth(self, dt):

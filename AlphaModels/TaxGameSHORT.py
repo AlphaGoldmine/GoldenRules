@@ -19,17 +19,6 @@ class TaxGameSHORT(AlphaModel):
         dt = algorithm.Time
         insights = []
 
-        # DEBUG -------
-        if self.debug == "trade":
-            if not lf.isTraded(self.Name):
-                insights.append(
-                    Insight.Price(
-                        self.symbol, self.predictionInterval, InsightDirection.Up
-                    )
-                )
-                lf.addTrade(self.Name)
-        # DEBUG ---------
-
         if dt.month == 1:
             if self.checkedY != dt.year:
                 entry = date(dt.year, 1, 2)
@@ -49,7 +38,7 @@ class TaxGameSHORT(AlphaModel):
         if not self.entryExit:
             return insights
 
-        if not lf.isTraded(self.Name):
+        if 1 == 1:
             if (
                 dt.date() in (self.entryExit[0], self.entryExit[0] + timedelta(1))
                 and dt.hour >= self.openAt[0]
@@ -59,8 +48,6 @@ class TaxGameSHORT(AlphaModel):
                         self.symbol, self.predictionInterval, InsightDirection.Down
                     )
                 )
-
-                lf.addTrade(self.Name)
 
         if (
             dt.date() in (self.entryExit[1], self.entryExit[1] + timedelta(1))
@@ -72,6 +59,5 @@ class TaxGameSHORT(AlphaModel):
                 )
             )
             self.entryExit = []
-            lf.clearTrade(self.Name)
 
         return insights

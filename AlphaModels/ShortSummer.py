@@ -23,16 +23,6 @@ class ShortSummer(AlphaModel):
         dt = algorithm.Time
         insights = []
 
-        # DEBUG -------
-        if self.debug == "trade":
-            if not lf.isTraded(self.Name):
-                insights.append(
-                    Insight.Price(
-                        self.symbol, self.predictionInterval, InsightDirection.Up
-                    )
-                )
-                lf.addTrade(self.Name)
-        # DEBUG ---------
         if dt.month not in self.monthsToTrade:
             return insights
 
@@ -48,7 +38,7 @@ class ShortSummer(AlphaModel):
             self.tradingDays = [i.Date.date() for i in calender]
             self.onceMonth = dt.month
 
-        if not lf.isTraded(self.Name):
+        if 1 == 1:
             if dt.date() == self.tradingDays[0] and dtAware.hour >= self.openAt[0]:
                 insights.append(
                     Insight.Price(
@@ -56,14 +46,11 @@ class ShortSummer(AlphaModel):
                     )
                 )
 
-                lf.addTrade(self.Name)
-
         if dt.date() == self.tradingDays[-1] and dtAware.hour >= self.closeAt[0]:
             insights.append(
                 Insight.Price(
                     self.symbol, self.predictionInterval, InsightDirection.Flat
                 )
             )
-            lf.clearTrade(self.Name)
 
         return insights

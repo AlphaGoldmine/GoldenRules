@@ -20,17 +20,6 @@ class XMasRally(AlphaModel):
         dt = algorithm.Time
         insights = []
 
-        # DEBUG -------
-        if self.debug == "trade":
-            if not lf.isTraded(self.Name):
-                insights.append(
-                    Insight.Price(
-                        self.symbol, self.predictionInterval, InsightDirection.Up
-                    )
-                )
-                lf.addTrade(self.Name)
-        # DEBUG ---------
-
         if dt.month == 12:
             if self.checkedY != dt.year:
                 entry = date(dt.year, 12, 15)
@@ -50,7 +39,7 @@ class XMasRally(AlphaModel):
         if not self.entryExit:
             return insights
 
-        if not lf.isTraded(self.Name):
+        if 1 == 1:
             if (
                 dt.date() in (self.entryExit[0], self.entryExit[0] + timedelta(1))
                 and dt.hour >= self.openAt[0]
@@ -60,8 +49,6 @@ class XMasRally(AlphaModel):
                         self.symbol, self.predictionInterval, InsightDirection.Up
                     )
                 )
-
-                lf.addTrade(self.Name)
 
         if (
             dt.date() in (self.entryExit[1], self.entryExit[1] + timedelta(1))
@@ -73,6 +60,5 @@ class XMasRally(AlphaModel):
                 )
             )
             self.entryExit = []
-            lf.clearTrade(self.Name)
 
         return insights

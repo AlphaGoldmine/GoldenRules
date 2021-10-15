@@ -24,17 +24,6 @@ class TurnaroundTuesday(AlphaModel):
         dt = algorithm.Time
         insights = []
 
-        # DEBUG -------
-        if self.debug == "trade":
-            if not lf.isTraded(self.Name):
-                insights.append(
-                    Insight.Price(
-                        self.symbol, self.predictionInterval, InsightDirection.Up
-                    )
-                )
-                lf.addTrade(self.Name)
-        # DEBUG ---------
-
         # check if Thursday and Friday are business days otherwise do nothing
         if dt.weekday() == 0:
             calendar = algorithm.TradingCalendar.GetDaysByType(
@@ -50,7 +39,7 @@ class TurnaroundTuesday(AlphaModel):
         if not self.sma.IsReady:
             return insights
 
-        if not lf.isTraded(self.Name):
+        if 1 == 1:
             if dt.weekday() == 0 and dt.hour >= self.openAt[0]:
                 if self.sma.tradingBelow:
                     insights.append(
@@ -59,8 +48,6 @@ class TurnaroundTuesday(AlphaModel):
                         )
                     )
 
-                    lf.addTrade(self.Name)
-
         if dt.weekday() == 2 and dt.hour >= self.closeAt[0]:
             insights.append(
                 Insight.Price(
@@ -68,7 +55,6 @@ class TurnaroundTuesday(AlphaModel):
                 )
             )
             self.marketIsTradable = False
-            lf.clearTrade(self.Name)
 
         return insights
 

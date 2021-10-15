@@ -632,10 +632,12 @@ class WindowDressing(AlphaSettings):
         self.Algo = algo
 
     def scheduleAlpha(self, Schedule: pd.DataFrame, monthsNotToTrade=[7, 8, 9]):
-        for d in Schedule.index:
-            try:
-                if d.month not in monthsNotToTrade:
-                    start = dt.date(d.year, d.month, 26)
+        dtIdx = pd.DatetimeIndex(Schedule.index)
+        for m in set(dtIdx.month.unique()) - set(monthsNotToTrade):
+            for y in dtIdx.year.unique():
+                try:
+
+                    start = dt.date(y, m, 26)
                     holdingPeriod = Schedule.index.slice_indexer(
                         start, start + rd(days=10)
                     )
@@ -649,8 +651,8 @@ class WindowDressing(AlphaSettings):
 
                         Schedule.loc[start.date(), (self.Name, "from")] = start
                         Schedule.loc[start.date(), (self.Name, "to")] = end
-            except:
-                pass
+                except (IndexError):
+                    pass
 
 
 class SellTripleWitching(AlphaSettings):
@@ -1188,24 +1190,25 @@ symbolTZ = {
 #         count[alpha.name] = 0
 #     count[alpha.name] += 1
 
+if __name__ == "__main__":
 
-# print(schedule)
-# print(count)
+    # print(schedule)
+    # print(count)
 
-algo = QCAlgorithm()
-cal = TradingCalendar(algo)
-# print(cal.Schedule[Alphas.TurnaroundTuesday])
-# asd = TurnaroundTuesday(algo)
-# dtNow = dt.datetime.now()
-# print(dtNow)
-# print(asd.getHoldingPeriodRange(dtNow, dtNow + rd(days=2)))
+    algo = QCAlgorithm()
+    cal = TradingCalendar(algo)
+    # print(cal.Schedule[Alphas.TurnaroundTuesday])
+    # asd = TurnaroundTuesday(algo)
+    # dtNow = dt.datetime.now()
+    # print(dtNow)
+    # print(asd.getHoldingPeriodRange(dtNow, dtNow + rd(days=2)))
 
-cal.scheduleAlphas()
+    cal.scheduleAlphas()
 
-for alpha in Config.strats:
-    print(alpha)
-    print(cal.Schedule[alpha].dropna())
+    for alpha in Config.strats:
+        print(alpha)
+        print(cal.Schedule[alpha].dropna())
+        print(cal.Schedule[alpha].dropna().values)
 
-# TODO Implement saving calender feature
-# TODO #87 Rebuild AlphaModels system
-
+    # TODO Implement saving calender feature
+    # TODO move from QC Backtesting to dev branch

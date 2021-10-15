@@ -21,17 +21,7 @@ class PreFOMCAnnouncementDrift(AlphaModel):
         dt = algorithm.Time
         insights = []
 
-        # DEBUG -------
-        if self.debug == "trade":
-            if not lf.isTraded(self.Name):
-                insights.append(
-                    Insight.Price(
-                        self.symbol, self.predictionInterval, InsightDirection.Up
-                    )
-                )
-                lf.addTrade(self.Name)
-        # DEBUG ---------
-        if not lf.isTraded(self.Name):
+        if 1 == 1:
             if dt.date() in self.entryDates and dt.hour >= self.openAt[0]:
                 insights.append(
                     Insight.Price(
@@ -39,14 +29,11 @@ class PreFOMCAnnouncementDrift(AlphaModel):
                     )
                 )
 
-                lf.addTrade(self.Name)
-
         if dt.date() in self.fedStatemtents and dt.hour >= self.closeAt[0]:
             insights.append(
                 Insight.Price(
                     self.symbol, self.predictionInterval, InsightDirection.Flat
                 )
             )
-            lf.clearTrade(self.Name)
 
         return insights
