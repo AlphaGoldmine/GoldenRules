@@ -44,7 +44,3 @@ from QuantConnect.Storage import *
 
 QCAlgorithmFramework = QCAlgorithm
 QCAlgorithmFrameworkBridge = QCAlgorithm
-
-
-# My Imports
-import LoggingFramework as lf

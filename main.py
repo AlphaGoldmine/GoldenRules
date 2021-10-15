@@ -1,36 +1,25 @@
+from System import DayOfWeek
 from QCImports import *
 
-try:
-    from AlphaModels import *
-except:
-    from AlphaModelsImports import *
-
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
-from LoggingFramework import Config, TradingActivityLogger, clearTrade
-from TradeBook import TradeBook
-import pandas as pd
-import json, re
-from datetime import timedelta
-import os
-from dateutil.parser import parse
+
+from AlphaTradingCalendar import TradingCalendar
+
+from Alphas import AlphaSettings
+from Config import STRATS, POSITION_RISK
 
 
 class GoldenRules(QCAlgorithm):
-    debug = os.getenv("DEBUG")
-
     def Initialize(self):
         # self.SetStartDate(2020, 1, 1)  # Set Start Date
         # self.SetEndDate(2020, 10, 8)  # Set End Date
         # self.SetCash(1000)  # Set Strategy Cash
-        self.positionRisk = Config.positionRisk
+        self.positionRisk = POSITION_RISK
 
         self.SetTimeZone(TimeZones.NewYork)
         self.UniverseSettings.Resolution = Resolution.Minute
         self.Settings.FreePortfolioPercentage = 1
         # self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
-
-        if self.debug is not None:
-            self.Debug(f"DEBUG MODE: {self.debug}")
 
         # Add Cfds
         self.DE30EUR = self.AddCfd("DE30EUR").Symbol
@@ -42,96 +31,56 @@ class GoldenRules(QCAlgorithm):
         # Add Forex
         self.EURUSD = self.AddForex("EURUSD").Symbol
 
-        self.fedStatemtents = []
-        self.getFedStatemtents()
-        self.setAlphas(self.fedStatemtents, self.debug)
         self.stopLosses = self.getStrategyStopLosses()
+        self.alphas = self.getAlphasToUse()
 
-        self.tradeBook = TradeBook(self)
-        self.tradeBook.syncDB()
-        # TODO #71 flags are reseting after algo restart leads to not issuing Insights
+        # IMPORTANT --- PART Doesnt Work Yet
+        # FULL, PART
+        self.LiquidationMode = "FULL"
+        self.Debug(f"Set LiquidationMode to: {self.LiquidationMode}")
+        # IMPORTANT --- PART Doesnt Work Yet
 
         self.SetPortfolioConstruction(
-            BasicPortfolioConstructionModel(self, self.positionRisk, self.tradeBook)
+            BasicPortfolioConstructionModel(self, self.positionRisk)
         )
 
         self.SetExecution(ImmediateExecutionModel())
 
+        # SMA with warmUp for TurnaroundTuesday, as the abbriviation TTSMA suggests
+        self.TTSMA = Sma(self, self.SPX500USD, 34, Resolution.Daily)
+
+        self.scheduledEvents = {}
+        self.AlphaTradingCalendar = None
+        self.scheduleAlphaEvents()
+
         self.Schedule.On(
-            self.DateRules.EveryDay(), self.TimeRules.At(1, 0), self.getFedStatemtents
+            self.DateRules.Every(DayOfWeek.Sunday),
+            self.TimeRules.At(hour=12, minute=0),
+            self.scheduleAlphaEvents,
         )
-        self.Schedule.On(
-            self.DateRules.EveryDay(), self.TimeRules.At(1, 0), self.tradeBook.syncDB
-        )
 
-        if self.debug == "trade":
-            self.Schedule.On(
-                self.DateRules.EveryDay(),
-                self.TimeRules.Every(timedelta(minutes=3)),
-                self.liqDebug,
-            )
+    # def OnOrderEvent(self, orderEvent):
+    #     # push fill and cancel events
+    #     if (
+    #         orderEvent.Status == OrderStatus.Filled
+    #         or orderEvent.Status == OrderStatus.Canceled
+    #     ):
+    #         order = self.Transactions.GetOrderById(orderEvent.OrderId)
+    #         TradingActivityLogger.pushFillCancelEvent(self, order, orderEvent)
 
-    def liqDebug(self):
-        self.Liquidate()
-        for alpha in Config.AlphasInUse:
-            clearTrade(alpha)
+    #         if orderEvent.Status == OrderStatus.Filled:
+    #             self.tradeBook.openTradeBook(order, orderEvent)
 
-    def getFedStatemtents(self, url=Config.cbstatementsUrl):
-        # data = pd.DataFrame(json.loads(self.Download(url,{'apiKey':Config.apiKey}))["rows"])
-        # data["datetime"] = pd.to_datetime(data["datetime"]).dt.date
-        # self.fedStatemtents = list(data["datetime"])
+    def getAlphasToUse(self):
+        alphas = []
+        tpv = self.Portfolio.TotalPortfolioValue
+        for alpha in STRATS:
+            stop = self.stopLosses[alpha]
+            qty = (self.positionRisk * tpv) / stop
 
-        #### fed Statements HARDFIX
-        dates = ["16-Jun-21", "28-Jul-21", "22-Sep-21", "3-Nov-21", "15-Dec-21"]
-        self.fedStatemtents = [parse(d).date() for d in dates]
-
-    def OnOrderEvent(self, orderEvent):
-        # push fill and cancel events
-        if (
-            orderEvent.Status == OrderStatus.Filled
-            or orderEvent.Status == OrderStatus.Canceled
-        ):
-            order = self.Transactions.GetOrderById(orderEvent.OrderId)
-            TradingActivityLogger.pushFillCancelEvent(self, order, orderEvent)
-
-            if orderEvent.Status == OrderStatus.Filled:
-                self.tradeBook.openTradeBook(order, orderEvent)
-
-    def setAlphas(self, fedStatemtents, debug):
-        self.initializeAlphasInUse()
-        if "TurnaroundTuesday" in Config.strats:
-            self.AddAlpha(TurnaroundTuesday(self.SPX500USD, debug))
-        if "FridayGoldRush" in Config.strats:
-            self.AddAlpha(FridayGoldRush(self.XAUUSD, debug))
-        if "InterestsOverWeekEnd" in Config.strats:
-            self.AddAlpha(InterestsOverWeekEnd(self.DE10YBEUR, debug))
-        if "ShortSummer" in Config.strats:
-            self.AddAlpha(ShortSummer(self.DE30EUR, debug))
-        if "EuroBoost" in Config.strats:
-            self.AddAlpha(EuroBoost(self.EURUSD, fedStatemtents, debug))
-        if "EuroBust" in Config.strats:
-            self.AddAlpha(EuroBust(self.EURUSD, fedStatemtents, debug))
-        if "PreFOMCAnnouncementDrift" in Config.strats:
-            self.AddAlpha(
-                PreFOMCAnnouncementDrift(self.SPX500USD, fedStatemtents, debug)
-            )
-        if "BuyTripleWitching" in Config.strats:
-            self.AddAlpha(BuyTripleWitching(self.SPX500USD, debug))
-        if "WindowDressing" in Config.strats:
-            self.AddAlpha(WindowDressing(self.SPX500USD, debug))
-        if "SellTripleWitching" in Config.strats:
-            self.AddAlpha(SellTripleWitching(self.US30USD, debug))
-        # if "ShortSuperstar" in Config.strats: self.AddAlpha(ShortSuperstar(self.DE30EUR,debug))
-        if "TaxGameLONG" in Config.strats:
-            self.AddAlpha(TaxGameLONG(self.EURUSD, debug))
-        if "TaxGameSHORT" in Config.strats:
-            self.AddAlpha(TaxGameSHORT(self.EURUSD, debug))
-        if "XMasRally" in Config.strats:
-            self.AddAlpha(XMasRally(self.SPX500USD, debug))
-
-    def initializeAlphasInUse(self):
-        for alpha in Config.strats:
-            os.makedirs(os.path.join(Config.AlphasInUse, alpha), exist_ok=True)
+            if qty >= 1:
+                alphas.append(alpha)
+        return alphas
 
     def getStrategyStopLosses(self):
         return {
@@ -150,3 +99,77 @@ class GoldenRules(QCAlgorithm):
             "TaxGameSHORT": 0.012,
             "XMasRally": 100,
         }
+
+    def scheduleAlphaEvents(self):
+        self.Debug("scheduleAlphaEvents Call")
+
+        # kill all events
+        if self.scheduledEvents:
+            for alpha in self.scheduledEvents.keys():
+                for event in self.scheduledEvents[alpha]:
+                    self.Schedule.Remove(event)
+            self.scheduledEvents = {}
+            self.Debug("Events killed")
+
+        self.AlphaTradingCalendar = TradingCalendar(self, t0=self.Time)
+        self.AlphaTradingCalendar.scheduleAlphas()
+
+        for alpha in self.AlphaTradingCalendar.AlphaInstances.keys():
+
+            # appending events to keep track of them, to kill later
+            if alpha not in self.scheduledEvents:
+                self.scheduledEvents[alpha] = []
+
+            instance: AlphaSettings = self.AlphaTradingCalendar.AlphaInstances[alpha]
+            for frm, to in instance.holdFromTo:
+
+                if frm > self.Time:
+
+                    entryEvent: ScheduledEvent = self.Schedule.On(
+                        f"ENTRY{str(frm)}",
+                        self.DateRules.On(frm),
+                        self.TimeRules.At(frm.hour, frm.minute),
+                        instance.emitEntryInsight,
+                    )
+                    self.scheduledEvents[alpha].append(entryEvent)
+
+                if to > self.Time:
+
+                    exitEvent: ScheduledEvent = self.Schedule.On(
+                        f"EXIT{str(to)}",
+                        self.DateRules.On(to),
+                        self.TimeRules.At(to.hour, to.minute),
+                        instance.emitExitInsight,
+                    )
+                    self.scheduledEvents[alpha].append(exitEvent)
+
+        # Save Schedule to hdf
+        self.AlphaTradingCalendar.saveSchedule()
+
+
+class Sma:
+    """Contains data specific to a symbol required by this model"""
+
+    def __init__(self, algorithm, symbol, window, resolution):
+        self.algorithm = algorithm
+        self.symbol = symbol
+        self.window = window
+        self.resolution = resolution
+        # self.sma = self.algorithm.SMA(self.symbol, 34, Resolution.Daily)
+        self.sma = SimpleMovingAverage(self.window)
+        self.algorithm.RegisterIndicator(self.symbol, self.sma, self.resolution)
+        self.warmUp()
+
+    def warmUp(self):
+        hist = self.algorithm.History(self.symbol, self.window, self.resolution)
+        if not hist.empty:
+            for i, row in hist.loc[self.symbol].iterrows():
+                self.sma.Update(i, row["close"])
+
+    @property
+    def tradingBelow(self):
+        return self.algorithm.Securities[self.symbol].Close < self.sma.Current.Value
+
+    @property
+    def IsReady(self):
+        return self.sma.IsReady
