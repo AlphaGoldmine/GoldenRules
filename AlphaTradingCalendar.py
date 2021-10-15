@@ -1,5 +1,5 @@
 from QCImports import *
-from Config import ALPHA_IN_USE
+from Config import CALENDAR_PATH
 from Alphas import *
 
 from dateutil.relativedelta import relativedelta as rd
@@ -11,12 +11,7 @@ from typing import Dict
 
 class TradingCalendar:
     def __init__(
-        self,
-        algo: QCAlgorithm,
-        path=os.path.join(ALPHA_IN_USE, "TradingCalendar.h5"),
-        t0=None,
-        t_1=1,
-        t1=1,
+        self, algo: QCAlgorithm, path=CALENDAR_PATH, t0=None, t_1=1, t1=1,
     ) -> None:
 
         self.Algo = algo
