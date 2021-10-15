@@ -125,7 +125,7 @@ class GoldenRules(QCAlgorithm):
                 if frm > self.Time:
 
                     entryEvent: ScheduledEvent = self.Schedule.On(
-                        f"ENTRY{str(frm)}",
+                        f"Entry{alpha}",
                         self.DateRules.On(frm),
                         self.TimeRules.At(frm.hour, frm.minute),
                         instance.emitEntryInsight,
@@ -135,7 +135,7 @@ class GoldenRules(QCAlgorithm):
                 if to > self.Time:
 
                     exitEvent: ScheduledEvent = self.Schedule.On(
-                        f"EXIT{str(to)}",
+                        f"Exit{alpha}",
                         self.DateRules.On(to),
                         self.TimeRules.At(to.hour, to.minute),
                         instance.emitExitInsight,
