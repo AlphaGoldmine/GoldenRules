@@ -12,6 +12,7 @@ from abc import abstractmethod
 
 from FOMCMeatings import dates
 
+
 class AlphaSettings:
     def __init__(self, algo) -> None:
         self.Name: str = ...
@@ -203,7 +204,7 @@ class FridayGoldRush(AlphaSettings):
         for d in Schedule.index:
             try:
                 if d.weekday() == 3:
-                    holdingPeriod = Schedule.index.slice_indexer(d, d + rd(days=4))
+                    holdingPeriod = Schedule.index.slice_indexer(d, d + rd(days=1))
 
                     if len(Schedule.index[holdingPeriod]) > 1:
 
@@ -523,25 +524,26 @@ class ShortSuperstar(AlphaSettings):
         # als am Vortag gibt.
 
     def emitEntryInsight(self):
-        history = self.Algo.History(self.Symbol, 1)
+        self.Algo.Debug("Not Implemented Yet")
+        # history = self.Algo.History(self.Symbol, 1)
         # self.Algo.Debug(self.Algo.Time)
         # self.Algo.Debug(history)
         # self.Algo.Debug(history["high"].values[0])
 
-        ny = pytz.timezone(str(self.Algo.TimeZone))
-        check = ny.localize(self.Algo.Time).astimezone(self.locTz).replace(tzinfo=None)
+        # ny = pytz.timezone(str(self.Algo.TimeZone))
+        # check = ny.localize(self.Algo.Time).astimezone(self.locTz).replace(tzinfo=None)
 
-        if check.time() == dt.time(8, 0):
+        # if check.time() == dt.time(8, 0):
 
-            if (
-                self.Algo.Securities[self.Symbol].Close - history["high"].values[0]
-                >= 20
-            ):
+        #     if (
+        #         self.Algo.Securities[self.Symbol].Close - history["high"].values[0]
+        #         >= 20
+        #     ):
 
-                # self.Algo.StopMarketOrder(
-                #     self.Symbol, 1, history["high"].values[0], f"#Entry#{self.Name}"
-                # )
-                self.Algo.Debug("Not Implemented Yet")
+        #         # self.Algo.StopMarketOrder(
+        #         #     self.Symbol, 1, history["high"].values[0], f"#Entry#{self.Name}"
+        #         # )
+        #         self.Algo.Debug("Not Implemented Yet")
 
     def emitExitInsight(self):
         self.Algo.Debug("Not Implemented Yet")

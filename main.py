@@ -101,7 +101,6 @@ class GoldenRules(QCAlgorithm):
         }
 
     def scheduleAlphaEvents(self):
-        self.Debug("scheduleAlphaEvents Call")
 
         # kill all events
         if self.scheduledEvents:
