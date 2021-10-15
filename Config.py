@@ -40,5 +40,5 @@ getTradebookUrl = f"https://{apiURL}/algo/getTradebook"
 EU_TZ = pytz.timezone("Europe/Berlin")
 
 # ====================================
-ALPHA_IN_USE = "/Lean/Algorithm.Python/AlphasInUse"
+CALENDAR_PATH = "/Lean/Algorithm.Python/AlphasInUse/TradingCalendar.h5"
 
