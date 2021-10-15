@@ -5,15 +5,16 @@ from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 
 from AlphaTradingCalendar import TradingCalendar
 
-from alphas import AlphaSettings
+from Alphas import AlphaSettings
+from Config import STRATS, POSITION_RISK
 
 
 class GoldenRules(QCAlgorithm):
     def Initialize(self):
         self.SetStartDate(2020, 1, 1)  # Set Start Date
         # self.SetEndDate(2020, 10, 8)  # Set End Date
-        self.SetCash(10000)  # Set Strategy Cash
-        self.positionRisk = 0.05
+        self.SetCash(1000)  # Set Strategy Cash
+        self.positionRisk = POSITION_RISK
 
         self.SetTimeZone(TimeZones.NewYork)
         self.UniverseSettings.Resolution = Resolution.Daily
@@ -32,6 +33,7 @@ class GoldenRules(QCAlgorithm):
 
         # Necessary to calculate position sizes through out the algorithm
         self.stopLosses = self.getStrategyStopLosses()
+        self.alphas = self.getAlphasToUse()
 
         # IMPORTANT --- PART Doesnt Work Yet
         # FULL, PART
@@ -69,6 +71,17 @@ class GoldenRules(QCAlgorithm):
 
     #         if orderEvent.Status == OrderStatus.Filled:
     #             self.tradeBook.openTradeBook(order, orderEvent)
+
+    def getAlphasToUse(self):
+        alphas = []
+        tpv = self.Portfolio.TotalPortfolioValue
+        for alpha in STRATS:
+            stop = self.stopLosses[alpha]
+            qty = (self.positionRisk * tpv) / stop
+
+            if qty >= 1:
+                alphas.append(alpha)
+        return alphas
 
     def getStrategyStopLosses(self):
         return {

@@ -1,5 +1,4 @@
 from QCImports import *
-from Utility import strats
 import numpy as np
 
 
@@ -12,7 +11,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
 
     def __initTradeBook(self):
         tradeBook = {}
-        for alpha in strats:
+        for alpha in self.algorithm.alphas:
             tradeBook[alpha] = 0
         return tradeBook
 

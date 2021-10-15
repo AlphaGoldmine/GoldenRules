@@ -5,7 +5,7 @@
 # from dateutil.parser import parse
 
 # # from apiSecrets import apiKey
-# # from LoggingFramework import Utility, Config
+# # from LoggingFramework import Config, Config
 
 # url = "https://api-fxpractice.oanda.com/v3"
 # accUrl = f"{url}/accounts"
@@ -166,7 +166,7 @@ from dateutil.parser import parse
 
 
 class Config:
-    strats = [
+    STRATS = [
         "TurnaroundTuesday",
         "FridayGoldRush",
         "InterestsOverWeekEnd",
@@ -257,7 +257,7 @@ class TradingCalendar:
 
         self.Algo = algo
         self.path = path
-        self.alphas = Config.strats
+        self.alphas = Config.STRATS
 
         self.t0 = self.Algo.Time
         self.t1 = self.t0 + rd(months=t1)
@@ -1205,7 +1205,7 @@ if __name__ == "__main__":
 
     cal.scheduleAlphas()
 
-    for alpha in Config.strats:
+    for alpha in Config.STRATS:
         print(alpha)
         print(cal.Schedule[alpha].dropna())
         print(cal.Schedule[alpha].dropna().values)
