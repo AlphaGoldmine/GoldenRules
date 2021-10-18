@@ -16,4 +16,4 @@ STRATS = [
 ]
 ALPHA_IN_USE = "/Lean/Algorithm.Python/AlphasInUse"
 cbstatementsUrl = "TEST"
-POSITION_RISK = 0.05
+POSITION_RISK = 0.03

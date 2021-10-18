@@ -8,12 +8,25 @@ from AlphaTradingCalendar import TradingCalendar
 from Alphas import AlphaSettings
 from Config import STRATS, POSITION_RISK
 
+# {
+#     "TurnaroundTuesday": 7,
+#     "FridayGoldRush": 8,
+#     "EuroBoost": 2,
+#     "EuroBust": 1,
+#     "PreFOMCAnnouncementDrift": 2,
+#     "BuyTripleWitching": 1,
+#     "WindowDressing": 1,
+#     "TaxGameLONG": 0,
+#     "TaxGameSHORT": 0,
+#     "XMasRally": 0,
+# }
+
 
 class GoldenRules(QCAlgorithm):
     def Initialize(self):
-        self.SetStartDate(2020, 1, 1)  # Set Start Date
+        self.SetStartDate(2000, 1, 1)  # Set Start Date
         # self.SetEndDate(2020, 10, 8)  # Set End Date
-        self.SetCash(1000)  # Set Strategy Cash
+        self.SetCash(10000)  # Set Strategy Cash
         self.positionRisk = POSITION_RISK
 
         self.SetTimeZone(TimeZones.NewYork)
@@ -101,9 +114,12 @@ class GoldenRules(QCAlgorithm):
             "XMasRally": 100,
         }
 
-    def scheduleAlphaEvents(self):
-        self.Debug("scheduleAlphaEvents Call")
+    def initializeAlphas(self) -> None:
+        self.alphas = self.getAlphasToUse()
+        self.AlphaTradingCalendar = TradingCalendar(self, t0=self.Time)
+        self.AlphaTradingCalendar.scheduleAlphas()
 
+    def scheduleAlphaEvents(self):
         # kill all events
         if self.scheduledEvents:
             for alpha in self.scheduledEvents.keys():
@@ -112,8 +128,7 @@ class GoldenRules(QCAlgorithm):
             self.scheduledEvents = {}
             self.Debug("Events killed")
 
-        self.AlphaTradingCalendar = TradingCalendar(self, t0=self.Time)
-        self.AlphaTradingCalendar.scheduleAlphas()
+        self.initializeAlphas()
 
         for alpha in self.AlphaTradingCalendar.AlphaInstances.keys():
 
@@ -127,7 +142,7 @@ class GoldenRules(QCAlgorithm):
                 if frm > self.Time:
 
                     entryEvent: ScheduledEvent = self.Schedule.On(
-                        f"ENTRY{str(frm)}",
+                        f"Entry{alpha}",
                         self.DateRules.On(frm),
                         self.TimeRules.At(frm.hour, frm.minute),
                         instance.emitEntryInsight,
@@ -137,7 +152,7 @@ class GoldenRules(QCAlgorithm):
                 if to > self.Time:
 
                     exitEvent: ScheduledEvent = self.Schedule.On(
-                        f"EXIT{str(to)}",
+                        f"Exit{alpha}",
                         self.DateRules.On(to),
                         self.TimeRules.At(to.hour, to.minute),
                         instance.emitExitInsight,
