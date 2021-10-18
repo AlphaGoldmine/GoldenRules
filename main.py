@@ -100,6 +100,11 @@ class GoldenRules(QCAlgorithm):
             "XMasRally": 100,
         }
 
+    def initializeAlphas(self) -> None:
+        self.alphas = self.getAlphasToUse()
+        self.AlphaTradingCalendar = TradingCalendar(self, t0=self.Time)
+        self.AlphaTradingCalendar.scheduleAlphas()
+
     def scheduleAlphaEvents(self):
 
         # kill all events
@@ -110,8 +115,7 @@ class GoldenRules(QCAlgorithm):
             self.scheduledEvents = {}
             self.Debug("Events killed")
 
-        self.AlphaTradingCalendar = TradingCalendar(self, t0=self.Time)
-        self.AlphaTradingCalendar.scheduleAlphas()
+        self.initializeAlphas()
 
         for alpha in self.AlphaTradingCalendar.AlphaInstances.keys():
 
