@@ -11,6 +11,7 @@ import math
 from abc import abstractmethod
 
 from FOMCMeatings import dates
+import Config
 
 
 class AlphaSettings:
@@ -52,18 +53,21 @@ class AlphaSettings:
                 )
             ]
         )
+        Config.addTrade(self.Name)
 
     def emitExitInsight(self):
-        self.Algo.EmitInsights(
-            [
-                Insight.Price(
-                    self.Symbol,
-                    dt.timedelta(days=1),
-                    InsightDirection.Flat,
-                    sourceModel=self.Name,
-                )
-            ]
-        )
+        if Config.isTraded(self.Name):
+            self.Algo.EmitInsights(
+                [
+                    Insight.Price(
+                        self.Symbol,
+                        dt.timedelta(days=1),
+                        InsightDirection.Flat,
+                        sourceModel=self.Name,
+                    )
+                ]
+            )
+            Config.clearTrade(self.Name)
 
     def __initializeLoc(self):
         self.locTz = pytz.timezone(
@@ -293,7 +297,7 @@ class EuroBoost(AlphaSettings):
     def __init__(self, algo) -> None:
         super().__init__(algo)
         self.Name = self.__class__.__name__
-        self.Open = dt.time(15, 40)
+        self.Open = dt.time(10, 0)
         self.Close = dt.time(13, 50)
         self.Algo = algo
         self.Symbol = self.Algo.EURUSD
@@ -302,15 +306,13 @@ class EuroBoost(AlphaSettings):
     def scheduleAlpha(self, Schedule: pd.DataFrame):
         for f in self.getFedStatements():
             try:
-                d = f - rd(days=6)
-                entryFix = 2
+                d = f - rd(days=5)
                 holdingPeriod = Schedule.index.slice_indexer(d, f)
 
-                idx = len(Schedule.index[holdingPeriod]) - entryFix
-                if len(Schedule.index[holdingPeriod][idx:]) > 1:
+                if len(Schedule.index[holdingPeriod]) > 1:
 
                     start, end = self.getHoldingPeriodRange(
-                        Schedule.index[holdingPeriod][idx],
+                        Schedule.index[holdingPeriod][0],
                         Schedule.index[holdingPeriod][-1],
                     )
 

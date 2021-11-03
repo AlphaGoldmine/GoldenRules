@@ -1,4 +1,4 @@
-import pytz, re, json
+import pytz, re, json, os
 
 # ====================================
 # read config.json
@@ -40,5 +40,44 @@ getTradebookUrl = f"https://{apiURL}/algo/getTradebook"
 EU_TZ = pytz.timezone("Europe/Berlin")
 
 # ====================================
-CALENDAR_PATH = "/Lean/Algorithm.Python/AlphasInUse/TradingCalendar.h5"
+ALPHA_IN_USE = "/Lean/Algorithm.Python/AlphasInUse"
+CALENDAR_PATH = f"{ALPHA_IN_USE}/TradingCalendar.h5"
 
+
+def pathTo(alpha):
+    return os.path.join(ALPHA_IN_USE, alpha, "True")
+
+
+def initializeAlphasInUse():
+    for alpha in STRATS:
+        os.makedirs(os.path.join(ALPHA_IN_USE, alpha), exist_ok=True)
+
+
+def isTraded(alpha):
+    return os.path.isfile(pathTo(alpha))
+
+
+def clearTrade(alpha):
+    """Deletes a file if an open position existed
+
+    Args:
+        alpha (str): Alpha
+
+    Returns:
+        bool: Returns False, needed for boolean flag in Alphas
+    """
+    if isTraded(alpha):
+        os.remove(pathTo(alpha))
+
+
+def addTrade(alpha):
+    """Creates a file if a position was opened.
+
+    Args:
+        alpha (str): Alpha
+
+    Returns:
+        bool: Returns True, needed for boolean flag in Alphas
+    """
+    if not isTraded(alpha):
+        os.mknod(pathTo(alpha))
