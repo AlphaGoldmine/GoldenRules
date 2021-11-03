@@ -6,7 +6,7 @@ from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from AlphaTradingCalendar import TradingCalendar
 
 from Alphas import AlphaSettings
-from Config import STRATS, POSITION_RISK
+from Config import STRATS, POSITION_RISK, initializeAlphasInUse, clearTrade
 
 
 class GoldenRules(QCAlgorithm):
@@ -59,6 +59,14 @@ class GoldenRules(QCAlgorithm):
             self.scheduleAlphaEvents,
         )
 
+        # Maintaining HardDisk Flag Database. Just in case, removing leftovers,
+        # to avoid useless exit insights
+        self.Schedule.On(
+            self.DateRules.EveryDay(),
+            self.TimeRules.At(hour=17, minute=0),
+            self.cleanLeftOversIfPresent,
+        )
+
     # def OnOrderEvent(self, orderEvent):
     #     # push fill and cancel events
     #     if (
@@ -104,6 +112,19 @@ class GoldenRules(QCAlgorithm):
         self.alphas = self.getAlphasToUse()
         self.AlphaTradingCalendar = TradingCalendar(self, t0=self.Time)
         self.AlphaTradingCalendar.scheduleAlphas()
+        initializeAlphasInUse()
+        self.cleanLeftOversIfPresent()
+
+    def cleanLeftOversIfPresent(self):
+        for alpha in self.alphas:
+            s = self.AlphaTradingCalendar.AlphaInstances[alpha].Symbol
+            if s not in self.Portfolio.Keys:
+                try:
+                    clearTrade(alpha)
+                except (FileNotFoundError):
+                    pass
+                except:
+                    self.Debug(f"It was not possible to delete {alpha} - {s}")
 
     def scheduleAlphaEvents(self):
 
@@ -113,7 +134,7 @@ class GoldenRules(QCAlgorithm):
                 for event in self.scheduledEvents[alpha]:
                     self.Schedule.Remove(event)
             self.scheduledEvents = {}
-            self.Debug("Events killed")
+            # self.Debug("Events killed")
 
         self.initializeAlphas()
 
