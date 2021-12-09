@@ -21,7 +21,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
 
             stop = self.algorithm.stopLosses[insight.SourceModel]
             qty = (self.positionRisk * tpv) / stop
-            qty = 0 if qty < 0.6 else 1 if 0.6 <= qty < 1 else int(qty)
+            qty = self.quantityRoundingRule(qty, insight.Symbol)
 
             quantity = 0
             if insight.Direction == InsightDirection.Up:
@@ -49,6 +49,16 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
             self.ordersManager.placeMarketsAndStops(target)
 
         return []
+
+    def quantityRoundingRule(self, qty, symbol):
+        if symbol in [
+            self.algorithm.DE30EUR,
+            self.algorithm.SPX500USD,
+            self.algorithm.US30USD,
+        ]:
+            return round(qty, self.algorithm.symbolRounding[symbol])
+        else:
+            return 0 if qty < 0.6 else 1 if 0.6 <= qty < 1 else int(qty)
 
 
 class Target:
