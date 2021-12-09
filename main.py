@@ -33,6 +33,7 @@ class GoldenRules(QCAlgorithm):
 
         self.stopLosses = self.getStrategyStopLosses()
         self.alphas = self.getAlphasToUse()
+        self.symbolRounding = self.getSymbolRounding()
 
         # IMPORTANT --- PART Doesnt Work Yet
         # FULL, PART
@@ -106,6 +107,16 @@ class GoldenRules(QCAlgorithm):
             "TaxGameLONG": 0.006,
             "TaxGameSHORT": 0.012,
             "XMasRally": 100,
+        }
+
+    def getSymbolRounding(self):
+        return {
+            self.DE30EUR: 1,
+            self.SPX500USD: 1,
+            self.US30USD: 1,
+            self.DE10YBEUR: 0,
+            self.XAUUSD: 0,
+            self.EURUSD: 0,
         }
 
     def initializeAlphas(self) -> None:
