@@ -1,3 +1,4 @@
+from datetime import timedelta
 from System import DayOfWeek
 from QCImports import *
 
@@ -6,7 +7,7 @@ from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from AlphaTradingCalendar import TradingCalendar
 
 from Alphas import AlphaSettings
-from Config import STRATS, POSITION_RISK, initializeAlphasInUse, clearTrade
+import Config
 
 
 class GoldenRules(QCAlgorithm):
@@ -14,7 +15,7 @@ class GoldenRules(QCAlgorithm):
         # self.SetStartDate(2020, 1, 1)  # Set Start Date
         # self.SetEndDate(2020, 10, 8)  # Set End Date
         # self.SetCash(1000)  # Set Strategy Cash
-        self.positionRisk = POSITION_RISK
+        self.positionRisk = Config.POSITION_RISK
 
         self.SetTimeZone(TimeZones.NewYork)
         self.UniverseSettings.Resolution = Resolution.Minute
@@ -64,26 +65,22 @@ class GoldenRules(QCAlgorithm):
         # to avoid useless exit insights
         self.Schedule.On(
             self.DateRules.EveryDay(),
-            self.TimeRules.At(hour=17, minute=0),
+            # self.TimeRules.At(hour=17, minute=0),
+            self.TimeRules.Every(timedelta(minutes=1)),
             self.cleanLeftOversIfPresent,
         )
 
-    # def OnOrderEvent(self, orderEvent):
-    #     # push fill and cancel events
-    #     if (
-    #         orderEvent.Status == OrderStatus.Filled
-    #         or orderEvent.Status == OrderStatus.Canceled
-    #     ):
-    #         order = self.Transactions.GetOrderById(orderEvent.OrderId)
-    #         TradingActivityLogger.pushFillCancelEvent(self, order, orderEvent)
-
-    #         if orderEvent.Status == OrderStatus.Filled:
-    #             self.tradeBook.openTradeBook(order, orderEvent)
+    def OnOrderEvent(self, orderEvent):
+        if orderEvent.Status == OrderStatus.Filled:
+            order = self.Transactions.GetOrderById(orderEvent.OrderId)
+            action, alpha = Config.splitTag(order.Tag)
+            if action in ["Liquidated", "StoppedOut", "PartiallyOut"]:
+                self.cleanLeftOversIfPresent()
 
     def getAlphasToUse(self):
         alphas = []
         tpv = self.Portfolio.TotalPortfolioValue
-        for alpha in STRATS:
+        for alpha in Config.STRATS:
             stop = self.stopLosses[alpha]
             qty = (self.positionRisk * tpv) / stop
 
@@ -123,7 +120,7 @@ class GoldenRules(QCAlgorithm):
         self.alphas = self.getAlphasToUse()
         self.AlphaTradingCalendar = TradingCalendar(self, t0=self.Time)
         self.AlphaTradingCalendar.scheduleAlphas()
-        initializeAlphasInUse()
+        Config.initializeAlphasInUse()
         self.cleanLeftOversIfPresent()
 
     def cleanLeftOversIfPresent(self):
@@ -131,9 +128,9 @@ class GoldenRules(QCAlgorithm):
             s = self.AlphaTradingCalendar.AlphaInstances[alpha].Symbol
             if s not in self.Portfolio.Keys:
                 try:
-                    clearTrade(alpha)
-                except (FileNotFoundError):
-                    pass
+                    Config.clearTrade(alpha)
+                except (FileNotFoundError) as e:
+                    self.Debug(e)
                 except:
                     self.Debug(f"It was not possible to delete {alpha} - {s}")
 

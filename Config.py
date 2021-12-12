@@ -81,3 +81,10 @@ def addTrade(alpha):
     """
     if not isTraded(alpha):
         os.mknod(pathTo(alpha))
+
+
+def splitTag(tag):
+    tags = re.compile(r"#(\w+)").findall(tag)
+    if len(tags) < 2:
+        tags = [tag, "@UserName"]
+    return tags
