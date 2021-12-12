@@ -111,7 +111,7 @@ class OrdersManager:
                 stopPrice = round(stopPrice, n)
                 stopMarket = self.algorithm.StopMarketOrder(
                     target.symbol,
-                    int(-1 * target.quantity),
+                    -1 * target.quantity,
                     stopPrice,
                     f"#StoppedOut#{target.alpha}",
                 )
