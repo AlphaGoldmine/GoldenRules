@@ -18,7 +18,7 @@ oandaUrl = confJson["oandaUrl"]
 accId = confJson["oanda-account-id"]
 
 # ====================================
-# STRATS
+# ALPHAS
 STRATS = confJson["strats"]
 
 # ====================================
@@ -42,6 +42,27 @@ EU_TZ = pytz.timezone("Europe/Berlin")
 # ====================================
 ALPHA_IN_USE = "/Lean/Algorithm.Python/AlphasInUse"
 CALENDAR_PATH = f"{ALPHA_IN_USE}/TradingCalendar.h5"
+TRADEBOOK_PATH = f"{ALPHA_IN_USE}/tradeBook.pkl"
+
+
+# ====================================
+# RISK CONTROL
+STOP_LOSSES = {
+    "TurnaroundTuesday": 50,
+    "FridayGoldRush": 50,
+    "InterestsOverWeekEnd": 20,
+    "ShortSummer": 600,
+    "EuroBoost": 0.0100,
+    "EuroBust": 0.0250,
+    "PreFOMCAnnouncementDrift": 40,
+    "BuyTripleWitching": 100,
+    "WindowDressing": 100,
+    "SellTripleWitching": 350,
+    "ShortSuperstar": 70,
+    "TaxGameLONG": 0.006,
+    "TaxGameSHORT": 0.012,
+    "XMasRally": 100,
+}
 
 
 def pathTo(alpha):
