@@ -88,3 +88,13 @@ def splitTag(tag):
     if len(tags) < 2:
         tags = [tag, "@UserName"]
     return tags
+
+
+def reverseDict(dct):
+    symbolAlphaMap = {}
+    for k, v in dct.items():
+        if v in symbolAlphaMap:
+            symbolAlphaMap[v].append(k)
+        else:
+            symbolAlphaMap[v] = [k]
+    return symbolAlphaMap
