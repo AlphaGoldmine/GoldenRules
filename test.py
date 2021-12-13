@@ -158,3 +158,13 @@ os.mknod(f)
 
 os.remove(f)
 os.remove(f)
+
+
+def dump(self):
+    with open(Config.TRADEBOOK_PATH, "wb") as outp:
+        pickle.dump(self.book, outp)
+
+
+def load(self):
+    with open(Config.TRADEBOOK_PATH, "rb") as inp:
+        self.book = pickle.load(inp)

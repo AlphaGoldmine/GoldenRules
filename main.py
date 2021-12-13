@@ -124,12 +124,13 @@ class GoldenRules(QCAlgorithm):
         self.cleanLeftOversIfPresent()
 
     def cleanLeftOversIfPresent(self):
-        symbols = [x.Symbol for x in self.Portfolio.Values if x.Invested]
-        for alpha in self.alphas:
-            s = self.AlphaTradingCalendar.AlphaInstances[alpha].Symbol
-            if s not in symbols:
-                self.Debug(f"Cleaned leftovers for {s.Value}")
+        symbolsInvested = [x.Symbol for x in self.Portfolio.Values if x.Invested]
+        symbolAlphaMap = Config.reverseDict(self.alphaSymbolMap)
+        dif = set(symbolAlphaMap.keys()) - set(symbolsInvested)
+        for symbol in dif:
+            for alpha in symbolAlphaMap[symbol]:
                 Config.clearTrade(alpha)
+            # self.Debug(f"Cleaned leftovers for {symbol.Value}")
 
     def scheduleAlphaEvents(self):
 
