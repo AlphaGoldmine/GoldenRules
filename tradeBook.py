@@ -69,4 +69,7 @@ class TradeBook:
 
     def load(self):
         with open(Config.TRADEBOOK_PATH, "rb") as inp:
-            self.book = pickle.load(inp)
+            try:
+                self.book = pickle.load(inp)
+            except EOFError:
+                pass
