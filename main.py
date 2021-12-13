@@ -124,18 +124,12 @@ class GoldenRules(QCAlgorithm):
         self.cleanLeftOversIfPresent()
 
     def cleanLeftOversIfPresent(self):
-        self.Debug(self.Portfolio.Keys)
+        symbols = [x.Symbol for x in self.Portfolio.Values if x.Invested]
         for alpha in self.alphas:
             s = self.AlphaTradingCalendar.AlphaInstances[alpha].Symbol
-
-            if s not in self.Portfolio.Keys:
-                self.Debug(s)
-                try:
-                    Config.clearTrade(alpha)
-                except (FileNotFoundError) as e:
-                    self.Debug(e)
-                except:
-                    self.Debug(f"It was not possible to delete {alpha} - {s}")
+            if s not in symbols:
+                self.Debug(f"Cleaned leftovers for {s.Value}")
+                Config.clearTrade(alpha)
 
     def scheduleAlphaEvents(self):
 
