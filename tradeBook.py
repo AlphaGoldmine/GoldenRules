@@ -31,6 +31,9 @@ class Trade:
     def clearTrade(self):
         Config.clearTrade(self.alpha)
 
+    def __str__(self):
+        return f"{self.alpha} is holding {self.quantity} units of {self.symbol}"
+
 
 class TradeBook:
     def __init__(self) -> None:
@@ -73,3 +76,14 @@ class TradeBook:
                 self.book = pickle.load(inp)
             except EOFError:
                 pass
+
+    def __str__(self):
+        compStr = ""
+        if self.book:
+            compStr = "==============TRADES IN THE BOOK===================\n"
+            for k in self.book.keys():
+                compStr += f"{self.book[k]}\n"
+            compStr += "==================================================="
+        else:
+            compStr = "TradeBook is empty"
+        return compStr

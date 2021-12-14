@@ -84,6 +84,8 @@ class GoldenRules(QCAlgorithm):
     def getTradeBook(self):
         tradeBook = TradeBook()
         tradeBook.load()
+        if tradeBook.book:
+            self.Debug(tradeBook)
         return tradeBook
 
     def getAlphasToUse(self):
