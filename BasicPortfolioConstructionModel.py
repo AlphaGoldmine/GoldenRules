@@ -19,7 +19,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
             symbol = insight.Symbol
 
             if not self.tradeBook.tradeExists(alpha):
-                # self.matchBookAndBrokerAccount(alpha)
+                self.matchBookAndBrokerAccount(alpha)
                 self.tradeBook.addTrade(symbol, alpha)
 
             # check if invested and reversed trade, and append to trades to kill first
