@@ -91,6 +91,8 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
                 order.Symbol, alpha, -1 * order.Quantity, None, direction, None, ticket
             )
 
+        # TODO matching orders without tag to execution time with trading calender
+
     def getDirection(self, direction):
         return (
             InsightDirection.Up
@@ -176,4 +178,5 @@ class OrdersManager:
             if trade.stopTicket is not None:
                 trade.stopTicket.Cancel()
             else:
-                self.algorithm.Transactions.CancelOpenOrders(trade.symbol)
+                # self.algorithm.Transactions.CancelOpenOrders(trade.symbol)
+                pass
