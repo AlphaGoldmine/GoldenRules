@@ -70,7 +70,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
     def matchBookAndBrokerAccount(self, alpha):
         invested = [x.Symbol for x in self.algorithm.Portfolio.Values if x.Invested]
         # tickets = [self.algorithm.Transactions.GetOpenOrderTickets(s) for s in invested]
-        openOrders = [self.Transactions.GetOpenOrders(s) for s in invested]
+        openOrders = [self.algorithm.Transactions.GetOpenOrders(s) for s in invested]
         accountTrades = {}
         databaseTrades = {}
 
