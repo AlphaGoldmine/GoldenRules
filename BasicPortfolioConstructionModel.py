@@ -17,6 +17,10 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
             alpha = insight.SourceModel
             symbol = insight.Symbol
 
+            if not self.tradeBook.tradeExists(alpha):
+                # self.matchAccountAlgorithmAndDatabase(alpha)
+                self.tradeBook.addTrade(symbol, alpha)
+
             # check if invested and reversed trade, and append to trades to kill first
             if self.isReverseTrade(symbol, insight.Direction):
                 self.algorithm.Debug(f"Reverse Trade Logic for {alpha}-{symbol}")
@@ -26,9 +30,6 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
                         tradeToKill.direction = InsightDirection.Flat
                         tradeToKill.quantity *= -1
                         trades.append(tradeToKill)
-
-            if not self.tradeBook.tradeExists(alpha):
-                self.tradeBook.addTrade(symbol, alpha)
 
             trade = self.tradeBook.getTrade(alpha)
 
@@ -65,6 +66,9 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
 
         return []
 
+    def matchAccountAlgorithmAndDatabase(self, alpha):
+        raise NotImplementedError
+
     def isReverseTrade(self, symbol, direction):
         security = self.algorithm.Portfolio[symbol]
         isOpposite = np.sign(security.Quantity) != direction
@@ -93,9 +97,11 @@ class OrdersManager:
 
     def processTrade(self, trade: Trade):
         if trade.direction == InsightDirection.Flat:
+            self.algorithm.Debug(f"CLOSING Trade initiated: {trade}")
             self.closeTrade(trade)
             trade.clearTrade()
         else:
+            self.algorithm.Debug(f"OPENING Trade initiated: {trade}")
             self.openTrade(trade)
 
     def openTrade(self, trade: Trade):

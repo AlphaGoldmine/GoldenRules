@@ -1,22 +1,25 @@
+from datetime import timedelta
 from System import DayOfWeek
 from QCImports import *
 
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 
-from AlphaTradingCalendar import TradingCalendar
-
-from Alphas import AlphaSettings
 import Config
+
+from AlphaTradingCalendar import TradingCalendar
+from Alphas import AlphaSettings
 from tradeBook import TradeBook
+
+import os
 
 
 class GoldenRules(QCAlgorithm):
+    debugMode = os.getenv("DEBUG")
+
     def Initialize(self):
         self.SetTimeZone(TimeZones.NewYork)
         self.UniverseSettings.Resolution = Resolution.Minute
         self.Settings.FreePortfolioPercentage = 1
-        # self.SetBrokerageModel(BrokerageName.OandaBrokerage, AccountType.Margin)
-
         # Add Cfds
         self.DE30EUR = self.AddCfd("DE30EUR").Symbol
         self.DE10YBEUR = self.AddCfd("DE10YBEUR").Symbol
@@ -67,6 +70,14 @@ class GoldenRules(QCAlgorithm):
             self.TimeRules.At(hour=17, minute=0),
             self.cleanLeftOversIfPresent,
         )
+
+        if self.debug == "trade":
+            self.Schedule.On(
+                "scheduleAlphaEvents",
+                self.DateRules.EveryDay(),
+                self.TimeRules.Every(timedelta(minutes=3)),
+                self.debug,
+            )
 
     def OnOrderEvent(self, orderEvent):
         if orderEvent.Status == OrderStatus.Filled:
@@ -184,6 +195,39 @@ class GoldenRules(QCAlgorithm):
 
         # Save Schedule to hdf
         self.AlphaTradingCalendar.saveSchedule()
+
+    def debug(self):
+        self.killAllScheduledEvents()
+        self.initializeAlphas()
+
+        for alpha in self.AlphaTradingCalendar.AlphaInstances.keys():
+
+            # appending events to keep track of them, to kill later
+            if alpha not in self.scheduledEvents:
+                self.scheduledEvents[alpha] = []
+
+            instance: AlphaSettings = self.AlphaTradingCalendar.AlphaInstances[alpha]
+
+            now = self.Time
+
+            entryEvent: ScheduledEvent = self.Schedule.On(
+                f"Entry{alpha}",
+                self.DateRules.On(now),
+                self.TimeRules.At(now.hour, now.minute + 1),
+                instance.emitEntryInsight,
+            )
+            self.scheduledEvents[alpha].append(entryEvent)
+
+            exitEvent: ScheduledEvent = self.Schedule.On(
+                f"Exit{alpha}",
+                self.DateRules.On(now),
+                self.TimeRules.At(now.hour, now.minute + 2),
+                instance.emitExitInsight,
+            )
+            self.scheduledEvents[alpha].append(exitEvent)
+
+        # Save Schedule to hdf
+        # self.AlphaTradingCalendar.saveSchedule()
 
 
 class Sma:
