@@ -87,7 +87,7 @@ class GoldenRules(QCAlgorithm):
             stop = self.stopLosses[alpha]
             qty = (self.positionRisk * tpv) / stop
 
-            if qty >= 1:
+            if qty >= 0.1:
                 alphas.append(alpha)
         return alphas
 
