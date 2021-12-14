@@ -70,13 +70,15 @@ class TradeBook:
             os.mknod(Config.TRADEBOOK_PATH)
 
     def dump(self):
+        book = {str(k): v for k, v in self.book.items()}
         with open(Config.TRADEBOOK_PATH, "wb") as outp:
-            pickle.dump(self.book, outp)
+            pickle.dump(book, outp)
 
     def load(self):
         with open(Config.TRADEBOOK_PATH, "rb") as inp:
             try:
-                self.book = pickle.load(inp)
+                book = pickle.load(inp)
+                self.book = {v.Symbol: v for _, v in book.items()}
             except EOFError:
                 pass
 
