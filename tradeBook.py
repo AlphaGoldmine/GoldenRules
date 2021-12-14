@@ -46,6 +46,9 @@ class TradeBook:
     # def addTrade(self, alpha, trade):
     #     self.book[alpha] = trade
 
+    def cleanBook(self):
+        raise NotImplementedError
+
     def updateBook(self, trade: Trade):
         self.book[trade.alpha] = trade
 

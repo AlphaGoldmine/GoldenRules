@@ -71,13 +71,34 @@ class GoldenRules(QCAlgorithm):
             self.cleanLeftOversIfPresent,
         )
 
+        self.Schedule.On(
+            "cancelNakedOrders",
+            self.DateRules.EveryDay(),
+            self.TimeRules.Every(timedelta(minutes=66)),
+            self.cancelNakedOrders,
+        )
+
         if self.debugMode == "trade":
             self.Schedule.On(
-                "scheduleAlphaEvents",
+                "DEBUG MODE!!!!!!!",
                 self.DateRules.EveryDay(),
                 self.TimeRules.Every(timedelta(minutes=3)),
                 self.debug,
             )
+
+    def cancelNakedOrders(self):
+        invested = [x.Symbol for x in self.Portfolio.Values if x.Invested]
+        openOrders = [self.Transactions.GetOpenOrders(s) for s in invested]
+        for order in openOrders:
+            if order.Symbol not in invested:
+                self.Transactions.CancelOpenOrders(order.Symbol, "CancelNakedOrder")
+                # if order.Type == OrderType.StopMarket:
+                #     self.Transactions.CancelOpenOrders(order.Symbol, "CancelNakedOrder")
+
+        # self.Transactions.GetOpenOrderTickets()
+        # OrderTicket.ToString()
+        # self.Transactions.GetOrderTicket()
+        # self.Transactions.CancelOpenOrders()
 
     def OnOrderEvent(self, orderEvent):
         if orderEvent.Status == OrderStatus.Filled:

@@ -1,3 +1,4 @@
+from typing import List
 from QCImports import *
 import numpy as np
 import Config
@@ -18,7 +19,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
             symbol = insight.Symbol
 
             if not self.tradeBook.tradeExists(alpha):
-                # self.matchAccountAlgorithmAndDatabase(alpha)
+                # self.matchBookAndBrokerAccount(alpha)
                 self.tradeBook.addTrade(symbol, alpha)
 
             # check if invested and reversed trade, and append to trades to kill first
@@ -66,8 +67,38 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
 
         return []
 
-    def matchAccountAlgorithmAndDatabase(self, alpha):
-        raise NotImplementedError
+    def matchBookAndBrokerAccount(self, alpha):
+        invested = [x.Symbol for x in self.algorithm.Portfolio.Values if x.Invested]
+        # tickets = [self.algorithm.Transactions.GetOpenOrderTickets(s) for s in invested]
+        openOrders = [self.Transactions.GetOpenOrders(s) for s in invested]
+        accountTrades = {}
+        databaseTrades = {}
+
+        for order in openOrders:
+            if order.Symbol not in invested:
+                continue
+
+            if order.OrderType == OrderType.StopMarket:
+                self.algorithm.Debug(f"Stop Found {order.ToString()}")
+            else:
+                self.algorithm.Debug(f"Something Else: {order.ToString()}")
+
+            _, alpha = Config.splitTag(order.Tag)
+            tradeDir = -1 * np.sign(order.Quantity)
+            direction = self.getDirection(tradeDir)
+            ticket = self.algorithm.Transactions.GetOrderTicket(order.Id)
+            accountTrades[alpha] = Trade(
+                order.Symbol, alpha, -1 * order.Quantity, None, direction, None, ticket
+            )
+
+    def getDirection(self, direction):
+        return (
+            InsightDirection.Up
+            if direction > 0
+            else InsightDirection.Down
+            if direction < 0
+            else InsightDirection.Flat
+        )
 
     def isReverseTrade(self, symbol, direction):
         security = self.algorithm.Portfolio[symbol]
@@ -144,3 +175,5 @@ class OrdersManager:
             )
             if trade.stopTicket is not None:
                 trade.stopTicket.Cancel()
+            else:
+                self.algorithm.Transactions.CancelOpenOrders(trade.symbol)
