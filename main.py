@@ -71,7 +71,7 @@ class GoldenRules(QCAlgorithm):
             self.cleanLeftOversIfPresent,
         )
 
-        if self.debug == "trade":
+        if self.debugMode == "trade":
             self.Schedule.On(
                 "scheduleAlphaEvents",
                 self.DateRules.EveryDay(),
