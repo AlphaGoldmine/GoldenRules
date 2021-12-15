@@ -70,26 +70,33 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
     def matchBookAndBrokerAccount(self, alpha):
         invested = [x.Symbol for x in self.algorithm.Portfolio.Values if x.Invested]
         # tickets = [self.algorithm.Transactions.GetOpenOrderTickets(s) for s in invested]
-        openOrders = [self.algorithm.Transactions.GetOpenOrders(o) for oo in invested for o in oo]
+
+        # openOrders = [
+        #     self.algorithm.Transactions.GetOpenOrders(o) for oo in invested for o in oo
+        # ]
         accountTrades = {}
         databaseTrades = {}
 
-        for order in openOrders:
-            if order.Symbol not in invested:
-                continue
+        for symbol in invested:
+            openOrders = self.algorithm.Transactions.GetOpenOrders(symbol)
+            for order in openOrders:
+                self.algorithm.Debug(order.ToString())
+        # for order in openOrders:
+        #     if order.Symbol not in invested:
+        #         continue
 
-            if order.OrderType == OrderType.StopMarket:
-                self.algorithm.Debug(f"Stop Found {order.ToString()}")
-            else:
-                self.algorithm.Debug(f"Something Else: {order.ToString()}")
+        #     if order.OrderType == OrderType.StopMarket:
+        #         self.algorithm.Debug(f"Stop Found {order.ToString()}")
+        #     else:
+        #         self.algorithm.Debug(f"Something Else: {order.ToString()}")
 
-            _, alpha = Config.splitTag(order.Tag)
-            tradeDir = -1 * np.sign(order.Quantity)
-            direction = self.getDirection(tradeDir)
-            ticket = self.algorithm.Transactions.GetOrderTicket(order.Id)
-            accountTrades[alpha] = Trade(
-                order.Symbol, alpha, -1 * order.Quantity, None, direction, None, ticket
-            )
+        #     _, alpha = Config.splitTag(order.Tag)
+        #     tradeDir = -1 * np.sign(order.Quantity)
+        #     direction = self.getDirection(tradeDir)
+        #     ticket = self.algorithm.Transactions.GetOrderTicket(order.Id)
+        #     accountTrades[alpha] = Trade(
+        #         order.Symbol, alpha, -1 * order.Quantity, None, direction, None, ticket
+        #     )
 
         # TODO matching orders without tag to execution time with trading calender
 
