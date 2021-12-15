@@ -81,8 +81,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
             openOrders = self.algorithm.Transactions.GetOpenOrders(symbol)
             for order in openOrders:
                 orderTime = (
-                    pytz.utc.localize(order.Time)
-                    .astimezone(Config.NY_TZ)
+                    order.Time.astimezone(Config.NY_TZ)
                     .replace(tzinfo=None)
                     .replace(microsecond=0)
                 )
