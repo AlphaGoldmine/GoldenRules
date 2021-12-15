@@ -65,14 +65,12 @@ class TradeBook:
     def bookExists(self):
         return os.path.isfile(Config.TRADEBOOK_PATH)
 
-    def createBookOnDisk(self):
-        if not self.bookExists():
-            os.mknod(Config.TRADEBOOK_PATH)
-
     def dump(self):
         pd.DataFrame.from_dict(self.book).to_hdf(Config.TRADEBOOK_PATH, "book")
 
     def load(self):
+        if not self.bookExists():
+            return
         self.book = pd.DataFrame.to_dict(pd.read_hdf(Config.TRADEBOOK_PATH, "book"))
 
     def __str__(self):

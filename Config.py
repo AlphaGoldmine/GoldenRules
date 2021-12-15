@@ -43,7 +43,7 @@ NY_TZ = pytz.timezone("America/New_York")
 # ====================================
 ALPHA_IN_USE = "/Lean/Algorithm.Python/AlphasInUse"
 CALENDAR_PATH = f"{ALPHA_IN_USE}/TradingCalendar.h5"
-TRADEBOOK_PATH = f"{ALPHA_IN_USE}/tradeBook.pkl"
+TRADEBOOK_PATH = f"{ALPHA_IN_USE}/tradeBook.h5"
 
 
 # ====================================
