@@ -216,10 +216,10 @@ class GoldenRules(QCAlgorithm):
     def debug(self):
         newHoldingRange = []
         for i in range(20):
-            o = self.Time + rd(minutes=i + 1).replace(microsecond=0)
-            c = self.Time + rd(minutes=i + 2).replace(microsecond=0)
+            o = self.Time + rd(minutes=i + 1)
+            c = self.Time + rd(minutes=i + 2)
 
-            newHoldingRange.append((o, c))
+            newHoldingRange.append((o.replace(microsecond=0), c.replace(microsecond=0)))
 
         for alpha in self.AlphaTradingCalendar.AlphaInstances.keys():
             instance: AlphaSettings = self.AlphaTradingCalendar.AlphaInstances[alpha]
