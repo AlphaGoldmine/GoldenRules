@@ -81,7 +81,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
             for order in openOrders:
                 self.algorithm.Debug(f"{order.Time}: {order.ToString()}")
                 for alpha in self.algorithm.AlphaTradingCalendar.AlphaInstances.keys():
-                    instance = self.AlphaTradingCalendar.AlphaInstances[alpha]
+                    instance = self.algorithm.AlphaTradingCalendar.AlphaInstances[alpha]
 
                     planed = [to for _, to in instance.holdFromTo]
                     if order.Time not in planed:
