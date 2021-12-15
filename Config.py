@@ -38,6 +38,7 @@ getTradebookUrl = f"https://{apiURL}/algo/getTradebook"
 
 # ====================================
 EU_TZ = pytz.timezone("Europe/Berlin")
+NY_TZ = pytz.timezone("America/New_York")
 
 # ====================================
 ALPHA_IN_USE = "/Lean/Algorithm.Python/AlphasInUse"

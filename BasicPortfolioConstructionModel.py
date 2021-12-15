@@ -3,6 +3,7 @@ from QCImports import *
 import numpy as np
 import Config
 from tradeBook import Trade, TradeBook
+import pytz
 
 
 class BasicPortfolioConstructionModel(PortfolioConstructionModel):
@@ -79,12 +80,18 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
         for symbol in invested:
             openOrders = self.algorithm.Transactions.GetOpenOrders(symbol)
             for order in openOrders:
-                self.algorithm.Debug(f"{order.Time}: {order.ToString()}")
+                orderTime = (
+                    pytz.utc.localize(order.Time)
+                    .astimezone(Config.NY_TZ)
+                    .replace(tzinfo=None)
+                    .replace(microsecond=0)
+                )
+                self.algorithm.Debug(f"{orderTime}: {order.ToString()}")
                 for alpha in self.algorithm.AlphaTradingCalendar.AlphaInstances.keys():
                     instance = self.algorithm.AlphaTradingCalendar.AlphaInstances[alpha]
 
                     planed = [to for _, to in instance.holdFromTo]
-                    if order.Time not in planed:
+                    if orderTime not in planed:
                         self.algorithm.Debug(f"{alpha} planed: {planed}")
                         continue
 
