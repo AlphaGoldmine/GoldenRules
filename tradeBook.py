@@ -1,8 +1,8 @@
 from QCImports import *
 import Config
 from typing import Dict
-import pickle
 import os
+import pandas as pd
 
 
 class Trade:
@@ -70,17 +70,10 @@ class TradeBook:
             os.mknod(Config.TRADEBOOK_PATH)
 
     def dump(self):
-        book = {str(k): v for k, v in self.book.items()}
-        with open(Config.TRADEBOOK_PATH, "wb") as outp:
-            pickle.dump(book, outp)
+        pd.DataFrame.from_dict(self.book).to_hdf(Config.TRADEBOOK_PATH, "book")
 
     def load(self):
-        with open(Config.TRADEBOOK_PATH, "rb") as inp:
-            try:
-                book = pickle.load(inp)
-                self.book = {v.Symbol: v for _, v in book.items()}
-            except EOFError:
-                pass
+        self.book = pd.DataFrame.to_dict(pd.read_hdf(Config.TRADEBOOK_PATH, "book"))
 
     def __str__(self):
         compStr = ""
