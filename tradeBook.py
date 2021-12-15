@@ -38,7 +38,6 @@ class Trade:
 class TradeBook:
     def __init__(self) -> None:
         self.book: Dict[str, Trade] = {}
-        self.createBookOnDisk()
 
     def addTrade(self, symbol, alpha):
         self.book[alpha] = Trade(symbol, alpha)
