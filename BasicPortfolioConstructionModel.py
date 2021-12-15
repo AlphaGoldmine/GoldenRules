@@ -75,7 +75,6 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
         #     self.algorithm.Transactions.GetOpenOrders(o) for oo in invested for o in oo
         # ]
         accountTrades = {}
-        databaseTrades = {}
 
         for symbol in invested:
             openOrders = self.algorithm.Transactions.GetOpenOrders(symbol)
@@ -85,14 +84,22 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
                     instance = self.AlphaTradingCalendar.AlphaInstances[alpha]
 
                     planed = [to for _, to in instance.holdFromTo]
-                    if order.Time in planed:
-                        self.algorithm.Debug(
-                            f"HURRRAAA Alpha found {alpha}: {order.ToString()}"
-                        )
-                    else:
+                    if order.Time not in planed:
                         self.algorithm.Debug(f"{alpha} planed: {planed}")
+                        continue
 
-                # if pd.to_datetime("2021-12-27 15:30:00") in tmp["from"].unique()
+                    self.algorithm.Debug(
+                        f"HURRRAAA Alpha found {alpha}: {order.ToString()}"
+                    )
+
+                    tradeDir = -1 * np.sign(order.Quantity)
+                    d = self.getDirection(tradeDir)
+                    ticket = self.algorithm.Transactions.GetOrderTicket(order.Id)
+                    accountTrades[alpha] = Trade(
+                        order.Symbol, alpha, -1 * order.Quantity, None, d, None, ticket,
+                    )
+
+        self.algorithm.Debug(accountTrades)
 
         # for order in openOrders:
         #     if order.Symbol not in invested:
