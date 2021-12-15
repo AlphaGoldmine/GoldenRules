@@ -65,12 +65,13 @@ class TradeBook:
         return os.path.isfile(Config.TRADEBOOK_PATH)
 
     def dump(self):
-        pd.DataFrame.from_dict(self.book).to_hdf(Config.TRADEBOOK_PATH, "book")
+        df = pd.DataFrame.from_dict(self.book, orient="index")
+        df.to_hdf(Config.TRADEBOOK_PATH, "book")
 
     def load(self):
         if not self.bookExists():
             return
-        self.book = pd.DataFrame.to_dict(pd.read_hdf(Config.TRADEBOOK_PATH, "book"))
+        self.book = pd.DataFrame.to_dict(pd.read_hdf(Config.TRADEBOOK_PATH, "book"))[0]
 
     def __str__(self):
         compStr = ""
