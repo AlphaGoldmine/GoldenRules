@@ -80,7 +80,20 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
         for symbol in invested:
             openOrders = self.algorithm.Transactions.GetOpenOrders(symbol)
             for order in openOrders:
-                self.algorithm.Debug(order.ToString())
+                self.algorithm.Debug(f"{order.Time}: {order.ToString()}")
+                for alpha in self.algorithm.AlphaTradingCalendar.AlphaInstances.keys():
+                    instance = self.AlphaTradingCalendar.AlphaInstances[alpha]
+
+                    planed = [to for _, to in instance.holdFromTo]
+                    if order.Time in planed:
+                        self.algorithm.Debug(
+                            f"HURRRAAA Alpha found {alpha}: {order.ToString()}"
+                        )
+                    else:
+                        self.algorithm.Debug(f"{alpha} planed: {planed}")
+
+                # if pd.to_datetime("2021-12-27 15:30:00") in tmp["from"].unique()
+
         # for order in openOrders:
         #     if order.Symbol not in invested:
         #         continue
