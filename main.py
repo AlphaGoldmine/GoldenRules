@@ -107,7 +107,7 @@ class GoldenRules(QCAlgorithm):
                     self.tradeBook.dropTrade(alpha)
 
     def getTradeBook(self):
-        tradeBook = TradeBook()
+        tradeBook = TradeBook(self)
         tradeBook.load()
         if tradeBook.book:
             self.Debug(tradeBook)
