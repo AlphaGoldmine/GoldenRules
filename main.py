@@ -158,12 +158,16 @@ class GoldenRules(QCAlgorithm):
         self.AlphaTradingCalendar.scheduleAlphas()
 
     def cleanLeftOversIfPresent(self):
+        # Symbols Invested
         symbolsInvested = [x.Symbol for x in self.Portfolio.Values if x.Invested]
+        # All tradable Symbols
         symbolAlphaMap = Config.reverseDict(self.alphaSymbolMap)
         dif = set(symbolAlphaMap.keys()) - set(symbolsInvested)
+
+        self.Debug([s.ToString() for s in dif])
         for symbol in dif:
             for alpha in symbolAlphaMap[symbol]:
-                self.Debug(f"{self.Alpha} -- {symbol.ToString()}")
+                self.Debug(f"{alpha} -- {symbol.ToString()}")
                 Config.clearTrade(alpha)
             # self.Debug(f"Cleaned leftovers for {symbol.Value}")
 
@@ -181,6 +185,8 @@ class GoldenRules(QCAlgorithm):
 
         if self.debugMode == "trade":
             self.debug()
+        if self.debugMode == "tradeSlow":
+            self.debugSlow()
 
         for alpha in self.AlphaTradingCalendar.AlphaInstances.keys():
 
@@ -217,6 +223,18 @@ class GoldenRules(QCAlgorithm):
     def debug(self):
         newHoldingRange = []
         for i in range(20):
+            o = self.Time + rd(minutes=i + 1)
+            c = self.Time + rd(minutes=i + 2)
+
+            newHoldingRange.append((o.replace(microsecond=0), c.replace(microsecond=0)))
+
+        for alpha in self.AlphaTradingCalendar.AlphaInstances.keys():
+            instance: AlphaSettings = self.AlphaTradingCalendar.AlphaInstances[alpha]
+            instance._holdFromTo.extend(newHoldingRange)
+
+    def debugSlow(self):
+        newHoldingRange = []
+        for i in range(2):
             o = self.Time + rd(minutes=i + 1)
             c = self.Time + rd(minutes=i + 2)
 
