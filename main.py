@@ -187,7 +187,7 @@ class GoldenRules(QCAlgorithm):
 
         if self.debugMode == "trade":
             self.debug()
-        if self.debugMode == "tradeslow":
+        if self.debugMode == "tradeSlow":
             self.debugSlow()
 
         for alpha in self.AlphaTradingCalendar.AlphaInstances.keys():
@@ -243,8 +243,9 @@ class GoldenRules(QCAlgorithm):
             newHoldingRange.append((o.replace(microsecond=0), c.replace(microsecond=0)))
 
         # for alpha in self.AlphaTradingCalendar.AlphaInstances.keys():
+        alphas = list(self.AlphaTradingCalendar.AlphaInstances.keys())
         for i in range(2):
-            alpha = random.choice(self.AlphaTradingCalendar.AlphaInstances.keys())
+            alpha = random.choice(alphas)
             instance: AlphaSettings = self.AlphaTradingCalendar.AlphaInstances[alpha]
             instance._holdFromTo.extend(newHoldingRange)
 
