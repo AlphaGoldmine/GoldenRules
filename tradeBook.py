@@ -16,7 +16,6 @@ class Trade:
         direction=None,
         entryTicket=None,
         stopTicket=None,
-        brokerId=None,
     ) -> None:
         self.symbol: Symbol = symbol
         self.alpha = alpha
@@ -25,7 +24,10 @@ class Trade:
         self.direction = direction
         self.entryTicket: OrderTicket = entryTicket
         self.stopTicket: OrderTicket = stopTicket
-        self.brokerId = brokerId
+
+    @property
+    def brokerId(self) -> str:
+        return self.stopTicket.BrokerId
 
     @property
     def isOpen(self) -> bool:
