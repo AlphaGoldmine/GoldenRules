@@ -244,6 +244,7 @@ class GoldenRules(QCAlgorithm):
         for alpha in self.AlphaTradingCalendar.AlphaInstances.keys():
             instance: AlphaSettings = self.AlphaTradingCalendar.AlphaInstances[alpha]
             instance._holdFromTo.extend(newHoldingRange)
+            break
 
 
 class Sma:
