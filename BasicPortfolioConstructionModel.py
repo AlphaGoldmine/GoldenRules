@@ -14,6 +14,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
 
     def CreateTargets(self, algorithm: QCAlgorithm, insights):
         tpv = self.algorithm.Portfolio.TotalPortfolioValue
+        self.tradeBook.load()
         trades = []
         for insight in insights:
             alpha = insight.SourceModel
