@@ -12,6 +12,7 @@ from tradeBook import TradeBook
 
 import os
 from dateutil.relativedelta import relativedelta as rd
+import random
 
 
 class GoldenRules(QCAlgorithm):
@@ -186,7 +187,7 @@ class GoldenRules(QCAlgorithm):
 
         if self.debugMode == "trade":
             self.debug()
-        if self.debugMode == "tradeSlow":
+        if self.debugMode == "tradeslow":
             self.debugSlow()
 
         for alpha in self.AlphaTradingCalendar.AlphaInstances.keys():
@@ -241,10 +242,11 @@ class GoldenRules(QCAlgorithm):
 
             newHoldingRange.append((o.replace(microsecond=0), c.replace(microsecond=0)))
 
-        for alpha in self.AlphaTradingCalendar.AlphaInstances.keys():
+        # for alpha in self.AlphaTradingCalendar.AlphaInstances.keys():
+        for i in range(2):
+            alpha = random.choice(self.AlphaTradingCalendar.AlphaInstances.keys())
             instance: AlphaSettings = self.AlphaTradingCalendar.AlphaInstances[alpha]
             instance._holdFromTo.extend(newHoldingRange)
-            break
 
 
 class Sma:
