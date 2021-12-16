@@ -163,6 +163,7 @@ class GoldenRules(QCAlgorithm):
         dif = set(symbolAlphaMap.keys()) - set(symbolsInvested)
         for symbol in dif:
             for alpha in symbolAlphaMap[symbol]:
+                self.Debug(f"{self.Alpha} -- {symbol.ToString()}")
                 Config.clearTrade(alpha)
             # self.Debug(f"Cleaned leftovers for {symbol.Value}")
 

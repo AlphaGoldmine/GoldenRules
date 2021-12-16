@@ -86,7 +86,9 @@ class TradeBook:
 
     def reconsructBook(self, jsonLoad):
         invested = [x.Symbol for x in self.algorithm.Portfolio.Values if x.Invested]
-        openOrders = [self.algorithm.Transactions.GetOpenOrders(s) for s in invested]
+        openOrders = [
+            o for s in invested for o in self.algorithm.Transactions.GetOpenOrders(s)
+        ]
         for order in openOrders:
             for brokerId in order.BrokerId:
                 if brokerId not in jsonLoad.keys():
