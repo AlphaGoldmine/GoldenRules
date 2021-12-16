@@ -81,10 +81,10 @@ class GoldenRules(QCAlgorithm):
 
     def cancelNakedOrders(self):
         invested = [x.Symbol for x in self.Portfolio.Values if x.Invested]
-        # openOrders = [self.Transactions.GetOpenOrders(o) for oo in invested for o in oo]
+        openOrders = [self.Transactions.GetOpenOrders(o) for oo in invested for o in oo]
         # for order in openOrders:
         #     if order.Symbol not in invested:
-        #         self.Transactions.CancelOpenOrders(order.Symbol, "CancelNakedOrder")
+        # self.Transactions.CancelOpenOrders(order.Symbol, "CancelNakedOrder")
         # if order.Type == OrderType.StopMarket:
         #     self.Transactions.CancelOpenOrders(order.Symbol, "CancelNakedOrder")
 

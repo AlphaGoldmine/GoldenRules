@@ -2,7 +2,8 @@ from QCImports import *
 import Config
 from typing import Dict
 import os
-import pandas as pd
+import json
+import numpy as np
 
 
 class Trade:
@@ -15,14 +16,16 @@ class Trade:
         direction=None,
         entryTicket=None,
         stopTicket=None,
+        brokerId=None,
     ) -> None:
-        self.symbol = symbol
+        self.symbol: Symbol = symbol
         self.alpha = alpha
         self.quantity = quantity
         self.stop = stop
         self.direction = direction
         self.entryTicket: OrderTicket = entryTicket
         self.stopTicket: OrderTicket = stopTicket
+        self.brokerId = brokerId
 
     @property
     def isOpen(self) -> bool:
@@ -31,13 +34,17 @@ class Trade:
     def clearTrade(self):
         Config.clearTrade(self.alpha)
 
+    def symbolToString(self):
+        self.symbol = self.symbol.ToString()
+
     def __str__(self):
         return f"{self.alpha} is holding {self.quantity} units of {self.symbol}"
 
 
 class TradeBook:
-    def __init__(self) -> None:
+    def __init__(self, algorithm) -> None:
         self.book: Dict[str, Trade] = {}
+        self.algorithm = algorithm
 
     def addTrade(self, symbol, alpha):
         self.book[alpha] = Trade(symbol, alpha)
@@ -65,13 +72,49 @@ class TradeBook:
         return os.path.isfile(Config.TRADEBOOK_PATH)
 
     def dump(self):
-        df = pd.DataFrame.from_dict(self.book, orient="index")
-        df.to_hdf(Config.TRADEBOOK_PATH, "book")
+        book = {v.brokerId: k for k, v in self.book.items()}
+        with open(Config.TRADEBOOK_PATH, "w") as f:
+            json.dump(book, f)
 
     def load(self):
-        if not self.bookExists():
+        if not self.bookExists:
             return
-        self.book = pd.DataFrame.to_dict(pd.read_hdf(Config.TRADEBOOK_PATH, "book"))[0]
+
+        with open(Config.TRADEBOOK_PATH, "r") as f:
+            jsonLoad = json.load(f)
+            self.reconsructBook(jsonLoad)
+
+    def reconsructBook(self, jsonLoad):
+        invested = [x.Symbol for x in self.algorithm.Portfolio.Values if x.Invested]
+        openOrders = [self.algorithm.Transactions.GetOpenOrders(s) for s in invested]
+        for order in openOrders:
+            for brokerId in order.BrokerId:
+                if brokerId not in jsonLoad.keys():
+                    self.algorithm.Debug(
+                        f"BrokerId: {brokerId} not found in {Config.TRADEBOOK_PATH}"
+                    )
+                    continue
+
+                alpha = jsonLoad[brokerId]
+                tradeDir = -1 * np.sign(order.Quantity)
+                trade = Trade(
+                    symbol=order.Symbol,
+                    alpha=alpha,
+                    quantity=-1 * order.Quantity,
+                    direction=self.getDirection(tradeDir),
+                    stopTicket=self.algorithm.Transactions.GetOrderTicket(order.Id),
+                    brokerId=brokerId,
+                )
+                self.book[alpha] = trade
+
+    def getDirection(self, direction):
+        return (
+            InsightDirection.Up
+            if direction > 0
+            else InsightDirection.Down
+            if direction < 0
+            else InsightDirection.Flat
+        )
 
     def __str__(self):
         compStr = ""
