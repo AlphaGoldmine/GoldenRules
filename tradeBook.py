@@ -16,6 +16,7 @@ class Trade:
         direction=None,
         entryTicket=None,
         stopTicket=None,
+        brokerId=None,
     ) -> None:
         self.symbol: Symbol = symbol
         self.alpha = alpha
@@ -24,10 +25,11 @@ class Trade:
         self.direction = direction
         self.entryTicket: OrderTicket = entryTicket
         self.stopTicket: OrderTicket = stopTicket
+        self.brokerId = brokerId
 
-    @property
-    def brokerId(self) -> str:
-        return self.stopTicket.BrokerId
+    # @property
+    # def brokerId(self) -> str:
+    #     return self.stopTicket.BrokerId
 
     @property
     def isOpen(self) -> bool:
@@ -74,7 +76,14 @@ class TradeBook:
         return os.path.isfile(Config.TRADEBOOK_PATH)
 
     def dump(self):
-        book = {v.brokerId: k for k, v in self.book.items()}
+        book = {}
+        for alpha in self.book.keys():
+            trade = self.getTrade(alpha)
+            orderId = trade.stopTicket.OrderId
+            trade.brokerId = self.algorithm.Transactions.GetOrderById(orderId).BrokerId
+            for brokerId in trade.BrokerId:
+                book[brokerId] = alpha
+
         with open(Config.TRADEBOOK_PATH, "w") as f:
             json.dump(book, f)
 
