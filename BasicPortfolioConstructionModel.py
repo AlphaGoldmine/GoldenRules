@@ -63,7 +63,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
                     self.tradeBook.dropTrade(trade.alpha)
 
             # save tradeBook
-            self.tradeBook.dump()
+            # self.tradeBook.dump()
 
         return []
 
