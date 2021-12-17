@@ -33,7 +33,7 @@ class GoldenRules(QCAlgorithm):
         self.EURUSD = self.AddForex("EURUSD").Symbol
 
         # Necessary to calculate position sizes through out the algorithm
-        self.tradeBook = self.getTradeBook()
+        self.tradeBook = None  # self.getTradeBook()
         self.tradeBookLoaded = False
         self.alphas = self.getAlphasToUse()
         self.alphaSymbolMap = self.getAlphaSymbolMap()
@@ -98,6 +98,7 @@ class GoldenRules(QCAlgorithm):
 
     def onData(self, data):
         if not self.tradeBookLoaded:
+            self.tradeBook = TradeBook(self)
             self.tradeBookLoaded = self.tradeBook.load()
         if self.Time.minute % 2 == 0:
             self.tradeBook.dump()
@@ -108,21 +109,15 @@ class GoldenRules(QCAlgorithm):
             order = self.Transactions.GetOrderById(orderEvent.OrderId)
             action, alpha = Config.splitTag(order.Tag)
             if action in ["Liquidated", "StoppedOut", "PartiallyOut"]:
-                Config.clearTrade(alpha)
-                # self.cleanLeftOversIfPresent()
                 if self.tradeBook.tradeExists(alpha):
                     self.tradeBook.dropTrade(alpha)
-            # elif action in ["PartiallyOut"]:
-            #     Config.clearTrade(alpha)
-            #     if self.tradeBook.tradeExists(alpha):
-            #         self.tradeBook.dropTrade(alpha)
+                else:
+                    Config.clearTrade(alpha)
 
-    def getTradeBook(self):
-        tradeBook = TradeBook(self)
-        tradeBook.load()
-        if tradeBook.book:
-            self.Debug(tradeBook)
-        return tradeBook
+    # def getTradeBook(self):
+    #     tradeBook = TradeBook(self)
+    #     tradeBook.load()
+    #     return tradeBook
 
     def getAlphasToUse(self):
         alphas = []
