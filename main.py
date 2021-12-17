@@ -95,6 +95,9 @@ class GoldenRules(QCAlgorithm):
         # self.Transactions.GetOrderTicket()
         # self.Transactions.CancelOpenOrders()
 
+    def onData(self, data):
+        self.tradeBook.load()
+
     def OnOrderEvent(self, orderEvent):
         if orderEvent.Status == OrderStatus.Filled:
             order = self.Transactions.GetOrderById(orderEvent.OrderId)
