@@ -64,7 +64,8 @@ class TradeBook:
 
     def dropTrade(self, alpha):
         Config.clearTrade(alpha)
-        self.book.pop(alpha)
+        if self.tradeExists(alpha):
+            self.book.pop(alpha)
 
     def tradeExists(self, alpha):
         return alpha in self.book.keys()
