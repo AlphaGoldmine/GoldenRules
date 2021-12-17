@@ -34,6 +34,7 @@ class GoldenRules(QCAlgorithm):
 
         # Necessary to calculate position sizes through out the algorithm
         self.tradeBook = self.getTradeBook()
+        self.tradeBookLoaded = False
         self.alphas = self.getAlphasToUse()
         self.alphaSymbolMap = self.getAlphaSymbolMap()
         self.symbolRounding = self.getSymbolRounding()
@@ -96,8 +97,9 @@ class GoldenRules(QCAlgorithm):
         # self.Transactions.CancelOpenOrders()
 
     def onData(self, data):
-        self.tradeBook.load()
-        if self.Time.minute % 5 == 0:
+        if not self.tradeBookLoaded:
+            self.tradeBookLoaded = self.tradeBook.load()
+        if self.Time.minute % 2 == 0:
             self.tradeBook.dump()
             self.Debug(f"{self.tradeBook.book} dumped")
 

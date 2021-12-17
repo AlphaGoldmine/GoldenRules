@@ -87,14 +87,14 @@ class TradeBook:
         with open(Config.TRADEBOOK_PATH, "w") as f:
             json.dump(book, f)
 
-    def load(self):
+    def load(self) -> bool:
         if not self.bookExists:
             self.algorithm.Debug(f"{Config.TRADEBOOK_PATH} does not exist")
-            return
-
-        with open(Config.TRADEBOOK_PATH, "r") as f:
-            jsonLoad = json.load(f)
-            self.reconsructBook(jsonLoad)
+        else:
+            with open(Config.TRADEBOOK_PATH, "r") as f:
+                jsonLoad = json.load(f)
+                self.reconsructBook(jsonLoad)
+            return True
 
     def reconsructBook(self, jsonLoad):
         invested = [x.Symbol for x in self.algorithm.Portfolio.Values if x.Invested]
@@ -106,7 +106,7 @@ class TradeBook:
                 self.algorithm.Debug(f"{brokerId} -- {type(brokerId)}")
                 if brokerId not in jsonLoad.keys():
                     self.algorithm.Debug(
-                        f"BrokerId: {brokerId} not found in {Config.TRADEBOOK_PATH}"
+                        f"BrokerId: {brokerId} not found. Trade can not be reconstructed."
                     )
                     continue
 
