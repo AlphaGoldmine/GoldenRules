@@ -35,9 +35,6 @@ class Trade:
     def isOpen(self) -> bool:
         return Config.isTraded(self.alpha)
 
-    def clearTrade(self):
-        Config.clearTrade(self.alpha)
-
     def symbolToString(self):
         self.symbol = self.symbol.ToString()
 
@@ -66,7 +63,7 @@ class TradeBook:
         return self.book[alpha]
 
     def dropTrade(self, alpha):
-        self.book[alpha].clearTrade()
+        Config.clearTrade(alpha)
         self.book.pop(alpha)
 
     def tradeExists(self, alpha):

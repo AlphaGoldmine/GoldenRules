@@ -165,7 +165,7 @@ class OrdersManager:
         if trade.direction == InsightDirection.Flat:
             self.algorithm.Debug(f"CLOSING Trade initiated: {trade}")
             self.closeTrade(trade)
-            trade.clearTrade()
+            Config.clearTrade(trade.alpha)
         else:
             self.algorithm.Debug(f"OPENING Trade initiated: {trade}")
             self.openTrade(trade)
@@ -188,9 +188,9 @@ class OrdersManager:
             )
             self.algorithm.Debug(f"STOPORDER {trade.stopTicket.ToString()}")
 
-    def liquidateAll(self, symbol, alpha):
-        self.algorithm.Liquidate(symbol, f"#Liquidated#{alpha}")
-        Config.clearTrade(self.alpha)
+    # def liquidateAll(self, symbol, alpha):
+    #     self.algorithm.Liquidate(symbol, f"#Liquidated#{alpha}")
+    #     Config.clearTrade(alpha)
 
     def calcStopPrice(self, marketTicket, qty, stop, symbol):
         stopPrice = marketTicket.AverageFillPrice + np.sign(-1 * qty) * stop
