@@ -1,9 +1,7 @@
-from typing import List
 from QCImports import *
 import numpy as np
 import Config
 from tradeBook import Trade, TradeBook
-import pytz
 
 
 class BasicPortfolioConstructionModel(PortfolioConstructionModel):

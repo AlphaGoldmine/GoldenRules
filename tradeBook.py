@@ -89,6 +89,7 @@ class TradeBook:
 
     def load(self):
         if not self.bookExists:
+            self.algorithm.Debug(f"{Config.TRADEBOOK_PATH} does not exist")
             return
 
         with open(Config.TRADEBOOK_PATH, "r") as f:
@@ -102,6 +103,7 @@ class TradeBook:
         ]
         for order in openOrders:
             for brokerId in order.BrokerId:
+                self.algorithm.Debug(f"{brokerId} -- {type(brokerId)}")
                 if brokerId not in jsonLoad.keys():
                     self.algorithm.Debug(
                         f"BrokerId: {brokerId} not found in {Config.TRADEBOOK_PATH}"

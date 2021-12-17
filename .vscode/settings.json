@@ -8,4 +8,6 @@
         "/home/xetra/Programming/Lean/Algorithm.Python/stubs",
         "/home/xetra/Programming/Lean/"
     ],
+    "python.linting.flake8Enabled": true,
+    "python.linting.enabled": true,
 }
