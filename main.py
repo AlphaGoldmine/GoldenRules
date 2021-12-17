@@ -241,15 +241,15 @@ class GoldenRules(QCAlgorithm):
 
     def debugSlow(self):
         newHoldingRange = []
-        for i in range(2):
-            o = self.Time + rd(minutes=i + 1)
-            c = self.Time + rd(minutes=i + 2)
+        # for i in range(1):
+        o = self.Time + rd(minutes=1)
+        c = self.Time + rd(minutes=3)
 
-            newHoldingRange.append((o.replace(microsecond=0), c.replace(microsecond=0)))
+        newHoldingRange.append((o.replace(microsecond=0), c.replace(microsecond=0)))
 
         # for alpha in self.AlphaTradingCalendar.AlphaInstances.keys():
         alphas = list(self.AlphaTradingCalendar.AlphaInstances.keys())
-        for i in range(2):
+        for i in range(3):
             alpha = random.choice(alphas)
             instance: AlphaSettings = self.AlphaTradingCalendar.AlphaInstances[alpha]
             instance._holdFromTo.extend(newHoldingRange)
