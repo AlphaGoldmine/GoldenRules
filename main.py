@@ -33,7 +33,7 @@ class GoldenRules(QCAlgorithm):
         self.EURUSD = self.AddForex("EURUSD").Symbol
 
         # Necessary to calculate position sizes through out the algorithm
-        self.tradeBook = None  # self.getTradeBook()
+        self.tradeBook = TradeBook(self)
         self.tradeBookLoaded = False
         self.alphas = self.getAlphasToUse()
         self.alphaSymbolMap = self.getAlphaSymbolMap()
@@ -98,7 +98,6 @@ class GoldenRules(QCAlgorithm):
 
     def onData(self, data):
         if not self.tradeBookLoaded:
-            self.tradeBook = TradeBook(self)
             self.tradeBookLoaded = self.tradeBook.load()
         if self.Time.minute % 2 == 0:
             self.tradeBook.dump()
