@@ -97,6 +97,7 @@ class GoldenRules(QCAlgorithm):
 
     def onData(self, data):
         self.tradeBook.load()
+        self.tradeBook.dump()
 
     def OnOrderEvent(self, orderEvent):
         if orderEvent.Status == OrderStatus.Filled:
