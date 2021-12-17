@@ -105,15 +105,12 @@ class GoldenRules(QCAlgorithm):
 
         self.cleanLeftOversIfPresent()
 
-    def OnOrderEvent(self, orderEvent):
-        if orderEvent.Status == OrderStatus.Filled:
-            order = self.Transactions.GetOrderById(orderEvent.OrderId)
-            action, alpha = Config.splitTag(order.Tag)
-            if action in ["Liquidated", "StoppedOut", "PartiallyOut"]:
-                if self.tradeBook.tradeExists(alpha):
-                    self.tradeBook.dropTrade(alpha)
-                else:
-                    Config.clearTrade(alpha)
+    # def OnOrderEvent(self, orderEvent):
+    #     if orderEvent.Status == OrderStatus.Filled:
+    #         order = self.Transactions.GetOrderById(orderEvent.OrderId)
+    #         action, alpha = Config.splitTag(order.Tag)
+    #         if action in ["Liquidated", "StoppedOut", "PartiallyOut"]:
+    #             self.tradeBook.dropTrade(alpha)
 
     # def getTradeBook(self):
     #     tradeBook = TradeBook(self)
@@ -249,8 +246,8 @@ class GoldenRules(QCAlgorithm):
 
         # for alpha in self.AlphaTradingCalendar.AlphaInstances.keys():
         alphas = list(self.AlphaTradingCalendar.AlphaInstances.keys())
-        for i in range(3):
-            alpha = random.choice(alphas)
+        alphas = random.resample(alphas, 3)
+        for alpha in alphas:
             instance: AlphaSettings = self.AlphaTradingCalendar.AlphaInstances[alpha]
             instance._holdFromTo.extend(newHoldingRange)
 
