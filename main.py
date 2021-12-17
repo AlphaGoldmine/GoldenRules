@@ -102,7 +102,9 @@ class GoldenRules(QCAlgorithm):
             self.tradeBookLoaded = self.tradeBook.load()
         if self.Time.minute % 2 == 0:
             self.tradeBook.dump()
-            self.Debug(f"{self.tradeBook.book} dumped")
+            self.Debug(f"TRADEBOOK DUMPED: {self.tradeBook.book}")
+
+        self.cleanLeftOversIfPresent()
 
     def OnOrderEvent(self, orderEvent):
         if orderEvent.Status == OrderStatus.Filled:
@@ -175,7 +177,7 @@ class GoldenRules(QCAlgorithm):
             for alpha in symbolAlphaMap[symbol]:
                 self.Debug(f"{alpha} -- {symbol.ToString()}")
                 Config.clearTrade(alpha)
-            # self.Debug(f"Cleaned leftovers for {symbol.Value}")
+            self.Debug(f"Cleaned leftovers for {symbol.Value}")
 
     def killAllScheduledEvents(self):
         if self.scheduledEvents:
