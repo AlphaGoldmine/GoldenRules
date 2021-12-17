@@ -81,7 +81,7 @@ class TradeBook:
             trade = self.getTrade(alpha)
             orderId = trade.stopTicket.OrderId
             trade.brokerId = self.algorithm.Transactions.GetOrderById(orderId).BrokerId
-            for brokerId in trade.BrokerId:
+            for brokerId in trade.brokerId:
                 book[brokerId] = alpha
 
         with open(Config.TRADEBOOK_PATH, "w") as f:
