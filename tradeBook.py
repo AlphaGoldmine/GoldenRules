@@ -120,6 +120,7 @@ class TradeBook:
                     stopTicket=self.algorithm.Transactions.GetOrderTicket(order.Id),
                     brokerId=brokerId,
                 )
+                self.algorithm.Debug(f"Trade: {trade} recunstructed")
                 self.book[alpha] = trade
 
     def getDirection(self, direction):
