@@ -246,7 +246,7 @@ class GoldenRules(QCAlgorithm):
 
         # for alpha in self.AlphaTradingCalendar.AlphaInstances.keys():
         alphas = list(self.AlphaTradingCalendar.AlphaInstances.keys())
-        alphas = random.resample(alphas, 3)
+        alphas = random.sample(alphas, 3)
         for alpha in alphas:
             instance: AlphaSettings = self.AlphaTradingCalendar.AlphaInstances[alpha]
             instance._holdFromTo.extend(newHoldingRange)
