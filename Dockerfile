@@ -1,7 +1,7 @@
 # Use base system specify Version
 FROM quantconnect/lean:latest
 # #Install newest Git
-# RUN add-apt-repository ppa:git-core/ppa && apt update && apt install -y git
+RUN add-apt-repository ppa:git-core/ppa && apt update && apt install -y git
 
 # RUN git clone \
 #   --depth 1 \
