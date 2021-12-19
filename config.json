@@ -41,7 +41,7 @@
   //Research notebook
   //"composer-dll-directory": ".",
   // engine
-  "data-folder": "../../../Data/",
+  "data-folder": "/ENGINE/Data/",
   // debugging configuration - options for debugging-method LocalCmdLine, VisualStudio, PTVSD, PyCharm
   "debugging": false,
   "debugging-method": "LocalCmdline",

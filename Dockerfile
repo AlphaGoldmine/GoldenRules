@@ -9,8 +9,15 @@ FROM quantconnect/lean:latest
 #   --no-checkout \
 #   https://github.com/QuantConnect/Lean.git /ENGINE
 
+RUN git clone \
+  --depth 1  \
+  --filter=blob:none  \
+  --sparse \
+  https://github.com/QuantConnect/Lean.git /ENGINE
+
 # # Clone only Data Folder specify commit
-# RUN cd /ENGINE && git checkout e98b31fc4c1a1b7c3951f9e94a3448ec701c09b6 -- Data
+RUN cd /ENGINE && git sparse-checkout set Data
+
 # Copy Algo files
 WORKDIR /Lean/Algorithm.Python
 COPY . .
