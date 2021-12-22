@@ -41,7 +41,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
                     self.algorithm.Debug(
                         f"Quantity of {symbol} doesnt match trades to kill quantity"
                     )
-                    self.algorithm.Debug(f"Create an order to close the rest")
+                    self.algorithm.Debug("Create an order to close the rest")
                     self.tradeBook.addTrade(symbol, "KillTheRest")
                     tradeToKill = self.tradeBook.getTrade("KillTheRest")
                     tradeToKill.direction = InsightDirection.Flat
