@@ -1,7 +1,8 @@
 from QCImports import *
 import Config
 from typing import Dict
-import os
+
+from pathlib import Path
 import json
 import numpy as np
 
@@ -27,10 +28,6 @@ class Trade:
         self.stopTicket: OrderTicket = stopTicket
         self.brokerId = brokerId
 
-    # @property
-    # def brokerId(self) -> str:
-    #     return self.stopTicket.BrokerId
-
     @property
     def isOpen(self) -> bool:
         return Config.isTraded(self.alpha)
@@ -49,12 +46,18 @@ class TradeBook:
 
     def addTrade(self, symbol, alpha):
         self.book[alpha] = Trade(symbol, alpha)
+        try:
+            Config.addTrade(alpha)
+        except Exception as e:
+            self.algorithm.Debug(e)
 
     # def addTrade(self, alpha, trade):
     #     self.book[alpha] = trade
 
     def cleanBook(self):
-        raise NotImplementedError
+        for alpha in self.book.keys():
+            if self.book[alpha] == InsightDirection.Flat:
+                self.tradeBook.dropTrade(alpha)
 
     def updateBook(self, trade: Trade):
         self.book[trade.alpha] = trade
@@ -71,7 +74,7 @@ class TradeBook:
         return alpha in self.book.keys()
 
     def bookExists(self):
-        return os.path.isfile(Config.TRADEBOOK_PATH)
+        return Path.is_file(Config.TRADEBOOK_PATH)
 
     def dump(self):
         book = {}
@@ -91,6 +94,7 @@ class TradeBook:
         else:
             with open(Config.TRADEBOOK_PATH, "r") as f:
                 jsonLoad = json.load(f)
+                self.algorithm.Debug(f"TradeBook loaded: {jsonLoad}")
                 self.reconsructBook(jsonLoad)
             return True
 
@@ -99,9 +103,10 @@ class TradeBook:
         openOrders = [
             o for s in invested for o in self.algorithm.Transactions.GetOpenOrders(s)
         ]
+        # openOrders = self.getAllOpenOrders(invested)
+        self.algorithm.Debug(f"{len(openOrders)} OpenOrders found")
         for order in openOrders:
             for brokerId in order.BrokerId:
-                self.algorithm.Debug(f"{brokerId} -- {type(brokerId)}")
                 if brokerId not in jsonLoad.keys():
                     self.algorithm.Debug(
                         f"BrokerId: {brokerId} not found. Trade can not be reconstructed."
@@ -118,8 +123,8 @@ class TradeBook:
                     stopTicket=self.algorithm.Transactions.GetOrderTicket(order.Id),
                     brokerId=brokerId,
                 )
-                self.algorithm.Debug(f"TRADE RECONSTRUCTURED: {trade}")
                 self.book[alpha] = trade
+        self.algorithm.Debug(f"TRADE RECONSTRUCTURED: {self}")
 
     def getDirection(self, direction):
         return (
@@ -133,7 +138,7 @@ class TradeBook:
     def __str__(self):
         compStr = ""
         if self.book:
-            compStr = "==============TRADES IN THE BOOK===================\n"
+            compStr = "\n==============TRADES IN THE BOOK===================\n"
             for k in self.book.keys():
                 compStr += f"{self.book[k]}\n"
             compStr += "==================================================="
