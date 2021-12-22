@@ -53,7 +53,6 @@ class AlphaSettings:
                 )
             ]
         )
-        Config.addTrade(self.Name)
 
     def emitExitInsight(self):
         if Config.isTraded(self.Name):
@@ -67,7 +66,6 @@ class AlphaSettings:
                     )
                 ]
             )
-            Config.clearTrade(self.Name)
 
     def __initializeLoc(self):
         self.locTz = pytz.timezone(

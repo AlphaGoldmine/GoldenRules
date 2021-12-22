@@ -17,6 +17,7 @@ import random
 
 class GoldenRules(QCAlgorithm):
     debugMode = os.getenv("DEBUG")
+    # debugMode = "tradeSlow"
 
     def Initialize(self):
         self.SetTimeZone(TimeZones.NewYork)
@@ -35,15 +36,9 @@ class GoldenRules(QCAlgorithm):
         # Necessary to calculate position sizes through out the algorithm
         self.tradeBook = TradeBook(self)
         self.tradeBookLoaded = False
-        self.alphas = self.getAlphasToUse()
+
         self.alphaSymbolMap = self.getAlphaSymbolMap()
         self.symbolRounding = self.getSymbolRounding()
-
-        # IMPORTANT --- PART Doesnt Work Yet
-        # FULL, PART
-        self.LiquidationMode = "FULL"
-        self.Debug(f"Set LiquidationMode to: {self.LiquidationMode}")
-        # IMPORTANT --- PART Doesnt Work Yet
 
         self.SetPortfolioConstruction(
             BasicPortfolioConstructionModel(self, self.tradeBook)
@@ -74,58 +69,37 @@ class GoldenRules(QCAlgorithm):
             self.cleanLeftOversIfPresent,
         )
 
+        # self.Schedule.On(
+        #     "cancelNakedOrders",
+        #     self.DateRules.EveryDay(),
+        #     # self.TimeRules.Every(timedelta(minutes=66)),
+        #     self.TimeRules.Every(timedelta(minutes=3)),
+        #     self.cancelNakedOrders,
+        # )
+
         self.Schedule.On(
-            "cancelNakedOrders",
+            "dumpTradeBook",
             self.DateRules.EveryDay(),
             self.TimeRules.Every(timedelta(minutes=66)),
-            self.cancelNakedOrders,
+            # self.TimeRules.Every(timedelta(minutes=3)),
+            self.dumpTradeBook,
         )
 
-    def cancelNakedOrders(self):
-        pass
-        # invested = [x.Symbol for x in self.Portfolio.Values if x.Invested]
-        # openOrders = [self.Transactions.GetOpenOrders(o) for oo in invested for o in oo]
-        # for order in openOrders:
-        #     if order.Symbol not in invested:
-        # self.Transactions.CancelOpenOrders(order.Symbol, "CancelNakedOrder")
-        # if order.Type == OrderType.StopMarket:
-        #     self.Transactions.CancelOpenOrders(order.Symbol, "CancelNakedOrder")
+    # def cancelNakedOrders(self):
+    #     invested = [x.Symbol for x in self.Portfolio.Values if x.Invested]
+    #     openOrders = [o for s in invested for o in self.Transactions.GetOpenOrders(s)]
+    #     for order in openOrders:
+    #         if order.Symbol not in invested:
+    #             self.Debug(
+    #                 f"Naked Order found and will be canceled: {order.ToString()}"
+    #             )
+    #             self.Transactions.CancelOpenOrders(order.Symbol, "CancelNakedOrder")
+    #         else:
+    #             self.Debug(f"Naked Order not found for SYMBOL: {order.Symbol}")
 
-        # self.Transactions.GetOpenOrderTickets()
-        # OrderTicket.ToString()
-        # self.Transactions.GetOrderTicket()
-        # self.Transactions.CancelOpenOrders()
-
-    def onData(self, data):
-        if not self.tradeBookLoaded:
-            self.tradeBookLoaded = self.tradeBook.load()
-        if self.Time.minute % 2 == 0:
-            self.tradeBook.dump()
-            self.Debug(f"TRADEBOOK DUMPED: {self.tradeBook.book}")
-
-        self.cleanLeftOversIfPresent()
-
-    # def OnOrderEvent(self, orderEvent):
-    #     if orderEvent.Status == OrderStatus.Filled:
-    #         order = self.Transactions.GetOrderById(orderEvent.OrderId)
-    #         action, alpha = Config.splitTag(order.Tag)
-    #         if action in ["Liquidated", "StoppedOut", "PartiallyOut"]:
-    #             self.tradeBook.dropTrade(alpha)
-
-    # def getTradeBook(self):
-    #     tradeBook = TradeBook(self)
-    #     tradeBook.load()
-    #     return tradeBook
-
-    def getAlphasToUse(self):
-        alphas = []
-        tpv = self.Portfolio.TotalPortfolioValue
-        for alpha in Config.STRATS:
-            stop = Config.STOP_LOSSES[alpha]
-            qty = (Config.POSITION_RISK * tpv) / stop
-            if qty >= 0.1:
-                alphas.append(alpha)
-        return alphas
+    def dumpTradeBook(self):
+        self.tradeBook.dump()
+        self.Debug(self.tradeBook)
 
     def getAlphaSymbolMap(self):
         return {
@@ -156,8 +130,6 @@ class GoldenRules(QCAlgorithm):
         }
 
     def initializeAlphas(self) -> None:
-        # self.cleanLeftOversIfPresent()
-        self.alphas = self.getAlphasToUse()
         self.AlphaTradingCalendar = TradingCalendar(self, t0=self.Time)
         self.AlphaTradingCalendar.scheduleAlphas()
 
@@ -168,12 +140,14 @@ class GoldenRules(QCAlgorithm):
         symbolAlphaMap = Config.reverseDict(self.alphaSymbolMap)
         dif = set(symbolAlphaMap.keys()) - set(symbolsInvested)
 
-        self.Debug([s.ToString() for s in dif])
+        leftovers = []
         for symbol in dif:
             for alpha in symbolAlphaMap[symbol]:
-                self.Debug(f"{alpha} -- {symbol.ToString()}")
+                # self.Debug(f"{alpha} -- {symbol.ToString()}")
                 Config.clearTrade(alpha)
-            self.Debug(f"Cleaned leftovers for {symbol.Value}")
+                leftovers.append(alpha)
+
+        self.Debug(f"Leftovers cleaned: {leftovers}")
 
     def killAllScheduledEvents(self):
         if self.scheduledEvents:
@@ -239,8 +213,8 @@ class GoldenRules(QCAlgorithm):
     def debugSlow(self):
         newHoldingRange = []
         # for i in range(1):
-        o = self.Time + rd(minutes=1)
-        c = self.Time + rd(minutes=3)
+        o = self.Time + rd(minutes=2)
+        c = self.Time + rd(minutes=10)
 
         newHoldingRange.append((o.replace(microsecond=0), c.replace(microsecond=0)))
 
