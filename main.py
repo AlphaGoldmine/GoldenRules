@@ -69,6 +69,39 @@ class GoldenRules(QCAlgorithm):
             self.cleanLeftOversIfPresent,
         )
 
+        # self.Schedule.On(
+        #     "cancelNakedOrders",
+        #     self.DateRules.EveryDay(),
+        #     # self.TimeRules.Every(timedelta(minutes=66)),
+        #     self.TimeRules.Every(timedelta(minutes=3)),
+        #     self.cancelNakedOrders,
+        # )
+
+        self.Schedule.On(
+            "dumpTradeBook",
+            self.DateRules.EveryDay(),
+            self.TimeRules.Every(timedelta(minutes=66)),
+            # self.TimeRules.Every(timedelta(minutes=3)),
+            self.dumpTradeBook,
+        )
+
+    # def cancelNakedOrders(self):
+    #     invested = [x.Symbol for x in self.Portfolio.Values if x.Invested]
+    #     openOrders = [o for s in invested for o in self.Transactions.GetOpenOrders(s)]
+    #     for order in openOrders:
+    #         if order.Symbol not in invested:
+    #             self.Debug(
+    #                 f"Naked Order found and will be canceled: {order.ToString()}"
+    #             )
+    #             self.Transactions.CancelOpenOrders(order.Symbol, "CancelNakedOrder")
+    #         else:
+    #             self.Debug(f"Naked Order not found for SYMBOL: {order.Symbol}")
+
+    def dumpTradeBook(self):
+        self.tradeBook.dump()
+        self.Debug(self.tradeBook)
+
+    def getAlphaSymbolMap(self):
         return {
             "TurnaroundTuesday": self.SPX500USD,
             "FridayGoldRush": self.XAUUSD,
