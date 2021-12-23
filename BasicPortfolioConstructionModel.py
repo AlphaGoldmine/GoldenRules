@@ -152,6 +152,7 @@ class OrdersManager:
 
     def calcStopPrice(self, marketTicket, qty, stop, symbol):
         stopPrice = marketTicket.AverageFillPrice + np.sign(-1 * qty) * stop
+
         try:
             n = len(str(self.algorithm.Securities[symbol].Close).split(".")[1])
         except (IndexError):
