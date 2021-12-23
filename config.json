@@ -1,9 +1,17 @@
 {
+  // this configuration file works by first loading all top-level
+  // configuration items and then will load the specified environment
+  // on top, this provides a layering affect. environment names can be
+  // anything, and just require definition in this file. There's
+  // two predefined environments, 'backtesting' and 'live', feel free
+  // to add more!
   // AlphaGoldmine ApiKey
   "AG_APIKEY": "YOUR_ALPHAGOLDMINE_API_KEY",
-  "AG_APIURL": "dev.api.alphagoldmine.com/api",
-  // "AG_APIURL": "api.alphagoldmine.com/api",
+  // "AG_APIURL": "dev.api.alphagoldmine.com/api",
+  "AG_APIURL": "api.alphagoldmine.com/api",
   "oandaUrl": "https://api-fxpractice.oanda.com/v3/accounts",
+  // Set max portfolio loss percentage per trade
+  "positionRisk": 0.05,
   //////////////////////////////
   //STRATS
   "strats": [
@@ -23,12 +31,6 @@
     "XMasRally"
   ],
   //////////////////////////////
-  // CRED FOR DEV TESTING ONLY
-  // CRED FOR DEV TESTING ONLY
-  // CRED FOR DEV TESTING ONLY
-  // CRED FOR DEV TESTING ONLY
-  // CRED FOR DEV TESTING ONLY
-  // to add more!
   "environment": "live-oanda", // "live-paper", "backtesting", "live-interactive", "live-interactive-iqfeed"
   // algorithm class selector
   "algorithm-type-name": "main",
@@ -36,6 +38,8 @@
   "algorithm-language": "Python",
   //Physical DLL location
   "algorithm-location": "../../../Algorithm.Python/main.py",
+  //Research notebook
+  //"composer-dll-directory": ".",
   // engine
   "data-folder": "/ENGINE/Data/",
   // debugging configuration - options for debugging-method LocalCmdLine, VisualStudio, PTVSD, PyCharm
@@ -65,11 +69,15 @@
   // save list of transactions to the specified csv file
   "transaction-log": "",
   // To get your api access token go to quantconnect.com/account
-  //  "job-user-id": "YOUR_QUANTCONNECT_USER_ID",
-  //  "api-access-token": "YOUR_QUANTCONNECT_API_TOKEN",
+  "job-user-id": "YOUR_QUANTCONNECT_USER_ID",
+  "api-access-token": "YOUR_QUANTCONNECT_API_TOKEN",
+  "job-organization-id": "",
   // live data configuration
   "live-data-url": "ws://www.quantconnect.com/api/v2/live/data/",
   "live-data-port": 8020,
+  // live portfolio state
+  "live-cash-balance": "",
+  "live-holdings": "[]",
   // interactive brokers configuration
   "ib-account": "",
   "ib-user-name": "",
@@ -82,12 +90,9 @@
   "ib-enable-delayed-streaming-data": false,
   "ib-version": "974",
   // tradier configuration
+  "tradier-use-sandbox": true,
   "tradier-account-id": "",
   "tradier-access-token": "",
-  "tradier-refresh-token": "",
-  "tradier-issued-at": "",
-  "tradier-lifespan": "",
-  "tradier-refresh-session": true,
   // oanda configuration
   "oanda-environment": "Practice",
   "oanda-access-token": "YOUR_OANDA_ACCESS_TOKEN",
@@ -114,9 +119,37 @@
   // binance configuration
   "binance-api-secret": "",
   "binance-api-key": "",
-  // Required to access data from Quiver Quantitative
-  // To get your access token go to https://api.quiverquant.com
-  "quiver-auth-token": "",
+  "binance-api-url": "https://api.binance.com",
+  "binance-websocket-url": "wss://stream.binance.com:9443/ws",
+  // kraken configuration
+  "kraken-api-secret": "",
+  "kraken-api-key": "",
+  "kraken-verification-tier": "Starter", // Starter, Intermediate, Pro
+  // arteyu configuration
+  "atreyu-host": "",
+  "atreyu-req-port": "",
+  "atreyu-sub-port": "",
+  "atreyu-username": "",
+  "atreyu-password": "",
+  "atreyu-client-id": "",
+  "atreyu-broker-mpid": "",
+  "atreyu-locate-rqd": "",
+  // Trading Technologies configuration
+  "tt-user-name": "",
+  "tt-session-password": "",
+  "tt-account-name": "",
+  "tt-rest-app-key": "",
+  "tt-rest-app-secret": "",
+  "tt-rest-environment": "",
+  "tt-market-data-sender-comp-id": "",
+  "tt-market-data-target-comp-id": "",
+  "tt-market-data-host": "",
+  "tt-market-data-port": "",
+  "tt-order-routing-sender-comp-id": "",
+  "tt-order-routing-target-comp-id": "",
+  "tt-order-routing-host": "",
+  "tt-order-routing-port": "",
+  "tt-log-fix-messages": false,
   // Required to access data from Quandl
   // To get your access token go to https://www.quandl.com/account/api
   "quandl-auth-token": "",
@@ -128,14 +161,28 @@
   "us-energy-information-auth-token": "",
   // Required for IEX history requests
   "iex-cloud-api-key": "",
-  // alpaca configuration
-  // available trading mode: 'paper', 'live'
-  "alpaca-key-id": "",
-  "alpaca-secret-key": "",
-  "alpaca-trading-mode": "paper",
+  // Required for market data from Coin API
+  "coinapi-api-key": "",
+  "coinapi-product": "free", // free, startup, streamer, professional, enterprise
   // Required for streaming Polygon.io data
   // To get your access token go to https://polygon.io
   "polygon-api-key": "",
+  // zerodha configuration goto https://kite.trade
+  "zerodha-access-token": "",
+  "zerodha-api-key": "",
+  "zerodha-product-type": "MIS", //MIS(Intraday) or CNC(Delivery) or NRML(Carry Forward)
+  "zerodha-trading-segment": "EQUITY", // EQUITY(NSE,BSE) or COMMODITY (MCX)
+  "zerodha-history-subscription": false, // Enable this if History API Subscription available
+  //samco configuration go to https://www.samco.in/stocknote-api
+  "samco-client-id": "",
+  "samco-client-password": "",
+  "samco-year-of-birth": "",
+  "samco-product-type": "MIS", //MIS(Intraday) or CNC(Delivery) or NRML(Carry Forward)
+  "samco-trading-segment": "EQUITY", // EQUITY(NSE,BSE) or COMMODITY (MCX)
+  // FTX configuration
+  "ftx-account-tier": "Tier1", // accept "Tier1", "Tier2", "Tier3", "Tier4", "Tier5", "Tier6", "VIP1", "VIP2", "VIP3", "MM1", "MM2", "MM3"
+  "ftx-api-secret": "",
+  "ftx-api-key": "",
   // parameters to set in the algorithm (the below are just samples)
   "parameters": {
     // Intrinio account user and password
@@ -144,11 +191,16 @@
     "ema-fast": 10,
     "ema-slow": 20
   },
+  // specify supported languages when running regression tests
+  "regression-test-languages": [
+    "CSharp",
+    "Python"
+  ],
   "environments": {
     // defines the 'backtesting' environment
     "backtesting": {
       "live-mode": false,
-      "setup-handler": "QuantConnect.Lean.Engine.Setup.ConsoleSetupHandler",
+      "setup-handler": "QuantConnect.Lean.Engine.Setup.BacktestingSetupHandler",
       "result-handler": "QuantConnect.Lean.Engine.Results.BacktestingResultHandler",
       "data-feed-handler": "QuantConnect.Lean.Engine.DataFeeds.FileSystemDataFeed",
       "real-time-handler": "QuantConnect.Lean.Engine.RealTime.BacktestingRealTimeHandler",
@@ -163,9 +215,41 @@
       "setup-handler": "QuantConnect.Lean.Engine.Setup.BrokerageSetupHandler",
       "result-handler": "QuantConnect.Lean.Engine.Results.LiveTradingResultHandler",
       "data-feed-handler": "QuantConnect.Lean.Engine.DataFeeds.LiveTradingDataFeed",
-      "data-queue-handler": "QuantConnect.Lean.Engine.DataFeeds.Queues.LiveDataQueue",
+      "data-queue-handler": [
+        "QuantConnect.Lean.Engine.DataFeeds.Queues.LiveDataQueue"
+      ],
       "real-time-handler": "QuantConnect.Lean.Engine.RealTime.LiveTradingRealTimeHandler",
       "transaction-handler": "QuantConnect.Lean.Engine.TransactionHandlers.BacktestingTransactionHandler"
+    },
+    // defines 'live-zerodha' environment
+    "live-zerodha": {
+      "live-mode": true,
+      // real brokerage implementations require the BrokerageTransactionHandler
+      "live-mode-brokerage": "ZerodhaBrokerage",
+      "data-queue-handler": [
+        "ZerodhaBrokerage"
+      ],
+      "setup-handler": "QuantConnect.Lean.Engine.Setup.BrokerageSetupHandler",
+      "result-handler": "QuantConnect.Lean.Engine.Results.LiveTradingResultHandler",
+      "data-feed-handler": "QuantConnect.Lean.Engine.DataFeeds.LiveTradingDataFeed",
+      "real-time-handler": "QuantConnect.Lean.Engine.RealTime.LiveTradingRealTimeHandler",
+      "transaction-handler": "QuantConnect.Lean.Engine.TransactionHandlers.BrokerageTransactionHandler",
+      "history-provider": "BrokerageHistoryProvider"
+    },
+    // defines 'live-samco' environment
+    "live-samco": {
+      "live-mode": true,
+      // real brokerage implementations require the BrokerageTransactionHandler
+      "live-mode-brokerage": "SamcoBrokerage",
+      "data-queue-handler": [
+        "SamcoBrokerage"
+      ],
+      "setup-handler": "QuantConnect.Lean.Engine.Setup.BrokerageSetupHandler",
+      "result-handler": "QuantConnect.Lean.Engine.Results.LiveTradingResultHandler",
+      "data-feed-handler": "QuantConnect.Lean.Engine.DataFeeds.LiveTradingDataFeed",
+      "real-time-handler": "QuantConnect.Lean.Engine.RealTime.LiveTradingRealTimeHandler",
+      "transaction-handler": "QuantConnect.Lean.Engine.TransactionHandlers.BrokerageTransactionHandler",
+      "history-provider": "BrokerageHistoryProvider"
     },
     // defines the 'live-tradier' environment
     "live-tradier": {
@@ -175,7 +259,9 @@
       "tradier-save-tokens": true,
       // real brokerage implementations require the BrokerageTransactionHandler
       "live-mode-brokerage": "TradierBrokerage",
-      "data-queue-handler": "TradierBrokerage",
+      "data-queue-handler": [
+        "TradierBrokerage"
+      ],
       "setup-handler": "QuantConnect.Lean.Engine.Setup.BrokerageSetupHandler",
       "result-handler": "QuantConnect.Lean.Engine.Results.LiveTradingResultHandler",
       "data-feed-handler": "QuantConnect.Lean.Engine.DataFeeds.LiveTradingDataFeed",
@@ -190,7 +276,9 @@
       "setup-handler": "QuantConnect.Lean.Engine.Setup.BrokerageSetupHandler",
       "result-handler": "QuantConnect.Lean.Engine.Results.LiveTradingResultHandler",
       "data-feed-handler": "QuantConnect.Lean.Engine.DataFeeds.LiveTradingDataFeed",
-      "data-queue-handler": "QuantConnect.Brokerages.InteractiveBrokers.InteractiveBrokersBrokerage",
+      "data-queue-handler": [
+        "QuantConnect.Brokerages.InteractiveBrokers.InteractiveBrokersBrokerage"
+      ],
       "real-time-handler": "QuantConnect.Lean.Engine.RealTime.LiveTradingRealTimeHandler",
       "transaction-handler": "QuantConnect.Lean.Engine.TransactionHandlers.BrokerageTransactionHandler",
       "history-provider": "BrokerageHistoryProvider"
@@ -203,7 +291,9 @@
       "setup-handler": "QuantConnect.Lean.Engine.Setup.BrokerageSetupHandler",
       "result-handler": "QuantConnect.Lean.Engine.Results.LiveTradingResultHandler",
       "data-feed-handler": "QuantConnect.Lean.Engine.DataFeeds.LiveTradingDataFeed",
-      "data-queue-handler": "QuantConnect.ToolBox.IQFeed.IQFeedDataQueueHandler",
+      "data-queue-handler": [
+        "QuantConnect.ToolBox.IQFeed.IQFeedDataQueueHandler"
+      ],
       "real-time-handler": "QuantConnect.Lean.Engine.RealTime.LiveTradingRealTimeHandler",
       "transaction-handler": "QuantConnect.Lean.Engine.TransactionHandlers.BrokerageTransactionHandler",
       "history-provider": "QuantConnect.ToolBox.IQFeed.IQFeedDataQueueHandler"
@@ -213,7 +303,9 @@
       "live-mode": true,
       // real brokerage implementations require the BrokerageTransactionHandler
       "live-mode-brokerage": "FxcmBrokerage",
-      "data-queue-handler": "FxcmBrokerage",
+      "data-queue-handler": [
+        "FxcmBrokerage"
+      ],
       "setup-handler": "QuantConnect.Lean.Engine.Setup.BrokerageSetupHandler",
       "result-handler": "QuantConnect.Lean.Engine.Results.LiveTradingResultHandler",
       "data-feed-handler": "QuantConnect.Lean.Engine.DataFeeds.LiveTradingDataFeed",
@@ -226,7 +318,9 @@
       "live-mode": true,
       // real brokerage implementations require the BrokerageTransactionHandler
       "live-mode-brokerage": "OandaBrokerage",
-      "data-queue-handler": "OandaBrokerage",
+      "data-queue-handler": [
+        "OandaBrokerage"
+      ],
       "setup-handler": "QuantConnect.Lean.Engine.Setup.BrokerageSetupHandler",
       "result-handler": "QuantConnect.Lean.Engine.Results.LiveTradingResultHandler",
       "data-feed-handler": "QuantConnect.Lean.Engine.DataFeeds.LiveTradingDataFeed",
@@ -238,7 +332,9 @@
       "live-mode": true,
       // real brokerage implementations require the BrokerageTransactionHandler
       "live-mode-brokerage": "GDAXBrokerage",
-      "data-queue-handler": "GDAXDataQueueHandler",
+      "data-queue-handler": [
+        "GDAXDataQueueHandler"
+      ],
       "setup-handler": "QuantConnect.Lean.Engine.Setup.BrokerageSetupHandler",
       "result-handler": "QuantConnect.Lean.Engine.Results.LiveTradingResultHandler",
       "data-feed-handler": "QuantConnect.Lean.Engine.DataFeeds.LiveTradingDataFeed",
@@ -250,7 +346,9 @@
       "live-mode": true,
       // real brokerage implementations require the BrokerageTransactionHandler
       "live-mode-brokerage": "BitfinexBrokerage",
-      "data-queue-handler": "BitfinexBrokerage",
+      "data-queue-handler": [
+        "BitfinexBrokerage"
+      ],
       "setup-handler": "QuantConnect.Lean.Engine.Setup.BrokerageSetupHandler",
       "result-handler": "QuantConnect.Lean.Engine.Results.LiveTradingResultHandler",
       "data-feed-handler": "QuantConnect.Lean.Engine.DataFeeds.LiveTradingDataFeed",
@@ -262,7 +360,9 @@
       "live-mode": true,
       // real brokerage implementations require the BrokerageTransactionHandler
       "live-mode-brokerage": "BinanceBrokerage",
-      "data-queue-handler": "BinanceBrokerage",
+      "data-queue-handler": [
+        "BinanceBrokerage"
+      ],
       "setup-handler": "QuantConnect.Lean.Engine.Setup.BrokerageSetupHandler",
       "result-handler": "QuantConnect.Lean.Engine.Results.LiveTradingResultHandler",
       "data-feed-handler": "QuantConnect.Lean.Engine.DataFeeds.LiveTradingDataFeed",
@@ -270,12 +370,56 @@
       "transaction-handler": "QuantConnect.Lean.Engine.TransactionHandlers.BrokerageTransactionHandler",
       "history-provider": "BrokerageHistoryProvider"
     },
-    // defines the 'live-alpaca' environment
-    "live-alpaca": {
+    // defines the 'live-atreyu' environment
+    "live-atreyu": {
       "live-mode": true,
       // real brokerage implementations require the BrokerageTransactionHandler
-      "live-mode-brokerage": "AlpacaBrokerage",
-      "data-queue-handler": "AlpacaBrokerage",
+      "live-mode-brokerage": "QuantConnect.Atreyu.AtreyuBrokerage",
+      "data-queue-handler": [
+        "QuantConnect.Lean.Engine.DataFeeds.Queues.LiveDataQueue"
+      ],
+      "setup-handler": "QuantConnect.Lean.Engine.Setup.BrokerageSetupHandler",
+      "result-handler": "QuantConnect.Lean.Engine.Results.LiveTradingResultHandler",
+      "data-feed-handler": "QuantConnect.Lean.Engine.DataFeeds.LiveTradingDataFeed",
+      "real-time-handler": "QuantConnect.Lean.Engine.RealTime.LiveTradingRealTimeHandler",
+      "transaction-handler": "QuantConnect.Lean.Engine.TransactionHandlers.BrokerageTransactionHandler"
+    },
+    // defines the 'live-trading-technologies' environment
+    "live-trading-technologies": {
+      "live-mode": true,
+      // real brokerage implementations require the BrokerageTransactionHandler
+      "live-mode-brokerage": "TradingTechnologiesBrokerage",
+      "data-queue-handler": [
+        "TradingTechnologiesBrokerage"
+      ],
+      "setup-handler": "QuantConnect.Lean.Engine.Setup.BrokerageSetupHandler",
+      "result-handler": "QuantConnect.Lean.Engine.Results.LiveTradingResultHandler",
+      "data-feed-handler": "QuantConnect.Lean.Engine.DataFeeds.LiveTradingDataFeed",
+      "real-time-handler": "QuantConnect.Lean.Engine.RealTime.LiveTradingRealTimeHandler",
+      "transaction-handler": "QuantConnect.Lean.Engine.TransactionHandlers.BrokerageTransactionHandler"
+    },
+    // defines the 'live-kraken' environment
+    "live-kraken": {
+      "live-mode": true,
+      // real brokerage implementations require the BrokerageTransactionHandler
+      "live-mode-brokerage": "KrakenBrokerage",
+      "data-queue-handler": [
+        "KrakenBrokerage"
+      ],
+      "setup-handler": "QuantConnect.Lean.Engine.Setup.BrokerageSetupHandler",
+      "result-handler": "QuantConnect.Lean.Engine.Results.LiveTradingResultHandler",
+      "data-feed-handler": "QuantConnect.Lean.Engine.DataFeeds.LiveTradingDataFeed",
+      "real-time-handler": "QuantConnect.Lean.Engine.RealTime.LiveTradingRealTimeHandler",
+      "transaction-handler": "QuantConnect.Lean.Engine.TransactionHandlers.BrokerageTransactionHandler",
+      "history-provider": "BrokerageHistoryProvider"
+    },
+    "live-ftx": {
+      "live-mode": true,
+      // real brokerage implementations require the BrokerageTransactionHandler
+      "live-mode-brokerage": "QuantConnect.FTXBrokerage.FTXBrokerage",
+      "data-queue-handler": [
+        "QuantConnect.FTXBrokerage.FTXBrokerage"
+      ],
       "setup-handler": "QuantConnect.Lean.Engine.Setup.BrokerageSetupHandler",
       "result-handler": "QuantConnect.Lean.Engine.Results.LiveTradingResultHandler",
       "data-feed-handler": "QuantConnect.Lean.Engine.DataFeeds.LiveTradingDataFeed",

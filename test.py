@@ -151,10 +151,3 @@
 #     def __repr__(self) -> str:
 #         return "%s(%r)" % (self.__class__, self.__dict__)
 
-import os
-
-f = "test.test"
-os.mknod(f)
-
-os.remove(f)
-os.remove(f)

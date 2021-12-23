@@ -1,6 +1,6 @@
 # Use base system specify Version
 FROM quantconnect/lean:latest
-#Install newest Git
+# #Install newest Git
 RUN add-apt-repository ppa:git-core/ppa && apt update && apt install -y git
 
 RUN git clone \
@@ -17,5 +17,4 @@ WORKDIR /Lean/Algorithm.Python
 COPY . .
 # Run Algo from Main Folder
 WORKDIR /Lean/Launcher/bin/Debug
-# ENTRYPOINT [ "mono", "QuantConnect.Lean.Launcher.exe" ]
 ENTRYPOINT [ "dotnet", "QuantConnect.Lean.Launcher.dll" ]

@@ -37,7 +37,8 @@
   //Physical DLL location
   "algorithm-location": "../../../Algorithm.Python/main.py",
   // engine
-  "data-folder": "/ENGINE/Data/",
+  // "data-folder": "/ENGINE/Data/",
+  "data-folder": "../../../Data/",
   // debugging configuration - options for debugging-method LocalCmdLine, VisualStudio, PTVSD, PyCharm
   "debugging": false,
   "debugging-method": "LocalCmdline",
