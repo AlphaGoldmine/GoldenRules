@@ -573,7 +573,7 @@ class TaxGameLONG(AlphaSettings):
     def __init__(self, algo) -> None:
         super().__init__(algo)
         self.Name = self.__class__.__name__
-        self.Open = dt.time(2, 0)
+        self.Open = dt.time(4, 0)
         self.Close = dt.time(9, 0)
         self.Algo = algo
         self.Symbol = self.Algo.EURUSD
@@ -608,7 +608,7 @@ class TaxGameSHORT(AlphaSettings):
     def __init__(self, algo) -> None:
         super().__init__(algo)
         self.Name = self.__class__.__name__
-        self.Open = dt.time(2, 0)
+        self.Open = dt.time(6, 0)
         self.Close = dt.time(9, 0)
         self.Algo = algo
         self.Symbol = self.Algo.EURUSD
