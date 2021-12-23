@@ -138,33 +138,4 @@ class OrdersManager:
         )
         self.algorithm.Debug(f"ENTRYORDER {trade.entryTicket.ToString()}")
 
-        if trade.entryTicket.Status == OrderStatus.Filled:
-            stopPrice = self.calcStopPrice(
-                trade.entryTicket, trade.quantity, trade.stop, trade.symbol
-            )
-            trade.stopTicket = self.algorithm.StopMarketOrder(
-                trade.symbol,
-                -1 * trade.quantity,
-                stopPrice,
-                f"#StoppedOut#{trade.alpha}",
-            )
-            self.algorithm.Debug(f"STOPORDER {trade.stopTicket.ToString()}")
 
-    def calcStopPrice(self, marketTicket, qty, stop, symbol):
-        stopPrice = marketTicket.AverageFillPrice + np.sign(-1 * qty) * stop
-        try:
-            n = len(str(self.algorithm.Securities[symbol].Close).split(".")[1])
-        except (IndexError):
-            n = 0
-        stopPrice = round(stopPrice, n)
-        return stopPrice
-
-    def closeTrade(self, trade: Trade):
-        self.algorithm.MarketOrder(
-            trade.symbol, trade.quantity, False, f"#Liquidated#{trade.alpha}"
-        )
-        if trade.stopTicket is not None:
-            trade.stopTicket.Cancel()
-        else:
-            # self.algorithm.Transactions.CancelOpenOrders(trade.symbol)
-            pass
