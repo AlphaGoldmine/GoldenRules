@@ -54,10 +54,10 @@ class TradeBook:
     # def addTrade(self, alpha, trade):
     #     self.book[alpha] = trade
 
-    def cleanBook(self):
-        for alpha in self.book.keys():
-            if self.book[alpha] == InsightDirection.Flat:
-                self.tradeBook.dropTrade(alpha)
+    # def cleanBook(self):
+    #     for alpha in self.book.keys():
+    #         if self.book[alpha] == InsightDirection.Flat:
+    #             self.dropTrade(alpha)
 
     def updateBook(self, trade: Trade):
         self.book[trade.alpha] = trade
@@ -76,7 +76,13 @@ class TradeBook:
     def bookExists(self):
         return Path.is_file(Config.TRADEBOOK_PATH)
 
+    def cleanBook(self):
+        for alpha in self.book.keys():
+            if not Config.isTraded(alpha):
+                self.dropTrade(alpha)
+
     def dump(self):
+        self.cleanBook()
         book = {}
         for alpha in self.book.keys():
             trade = self.getTrade(alpha)

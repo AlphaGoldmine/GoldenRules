@@ -89,6 +89,16 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
 
         return []
 
+    # over the stop order, if present, trade is active, if not, there is no trade book
+    # problem hanging stops
+
+    # summing up qty invested and break down to qty in trades.
+    # If does not add up, there is smth wrong
+    # problem is its complicated and leads to many nuances
+
+    # Trade Flag is False, then no need to close, trade will be dropped from the book
+    # problem arises when there is untracked position
+
     def getDirection(self, direction):
         if direction > 0:
             return InsightDirection.Up
@@ -100,9 +110,8 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
     def isReverseTrade(self, symbol, direction):
         security = self.algorithm.Portfolio[symbol]
         isOpposite = np.sign(security.Quantity) != direction
-        isInvested = security.Invested == True
         isNotExitOrder = direction != InsightDirection.Flat
-        return isOpposite and isInvested and isNotExitOrder
+        return isOpposite and security.Invested and isNotExitOrder
 
     def isExistingTrade(self, alpha, direction):
         return self.tradeBook.book[alpha].direction == direction
