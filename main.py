@@ -85,6 +85,16 @@ class GoldenRules(QCAlgorithm):
             self.dumpTradeBook,
         )
 
+        if self.debugMode:
+            self.Debug(f"debugMode: {self.debugMode}")
+
+            self.Schedule.On(
+                "dumpTradeBook",
+                self.DateRules.EveryDay(),
+                self.TimeRules.Every(timedelta(minutes=3)),
+                self.dumpTradeBook,
+            )
+
     # def cancelNakedOrders(self):
     #     invested = [x.Symbol for x in self.Portfolio.Values if x.Invested]
     #     openOrders = [o for s in invested for o in self.Transactions.GetOpenOrders(s)]
