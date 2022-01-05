@@ -77,9 +77,17 @@ class TradeBook:
         return Path.is_file(Config.TRADEBOOK_PATH)
 
     def cleanBook(self):
+        alphasToClean = []
         for alpha in self.book.keys():
             if not Config.isTraded(alpha):
-                self.dropTrade(alpha)
+                alphasToClean.append(alpha)
+
+        if alphasToClean:
+            for a in alphasToClean:
+                self.dropTrade(a)
+                self.algorithm.Debug(
+                    f"{a} cleared from the book due to manual intervention"
+                )
 
     def dump(self):
         self.cleanBook()
