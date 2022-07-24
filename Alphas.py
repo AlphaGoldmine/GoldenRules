@@ -22,6 +22,7 @@ class AlphaSettings:
         self.Algo: QCAlgorithm = algo
         self.Symbol = ...
         self.Direction = InsightDirection.Flat
+        self.Confidence: float = ...
 
         self._holdFromTo = []
 
@@ -50,6 +51,7 @@ class AlphaSettings:
                     dt.timedelta(days=1),
                     self.Direction,
                     sourceModel=self.Name,
+                    confidence=self.Confidence,
                 )
             ]
         )
@@ -63,6 +65,7 @@ class AlphaSettings:
                         dt.timedelta(days=1),
                         InsightDirection.Flat,
                         sourceModel=self.Name,
+                        confidence=self.Confidence,
                     )
                 ]
             )
@@ -160,6 +163,7 @@ class TurnaroundTuesday(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.SPX500USD
         self.Direction = InsightDirection.Up
+        self.Confidence = 5
 
     def scheduleAlpha(self, Schedule: pd.DataFrame):
         for d in Schedule.index:
@@ -201,6 +205,7 @@ class FridayGoldRush(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.XAUUSD
         self.Direction = InsightDirection.Up
+        self.Confidence = 4
 
     def scheduleAlpha(self, Schedule: pd.DataFrame):
         for d in Schedule.index:
@@ -234,6 +239,7 @@ class InterestsOverWeekEnd(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.DE10YBEUR
         self.Direction = InsightDirection.Up
+        self.Confidence = 2
 
     def scheduleAlpha(self, Schedule: pd.DataFrame):
         for d in Schedule.index:
@@ -266,6 +272,7 @@ class ShortSummer(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.DE30EUR
         self.Direction = InsightDirection.Down
+        self.Confidence = 3
 
     def scheduleAlpha(self, Schedule: pd.DataFrame, monthsToTrade=[5, 6, 7, 8, 9]):
 
@@ -300,6 +307,7 @@ class EuroBoost(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.EURUSD
         self.Direction = InsightDirection.Up
+        self.Confidence = 2
 
     def scheduleAlpha(self, Schedule: pd.DataFrame):
         for f in self.getFedStatements():
@@ -333,6 +341,7 @@ class EuroBust(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.EURUSD
         self.Direction = InsightDirection.Down
+        self.Confidence = 3
 
     def scheduleAlpha(self, Schedule: pd.DataFrame):
         for f in self.getFedStatements():
@@ -365,6 +374,7 @@ class PreFOMCAnnouncementDrift(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.SPX500USD
         self.Direction = InsightDirection.Up
+        self.Confidence = 5
 
     def scheduleAlpha(self, Schedule: pd.DataFrame):
         for f in self.getFedStatements():
@@ -397,6 +407,7 @@ class BuyTripleWitching(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.SPX500USD
         self.Direction = InsightDirection.Up
+        self.Confidence = 3
 
     def scheduleAlpha(self, Schedule: pd.DataFrame, monthsToTrade=[3, 6, 9, 12]):
         for d in Schedule.index:
@@ -434,6 +445,7 @@ class WindowDressing(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.SPX500USD
         self.Direction = InsightDirection.Up
+        self.Confidence = 2
 
     def scheduleAlpha(self, Schedule: pd.DataFrame, monthsNotToTrade=[7, 8, 9]):
         dtIdx = pd.DatetimeIndex(Schedule.index)
@@ -468,9 +480,9 @@ class SellTripleWitching(AlphaSettings):
         self.Name = self.__class__.__name__
         self.Open = dt.time(15, 40)
         self.Close = dt.time(15, 40)
-        self.Algo = algo
         self.Symbol = self.Algo.US30USD
         self.Direction = InsightDirection.Down
+        self.Confidence = 3
 
     def scheduleAlpha(self, Schedule: pd.DataFrame, monthsToTrade=[6, 9]):
         for d in Schedule.index:
@@ -510,15 +522,17 @@ class ShortSuperstar(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.DE30EUR
         self.Direction = InsightDirection.Down
+        self.Confidence = 0
 
     def scheduleAlpha(self, Schedule: pd.DataFrame):
+        self.Algo.Debug("Not Implemented Yet")
         # Ich warte drauf, dass der DAX-Future zur Eröffnung um 8 Uhr mindestens 20 Punkte
         # über dem Hoch des Vortages eröffnet. Wenn das der Fall ist, setze ich eine Stop-Sell
         # Order auf das Vortageshoch.
-        history = self.Algo.History(self.Symbol, 1)
-        self.Algo.Debug(self.Algo.Time)
-        self.Algo.Debug(history)
-        self.Algo.Debug(history["high"].values[0])
+        # history = self.Algo.History(self.Symbol, 1)
+        # self.Algo.Debug(self.Algo.Time)
+        # self.Algo.Debug(history)
+        # self.Algo.Debug(history["high"].values[0])
         # Am nächsten Tag setze ich ein Stop-Loss von 70 Punkten und halte die Position
         # solange bis entweder mein Stop-Loss ausgelöst wird oder es einen tieferen Eröffnungskurs
         # als am Vortag gibt.
@@ -543,7 +557,6 @@ class ShortSuperstar(AlphaSettings):
         #         # self.Algo.StopMarketOrder(
         #         #     self.Symbol, 1, history["high"].values[0], f"#Entry#{self.Name}"
         #         # )
-        #         self.Algo.Debug("Not Implemented Yet")
 
     def emitExitInsight(self):
         self.Algo.Debug("Not Implemented Yet")
@@ -578,6 +591,7 @@ class TaxGameLONG(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.EURUSD
         self.Direction = InsightDirection.Up
+        self.Confidence = 3
 
     def scheduleAlpha(self, Schedule: pd.DataFrame, monthsToCheck=[11]):
 
@@ -613,6 +627,7 @@ class TaxGameSHORT(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.EURUSD
         self.Direction = InsightDirection.Down
+        self.Confidence = 3
 
     def scheduleAlpha(self, Schedule: pd.DataFrame, monthsToCheck=[12]):
 
@@ -648,6 +663,7 @@ class XMasRally(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.SPX500USD
         self.Direction = InsightDirection.Up
+        self.Confidence = 3
 
     def scheduleAlpha(self, Schedule: pd.DataFrame, monthsToCheck=[11]):
 
