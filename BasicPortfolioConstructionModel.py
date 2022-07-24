@@ -64,7 +64,14 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
             trade = self.tradeBook.getTrade(alpha)
 
             trade.stop = Config.STOP_LOSSES[alpha]
-            qty = (Config.POSITION_RISK * tpv) / trade.stop
+            trade.stop *= Config.VOLATILITY_MULTIPLIER
+
+            monthlyWeight = Config.monthlyWeights[self.algorithm.Time.month - 1] / 100
+            alphaWeight = insight.Confidence / 100
+
+            positionRisk = (monthlyWeight + alphaWeight) / 2
+
+            qty = (positionRisk * tpv) / trade.stop
             qty = self.quantityRoundingRule(qty, symbol)
 
             # Close the trade
