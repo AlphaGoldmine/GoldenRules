@@ -3,31 +3,26 @@ from QCImports import *
 
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 
+import Config
+
 from AlphaTradingCalendar import TradingCalendar
-
 from Alphas import AlphaSettings
-from Config import STRATS, POSITION_RISK
+from tradeBook import TradeBook
 
-# {
-#     "TurnaroundTuesday": 7,
-#     "FridayGoldRush": 8,
-#     "EuroBoost": 2,
-#     "EuroBust": 1,
-#     "PreFOMCAnnouncementDrift": 2,
-#     "BuyTripleWitching": 1,
-#     "WindowDressing": 1,
-#     "TaxGameLONG": 0,
-#     "TaxGameSHORT": 0,
-#     "XMasRally": 0,
-# }
 
 
 class GoldenRules(QCAlgorithm):
     def Initialize(self):
+        
+        ##### OPTIMIZATIONS #####
+        self.VOLATILITY_MULTIPLIER = Config.VOLATILITY_MULTIPLIER
+        ##### OPTIMIZATIONS #####
+        
         self.SetStartDate(2000, 1, 1)  # Set Start Date
-        # self.SetEndDate(2020, 10, 8)  # Set End Date
+        # self.SetStartDate(2021, 5, 1)  # Set Start Date
+        # self.SetStartDate(2020, 12, 1)  # Set Start Date
+        # self.SetEndDate(2022, 1, 1)  # Set End Date
         self.SetCash(10000)  # Set Strategy Cash
-        self.positionRisk = POSITION_RISK
 
         self.SetTimeZone(TimeZones.NewYork)
         self.UniverseSettings.Resolution = Resolution.Daily
@@ -45,17 +40,14 @@ class GoldenRules(QCAlgorithm):
         self.EURUSD = self.AddForex("EURUSD").Symbol
 
         # Necessary to calculate position sizes through out the algorithm
-        self.stopLosses = self.getStrategyStopLosses()
-        self.alphas = self.getAlphasToUse()
+        self.tradeBook = TradeBook(self)
+        
+        self.alphaSymbolMap = self.getAlphaSymbolMap()
+        self.symbolRounding = self.getSymbolRounding()
 
-        # IMPORTANT --- PART Doesnt Work Yet
-        # FULL, PART
-        self.LiquidationMode = "FULL"
-        self.Debug(f"Set LiquidationMode to: {self.LiquidationMode}")
-        # IMPORTANT --- PART Doesnt Work Yet
-
+        
         self.SetPortfolioConstruction(
-            BasicPortfolioConstructionModel(self, self.positionRisk)
+            BasicPortfolioConstructionModel(self, self.tradeBook)
         )
 
         self.SetExecution(ImmediateExecutionModel())
@@ -68,59 +60,99 @@ class GoldenRules(QCAlgorithm):
         self.scheduleAlphaEvents()
 
         self.Schedule.On(
+            "scheduleAlphaEvents",
             self.DateRules.Every(DayOfWeek.Sunday),
             self.TimeRules.At(hour=12, minute=0),
             self.scheduleAlphaEvents,
         )
 
-    # def OnOrderEvent(self, orderEvent):
-    #     # push fill and cancel events
-    #     if (
-    #         orderEvent.Status == OrderStatus.Filled
-    #         or orderEvent.Status == OrderStatus.Canceled
-    #     ):
-    #         order = self.Transactions.GetOrderById(orderEvent.OrderId)
-    #         TradingActivityLogger.pushFillCancelEvent(self, order, orderEvent)
+        self.Schedule.On(
+            "cleanLeftOversIfPresent",
+            self.DateRules.EveryDay(),
+            self.TimeRules.At(hour=17, minute=0),
+            self.cleanLeftOversIfPresent,
+        )
 
-    #         if orderEvent.Status == OrderStatus.Filled:
-    #             self.tradeBook.openTradeBook(order, orderEvent)
+    def OnOrderEvent(self, orderEvent):
+        if orderEvent.Status == OrderStatus.Filled:
+            order = self.Transactions.GetOrderById(orderEvent.OrderId)
+            action, alpha = Config.splitTag(order.Tag)
+            if action in ["Liquidated", "StoppedOut"]:
+                self.cleanLeftOversIfPresent()
+                if self.tradeBook.tradeExists(alpha):
+                    self.tradeBook.dropTrade(alpha)
+            elif action in ["PartiallyOut"]:
+                Config.clearTrade(alpha)
+                if self.tradeBook.tradeExists(alpha):
+                    self.tradeBook.dropTrade(alpha)
+
+    def getTradeBook(self):
+        tradeBook = TradeBook()
+        tradeBook.load()
+        if tradeBook.book:
+            self.Debug(tradeBook)
+        return tradeBook
 
     def getAlphasToUse(self):
         alphas = []
         tpv = self.Portfolio.TotalPortfolioValue
-        for alpha in STRATS:
-            stop = self.stopLosses[alpha]
-            qty = (self.positionRisk * tpv) / stop
-
-            if qty >= 1:
+        for alpha in Config.STRATS:
+            stop = Config.STOP_LOSSES[alpha]
+            stop *= self.VOLATILITY_MULTIPLIER
+            qty = (Config.POSITION_RISK * tpv) / stop
+            if qty >= 0.1:
                 alphas.append(alpha)
         return alphas
 
-    def getStrategyStopLosses(self):
+    def getAlphaSymbolMap(self):
         return {
-            "TurnaroundTuesday": 50,
-            "FridayGoldRush": 50,
-            "InterestsOverWeekEnd": 20,
-            "ShortSummer": 600,
-            "EuroBoost": 0.0100,
-            "EuroBust": 0.0250,
-            "PreFOMCAnnouncementDrift": 40,
-            "BuyTripleWitching": 100,
-            "WindowDressing": 100,
-            "SellTripleWitching": 350,
-            "ShortSuperstar": 70,
-            "TaxGameLONG": 0.006,
-            "TaxGameSHORT": 0.012,
-            "XMasRally": 100,
+            "TurnaroundTuesday": self.SPX500USD,
+            "FridayGoldRush": self.XAUUSD,
+            "InterestsOverWeekEnd": self.DE10YBEUR,
+            "ShortSummer": self.DE30EUR,
+            "EuroBoost": self.EURUSD,
+            "EuroBust": self.EURUSD,
+            "PreFOMCAnnouncementDrift": self.SPX500USD,
+            "BuyTripleWitching": self.SPX500USD,
+            "WindowDressing": self.SPX500USD,
+            "SellTripleWitching": self.US30USD,
+            # "ShortSuperstar":self.DE30EUR,
+            "TaxGameLONG": self.EURUSD,
+            "TaxGameSHORT": self.EURUSD,
+            "XMasRally": self.SPX500USD,
+        }
+
+    def getSymbolRounding(self):
+        return {
+            self.DE30EUR: 1,
+            self.DE10YBEUR: 0,
+            self.SPX500USD: 1,
+            self.US30USD: 1,
+            self.XAUUSD: 0,
+            self.EURUSD: 0,
         }
 
     def initializeAlphas(self) -> None:
-        self.alphas = self.getAlphasToUse()
         self.AlphaTradingCalendar = TradingCalendar(self, t0=self.Time)
         self.AlphaTradingCalendar.scheduleAlphas()
 
-    def scheduleAlphaEvents(self):
-        # kill all events
+    def cleanLeftOversIfPresent(self):
+        # Symbols Invested
+        symbolsInvested = [x.Symbol for x in self.Portfolio.Values if x.Invested]
+        # All tradable Symbols
+        symbolAlphaMap = Config.reverseDict(self.alphaSymbolMap)
+        dif = set(symbolAlphaMap.keys()) - set(symbolsInvested)
+
+        leftovers = []
+        for symbol in dif:
+            for alpha in symbolAlphaMap[symbol]:
+                # self.Debug(f"{alpha} -- {symbol.ToString()}")
+                Config.clearTrade(alpha)
+                leftovers.append(alpha)
+
+        self.Debug(f"Leftovers cleaned: {leftovers}")
+
+    def killAllScheduledEvents(self):
         if self.scheduledEvents:
             for alpha in self.scheduledEvents.keys():
                 for event in self.scheduledEvents[alpha]:
@@ -128,6 +160,8 @@ class GoldenRules(QCAlgorithm):
             self.scheduledEvents = {}
             self.Debug("Events killed")
 
+    def scheduleAlphaEvents(self):
+        self.killAllScheduledEvents()
         self.initializeAlphas()
 
         for alpha in self.AlphaTradingCalendar.AlphaInstances.keys():

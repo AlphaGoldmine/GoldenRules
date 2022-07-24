@@ -1,5 +1,4 @@
 from QCImports import *
-from Config import ALPHA_IN_USE
 from Alphas import *
 
 from dateutil.relativedelta import relativedelta as rd
@@ -10,18 +9,10 @@ from typing import Dict
 
 
 class TradingCalendar:
-    def __init__(
-        self,
-        algo: QCAlgorithm,
-        path=os.path.join(ALPHA_IN_USE, "TradingCalendar.h5"),
-        t0=None,
-        t_1=1,
-        t1=1,
-    ) -> None:
-
+    def __init__(self, algo: QCAlgorithm, t0=None, t_1=1, t1=1,) -> None:
+        
         self.Algo = algo
-        self.path = path
-        self.alphas = self.Algo.alphas
+        self.alphas = Config.STRATS
 
         self.t0 = self.Algo.Time if t0 is None else t0
         self.t1 = self.t0 + rd(months=t1)
@@ -65,11 +56,12 @@ class TradingCalendar:
             result[alpha] = self.Schedule[alpha].dropna().shape[0]
         self.Algo.Debug(result)
 
+
     def saveSchedule(self):
-        self.Schedule.to_hdf(self.path, "cal")
+        self.Schedule.to_hdf(Config.CALENDAR_PATH, "cal")
 
     def loadSchedule(self):
-        return pd.read_hdf(self.path, "cal")
+        return pd.read_hdf(Config.CALENDAR_PATH, "cal")
 
     def getScheduledAlpha(self, alpha):
         return self.Schedule[alpha].dropna()

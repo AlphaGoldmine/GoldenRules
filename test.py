@@ -150,3 +150,106 @@
 
 #     def __repr__(self) -> str:
 #         return "%s(%r)" % (self.__class__, self.__dict__)
+
+# import numpy as np
+
+# x = 10000
+# beta = np.zeros((x, 1))
+# for i in range(x):
+#     r = np.random.rand()
+#     beta[i] = 1 - 10 ** (-r - 1)
+
+#     # beta[i] = r * 0.09 + 0.9
+# import matplotlib.pyplot as plt
+
+# plt.hist(beta)
+# plt.show()
+
+
+# grid_h = 10
+# grid_w = 12
+
+# Now, we can define a frame of reference. Let positive x be towards the direction down and
+# positive y be towards the direction right (following the row-major NumPy convention.)
+# Then, keeping with the usual convention that arrays are 0-indexed, max x is then grid_h - 1
+# and max y is then grid_w - 1. So, we have:
+# Starting location of agent is the bottom-left corner, (max x, min y).
+# start_loc = (grid_h - 1, 0)
+# # Goal location is the bottom-right corner. (max x, max y).
+# goal_loc = (grid_h - 1, grid_w - 1)
+
+# The cliff will contain all the cells between the start_loc and goal_loc.
+# cliff = [(grid_h - 1, i) for i in range(1, (grid_w - 1))]
+
+# print(cliff)
+
+
+import pandas as pd
+
+performanceMatrix = {
+    # 2000:[0,0,0,0,0,0,0,0,0,0,0,0],
+    # 2001:[0,0,0,0,0,0,0,0,0,0,0,0],
+    # 2002:[0,0,0,0,0.8,-1.7,1.7,1.3,-0.3,-0.1,-0.6,6.4],
+    2003: [-3.6, -0.9, -0.5, 2.1, -0.6, 2, -0.2, 5.2, 1.8, 2.3, 2, 3.6],
+    2004: [-3.3, -0.7, 3.5, 0, 4.6, -0.1, -1.1, -1.5, -0.4, -0.1, -0.7, 11.3],
+    2005: [12.1, 3.4, 0.7, 0.8, 3.7, 4.4, 1.3, 2.3, 3.8, -0.6, 4.5, -4.1],
+    2006: [-4.3, 4.2, -0.3, 3.6, -1.6, -0.8, 0.2, -0.4, 1.6, -1.7, 1.9, 3.9],
+    2007: [15.5, 0.3, -1.5, 1.4, 1.6, 3.8, -0.1, 10.5, -5.3, 1.9, -0.3, 26.4],
+    2008: [-8.5, 1.9, 8.6, 4.1, 6.7, 4.7, 6.8, 10.2, 1.6, -3, 3.2, 8.1],
+    2009: [44.8, 1.4, 9.8, 1.2, -2.7, 0.6, -0.1, -1.9, 4.9, -0.6, 4.2, 3.2],
+    2010: [-5.2, 4, 5.3, -0.5, 10, 7.2, -4, 5.7, -6.8, 1.5, 5, 18.5],
+    2011: [1.1, 2, -1, 4.6, 11.4, 0.4, 0.6, -4, 11.4, 2.6, 1.1, 1.1],
+    2012: [10.5, -4.8, 1.6, 1.3, 0.3, 14, 1.8, 0.8, 4.2, -2.1, -1.5, -3.5],
+    2013: [-0.6, 2, 2, -6.8, -2.1, 11.9, 0.2, -2.4, 1.5, -1.9, 0.7, 9.6],
+    2014: [6.4, 1, 0.1, 3.5, 0.4, -0.7, -0.7, -1.4, 2.6, -0.9, 5.3, -0.9],
+    2015: [12.5, 0.3, -4.5, -1.6, 0.2, 5.4, 8, 10.7, 7.7, 1.4, 2.6, 11.8],
+    2016: [2.5, 7.5, 0.9, -1, 2.1, 19.3, -1.8, -2, -4, 1.2, -6.3, 3],
+    2017: [-1.9, 2, 1.2, 1.1, 0.8, 2.7, 3.1, 1.5, -0.4, 0.8, 0.3, 9.2],
+    2018: [2.4, -4.3, -0.4, -0.8, 1, 6.8, 0.8, 3.9, -4, 2.9, 1.7, -2.1],
+    2019: [3.9, 2.6, 3, 0.3, 4.2, -0.1, -1.9, -0.2, 6.6, -4.7, 0.9, 8.8],
+    2020: [7.6, -2, 10.7, 3.6, 2, 13.7, 4.4, -2.6, 10.6, -3.2, 15.5, 11.2],
+    2021: [-8.8, -0.5, 5, -1, -6, -9.3, 3.3, 0.9, -2.6, -0.5, 3.6, 19.5],
+    # 2022:[19.6,10.8,16.1,-5.9,-0.3,-6.8,-3.5,]
+}
+
+# df = pd.DataFrame(performanceMatrix).transpose()
+# print(df)
+# print(df.mean(0))
+
+# monthsMean = df.mean(0)
+# print(monthsMean / monthsMean.sum())
+
+
+# rescaled: pd.Series = 1 + (monthsMean - monthsMean.min()) * 4 / (
+#     monthsMean.max() - monthsMean.min()
+# )
+# rD = rescaled.round(2).to_dict()
+# print(rD)
+
+
+def rescale(values: pd.Series, m) -> pd.Series:
+    r = 1 + (values - values.min()) * (m - 1) / (values.max() - values.min())
+    return r
+
+
+alphaWeights = {
+    "TurnaroundTuesday": 5,
+    "FridayGoldRush": 4,
+    "InterestsOverWeekEnd": 2,
+    "ShortSummer": 3,
+    "EuroBoost": 2,
+    "EuroBust": 3,
+    "PreFOMCAnnouncementDrift": 5,
+    "BuyTripleWitching": 3,
+    "WindowDressing": 2,
+    "SellTripleWitching": 3,
+    # "ShortSuperstar",
+    "TaxGameLONG": 3,
+    "TaxGameSHORT": 3,
+    "XMasRally": 3,
+}
+
+
+df = pd.Series(alphaWeights)
+
+print(rescale(df, 5))

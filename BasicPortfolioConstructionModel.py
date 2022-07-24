@@ -1,108 +1,181 @@
+from turtle import position
 from QCImports import *
 import numpy as np
+import Config
+from tradeBook import Trade, TradeBook
 
 
 class BasicPortfolioConstructionModel(PortfolioConstructionModel):
-    def __init__(self, algorithm, positionRisk):
+    def __init__(self, algorithm, tradeBook):
         self.algorithm = algorithm
-        self.positionRisk = positionRisk
         self.ordersManager = OrdersManager(self.algorithm)
-        self.tradeBook = self.__initTradeBook()
+        self.tradeBook: TradeBook = tradeBook
 
-    def __initTradeBook(self):
-        tradeBook = {}
-        for alpha in self.algorithm.alphas:
-            tradeBook[alpha] = 0
-        return tradeBook
+    def OnSecuritiesChanged(self, algorithm: QCAlgorithm, changes: SecurityChanges):
+        self.tradeBook.load()
+        self.algorithm.cleanLeftOversIfPresent()
+        return super().OnSecuritiesChanged(algorithm, changes)
 
     def CreateTargets(self, algorithm: QCAlgorithm, insights):
         tpv = self.algorithm.Portfolio.TotalPortfolioValue
+        trades = []
         for insight in insights:
+            alpha = insight.SourceModel
+            symbol = insight.Symbol
 
-            stop = self.algorithm.stopLosses[insight.SourceModel]
-            qty = (self.positionRisk * tpv) / stop
-            qty = 0 if qty < 0.6 else 1 if 0.6 <= qty < 1 else int(qty)
+            # clean book first in order to avoid confusion
+            self.tradeBook.cleanBook()
 
-            quantity = 0
-            if insight.Direction == InsightDirection.Up:
-                quantity = qty
-                self.tradeBook[insight.SourceModel] = quantity
+            # check if invested and reversed trade, and append to trades to kill first
+            if self.isReverseTrade(symbol, insight.Direction):
+                self.algorithm.Debug(f"Reverse Trade Logic for {alpha}-{symbol}")
+                for k in self.tradeBook.book.keys():
+                    tradeToKill = self.tradeBook.getTrade(k)
+                    if symbol == tradeToKill.symbol:
+                        tradeToKill.direction = InsightDirection.Flat
+                        tradeToKill.quantity *= -1
+                        trades.append(tradeToKill)
 
-            elif insight.Direction == InsightDirection.Down:
-                quantity = -1 * qty
-                self.tradeBook[insight.SourceModel] = quantity
+                tradesQty = sum([-1 * t.quantity for t in trades])
+                self.algorithm.Debug(
+                    f"Will kill that amount {tradesQty} holding {self.algorithm.Portfolio[symbol].Quantity}"
+                )
+                # if untracked positions are in the market, kill them too
+                if self.algorithm.Portfolio[symbol].Quantity != tradesQty:
+                    self.algorithm.Debug(
+                        f"Quantity of {symbol} doesnt match trades to kill quantity"
+                    )
+                    self.algorithm.Debug("Create an order to close the rest")
+                    self.tradeBook.addTrade(symbol, "KillTheRest")
+                    tradeToKill = self.tradeBook.getTrade("KillTheRest")
+                    tradeToKill.direction = InsightDirection.Flat
+                    tradeToKill.quantity = (
+                        tradesQty - self.algorithm.Portfolio[symbol].Quantity
+                    )
+                    trades.append(tradeToKill)
 
-            elif insight.Direction == InsightDirection.Flat:
-                if self.algorithm.LiquidationMode == "FULL":
-                    quantity = 0
+            # Creating new trade
+            if not self.tradeBook.tradeExists(alpha):
+                self.tradeBook.addTrade(symbol, alpha)
 
-                elif self.algorithm.LiquidationMode == "PART":
-                    quantity = -1 * self.tradeBook[insight.SourceModel]
+            # preventing same alpha firing twice
+            elif self.isExistingTrade(alpha, insight.Direction):
+                return []
 
-                self.tradeBook[insight.SourceModel] = 0
+            trade = self.tradeBook.getTrade(alpha)
 
-            # self.algorithm.Debug(f"{insight.SourceModel}:{str(insight.Symbol)}: ORDER SIZE: {qty}, ACCOUNT SIZE: {tpv}")
+            trade.stop = Config.STOP_LOSSES[alpha]
+            trade.stop *= self.algorithm.VOLATILITY_MULTIPLIER
 
-            target = Target(
-                insight.Symbol, quantity, insight.SourceModel, stop, insight.Direction
-            )
-            self.ordersManager.placeMarketsAndStops(target)
+            monthlyWeight = Config.monthlyWeights[self.algorithm.Time.month - 1] / 100
+            alphaWeight = insight.Confidence / 100
+
+            positionRisk = (monthlyWeight + alphaWeight) / 2
+
+            # qty = (Config.POSITION_RISK * tpv) / trade.stop
+            qty = (positionRisk * tpv) / trade.stop
+            qty = self.quantityRoundingRule(qty, symbol)
+
+            # Close the trade
+            if insight.Direction == InsightDirection.Flat:
+                trade.direction = InsightDirection.Flat
+                trade.quantity *= -1
+
+            # Open the trade
+            else:
+                trade.quantity = insight.Direction * qty
+                trade.direction = insight.Direction
+
+            # self.algorithm.Debug(f"{alpha}:{str(insight.Symbol)}: ORDER SIZE: {qty}, ACCOUNT SIZE: {tpv}")
+            trades.append(trade)
+            self.ordersManager.processTrades(trades)
+
+            # clean trade
+            for trade in trades:
+                if trade.direction == InsightDirection.Flat:
+                    self.tradeBook.dropTrade(trade.alpha)
+                    algorithm.Debug(f"Trade dropped: {trade}")
+
+            # save tradeBook
+            self.tradeBook.dump()
 
         return []
 
+    def getDirection(self, direction):
+        if direction > 0:
+            return InsightDirection.Up
+        elif direction < 0:
+            return InsightDirection.Down
+        else:
+            return InsightDirection.Flat
 
-class Target:
-    def __init__(self, symbol, quantity, alpha, stop, direction):
-        self.symbol = symbol
-        self.quantity = quantity
-        self.alpha = alpha
-        self.stop = stop
-        self.direction = direction
+    def isReverseTrade(self, symbol, direction):
+        security = self.algorithm.Portfolio[symbol]
+        isOpposite = np.sign(security.Quantity) != direction
+        isNotExitOrder = direction != InsightDirection.Flat
+        return isOpposite and security.Invested and isNotExitOrder
+
+    def isExistingTrade(self, alpha, direction):
+        return self.tradeBook.book[alpha].direction == direction
+
+    def quantityRoundingRule(self, qty, symbol):
+        if symbol in [
+            self.algorithm.DE30EUR,
+            self.algorithm.SPX500USD,
+            self.algorithm.US30USD,
+        ]:
+            return round(qty, self.algorithm.symbolRounding[symbol])
+        else:
+            return 0 if qty < 0.6 else 1 if 0.6 <= qty < 1 else int(qty)
 
 
 class OrdersManager:
     def __init__(self, algorithm):
         self.algorithm = algorithm
 
-    def placeMarketsAndStops(self, target):
+    def processTrades(self, trades):
+        for trade in trades:
+            self.processTrade(trade)
 
-        if (
-            self.algorithm.LiquidationMode == "FULL"
-            and target.direction == InsightDirection.Flat
-        ):
-            self.algorithm.Liquidate(target.symbol, f"#Liquidated#{target.alpha}")
-        elif (
-            self.algorithm.LiquidationMode == "PART"
-            and target.direction == InsightDirection.Flat
-        ):
-            self.algorithm.MarketOrder(
-                target.symbol, target.quantity, False, f"#Liquidated#{target.alpha}"
-            )
+    def processTrade(self, trade: Trade):
+        if trade.direction == InsightDirection.Flat:
+            self.closeTrade(trade)
         else:
-            marketTicket = self.algorithm.MarketOrder(
-                target.symbol, target.quantity, False, f"#Entry#{target.alpha}"
+            self.openTrade(trade)
+
+    def openTrade(self, trade: Trade):
+        trade.entryTicket = self.algorithm.MarketOrder(
+            trade.symbol, trade.quantity, False, f"#Entry#{trade.alpha}"
+        )
+        self.algorithm.Debug(f"ENTRYORDER {trade.entryTicket.ToString()}")
+
+        if trade.entryTicket.Status == OrderStatus.Filled:
+            stopPrice = self.calcStopPrice(
+                trade.entryTicket, trade.quantity, trade.stop, trade.symbol
             )
-            self.algorithm.Debug(f"ENTRYORDER {marketTicket.ToString()}")
+            trade.stopTicket = self.algorithm.StopMarketOrder(
+                trade.symbol,
+                -1 * trade.quantity,
+                stopPrice,
+                f"#StoppedOut#{trade.alpha}",
+            )
+            self.algorithm.Debug(f"STOPORDER {trade.stopTicket.ToString()}")
 
-            if marketTicket.Status == OrderStatus.Filled:
-                stopPrice = (
-                    marketTicket.AverageFillPrice
-                    + np.sign(-1 * target.quantity) * target.stop
-                )
+    def calcStopPrice(self, marketTicket, qty, stop, symbol):
+        stopPrice = marketTicket.AverageFillPrice + np.sign(-1 * qty) * stop
+        try:
+            n = len(str(self.algorithm.Securities[symbol].Close).split(".")[1])
+        except (IndexError):
+            n = 0
+        stopPrice = round(stopPrice, n)
+        return stopPrice
 
-                try:
-                    n = len(
-                        str(self.algorithm.Securities[target.symbol].Close).split(".")[
-                            1
-                        ]
-                    )
-                except (IndexError):
-                    n = 0
-                stopPrice = round(stopPrice, n)
-                stopMarket = self.algorithm.StopMarketOrder(
-                    target.symbol,
-                    int(-1 * target.quantity),
-                    stopPrice,
-                    f"#StoppedOut#{target.alpha}",
-                )
-                self.algorithm.Debug(f"STOPORDER {stopMarket.ToString()}")
+    def closeTrade(self, trade: Trade):
+        self.algorithm.MarketOrder(
+            trade.symbol, trade.quantity, False, f"#Liquidated#{trade.alpha}"
+        )
+        if trade.stopTicket is not None:
+            trade.stopTicket.Cancel()
+        else:
+            # self.algorithm.Transactions.CancelOpenOrders(trade.symbol)
+            pass

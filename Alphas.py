@@ -11,6 +11,7 @@ import math
 from abc import abstractmethod
 
 from FOMCMeatings import dates
+import Config
 
 
 class AlphaSettings:
@@ -21,6 +22,7 @@ class AlphaSettings:
         self.Algo: QCAlgorithm = algo
         self.Symbol = ...
         self.Direction = InsightDirection.Flat
+        self.Confidence: float = ...
 
         self._holdFromTo = []
 
@@ -49,21 +51,26 @@ class AlphaSettings:
                     dt.timedelta(days=1),
                     self.Direction,
                     sourceModel=self.Name,
+                    confidence=self.Confidence,
                 )
             ]
         )
+        Config.addTrade(self.Name)
 
     def emitExitInsight(self):
-        self.Algo.EmitInsights(
-            [
-                Insight.Price(
-                    self.Symbol,
-                    dt.timedelta(days=1),
-                    InsightDirection.Flat,
-                    sourceModel=self.Name,
-                )
-            ]
-        )
+        if Config.isTraded(self.Name):
+            self.Algo.EmitInsights(
+                [
+                    Insight.Price(
+                        self.Symbol,
+                        dt.timedelta(days=1),
+                        InsightDirection.Flat,
+                        sourceModel=self.Name,
+                        confidence=self.Confidence,
+                    )
+                ]
+            )
+            Config.clearTrade(self.Name)
 
     def __initializeLoc(self):
         self.locTz = pytz.timezone(
@@ -84,24 +91,31 @@ class AlphaSettings:
         adjustedDom = dt.day + dt.replace(day=1).weekday()
         return int(math.ceil(adjustedDom / 7.0))
 
-    def getNextMarketClose(self):
+    def getNextMarketClose(self, dt):
         closeAt: dt = self.Algo.Securities[
             self.Symbol
-        ].Exchange.Hours.GetNextMarketClose(self.locTime, False)
-        return (
+        ].Exchange.Hours.GetNextMarketClose(dt, False)
+
+        closeAt = (
             self.locTz.localize(closeAt)
             .astimezone(pytz.timezone(str(self.Algo.TimeZone)))
             .replace(tzinfo=None)
         )
 
-    def getNextMarketOpen(self):
+        # self.Algo.Debug(
+        #     f"{self.Name} -- {dt} -- {closeAt} -- {self.Close} -- {self.locTz}"
+        # )
+
+        return closeAt
+
+    def getNextMarketOpen(self, dt):
         openAt: dt = self.Algo.Securities[self.Symbol].Exchange.Hours.GetNextMarketOpen(
-            self.locTime, False
+            dt, False
         )
 
-        self.Algo.Debug(
-            f"{self.Name} -- {self.locTime} -- {openAt} -- {self.Open} -- {self.locTz}"
-        )
+        # self.Algo.Debug(
+        #     f"{self.Name} -- {self.locTime} -- {openAt} -- {self.Open} -- {self.locTz}"
+        # )
 
         return (
             self.locTz.localize(openAt)
@@ -109,7 +123,7 @@ class AlphaSettings:
             .replace(tzinfo=None)
         )
 
-    def getHoldingPeriodRange(self, start: dt.date, end: dt.date, timAdj=10):
+    def getHoldingPeriodRange(self, start: dt.date, end: dt.date, timAdj=20):
         self.__initializeLoc()
         # self.Algo.Debug(f"{self.Name} -- {self.locTime} -- {self.locTz}")
         openTrade = dt.datetime.combine(start, self.Open)
@@ -123,8 +137,11 @@ class AlphaSettings:
             )
 
         # get Next Markt Open for given date plus time adjustment for propper execution
-        # openTime = self.getNextMarketOpen()
+        # openTime = self.getNextMarketOpen(openTrade.date())
         # if openTrade < openTime:
+        #     self.Algo.Debug(
+        #         f"{self.Name} -- {self.locTime} -- {openTime} -- {openTrade} -- {self.locTz}"
+        #     )
         #     openTrade = openTrade.replace(
         #         hour=openTime.hour, minute=openTime.minute
         #     ) + rd(minutes=timAdj)
@@ -139,12 +156,14 @@ class AlphaSettings:
             )
 
         # get Next Markt Close for given date minus time adjustment for propper execution
-        # closeTime = self.getNextMarketClose()
+        # closeTime = self.getNextMarketClose(closeTrade.date())
         # if closeTrade > closeTime:
+        #     self.Algo.Debug(
+        #         f"{self.Name} -- {self.locTime} -- {closeTime} -- {closeTrade} -- {self.locTz}"
+        #     )
         #     closeTrade = closeTrade.replace(
         #         hour=closeTime.hour, minute=closeTime.minute
         #     ) - rd(minutes=timAdj)
-
         # self.Algo.Debug(f"{self.Name} -- {openTrade} -- {closeTrade}")
         return openTrade, closeTrade
 
@@ -158,6 +177,7 @@ class TurnaroundTuesday(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.SPX500USD
         self.Direction = InsightDirection.Up
+        self.Confidence = 5
 
     def scheduleAlpha(self, Schedule: pd.DataFrame):
         for d in Schedule.index:
@@ -199,6 +219,7 @@ class FridayGoldRush(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.XAUUSD
         self.Direction = InsightDirection.Up
+        self.Confidence = 4
 
     def scheduleAlpha(self, Schedule: pd.DataFrame):
         for d in Schedule.index:
@@ -232,6 +253,7 @@ class InterestsOverWeekEnd(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.DE10YBEUR
         self.Direction = InsightDirection.Up
+        self.Confidence = 2
 
     def scheduleAlpha(self, Schedule: pd.DataFrame):
         for d in Schedule.index:
@@ -264,6 +286,7 @@ class ShortSummer(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.DE30EUR
         self.Direction = InsightDirection.Down
+        self.Confidence = 3
 
     def scheduleAlpha(self, Schedule: pd.DataFrame, monthsToTrade=[5, 6, 7, 8, 9]):
 
@@ -293,24 +316,25 @@ class EuroBoost(AlphaSettings):
     def __init__(self, algo) -> None:
         super().__init__(algo)
         self.Name = self.__class__.__name__
-        self.Open = dt.time(15, 40)
+        self.Open = dt.time(10, 0)
         self.Close = dt.time(13, 50)
         self.Algo = algo
         self.Symbol = self.Algo.EURUSD
         self.Direction = InsightDirection.Up
+        self.Confidence = 2
 
     def scheduleAlpha(self, Schedule: pd.DataFrame):
         for f in self.getFedStatements():
             try:
-                d = f - rd(days=6)
-                entryFix = 2
+                d = f - rd(days=1)
+                # entryFix = 2
                 holdingPeriod = Schedule.index.slice_indexer(d, f)
 
-                idx = len(Schedule.index[holdingPeriod]) - entryFix
-                if len(Schedule.index[holdingPeriod][idx:]) > 1:
+                # idx = len(Schedule.index[holdingPeriod]) - entryFix
+                if len(Schedule.index[holdingPeriod]) > 1:
 
                     start, end = self.getHoldingPeriodRange(
-                        Schedule.index[holdingPeriod][idx],
+                        Schedule.index[holdingPeriod][0],
                         Schedule.index[holdingPeriod][-1],
                     )
 
@@ -333,6 +357,7 @@ class EuroBust(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.EURUSD
         self.Direction = InsightDirection.Down
+        self.Confidence = 3
 
     def scheduleAlpha(self, Schedule: pd.DataFrame):
         for f in self.getFedStatements():
@@ -365,6 +390,7 @@ class PreFOMCAnnouncementDrift(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.SPX500USD
         self.Direction = InsightDirection.Up
+        self.Confidence = 5
 
     def scheduleAlpha(self, Schedule: pd.DataFrame):
         for f in self.getFedStatements():
@@ -397,6 +423,7 @@ class BuyTripleWitching(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.SPX500USD
         self.Direction = InsightDirection.Up
+        self.Confidence = 3
 
     def scheduleAlpha(self, Schedule: pd.DataFrame, monthsToTrade=[3, 6, 9, 12]):
         for d in Schedule.index:
@@ -434,6 +461,7 @@ class WindowDressing(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.SPX500USD
         self.Direction = InsightDirection.Up
+        self.Confidence = 2
 
     def scheduleAlpha(self, Schedule: pd.DataFrame, monthsNotToTrade=[7, 8, 9]):
         dtIdx = pd.DatetimeIndex(Schedule.index)
@@ -468,9 +496,9 @@ class SellTripleWitching(AlphaSettings):
         self.Name = self.__class__.__name__
         self.Open = dt.time(15, 40)
         self.Close = dt.time(15, 40)
-        self.Algo = algo
         self.Symbol = self.Algo.US30USD
         self.Direction = InsightDirection.Down
+        self.Confidence = 3
 
     def scheduleAlpha(self, Schedule: pd.DataFrame, monthsToTrade=[6, 9]):
         for d in Schedule.index:
@@ -510,6 +538,7 @@ class ShortSuperstar(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.DE30EUR
         self.Direction = InsightDirection.Down
+        self.Confidence = 0
 
     def scheduleAlpha(self, Schedule: pd.DataFrame):
         self.Algo.Debug("Not Implemented Yet")
@@ -573,11 +602,12 @@ class TaxGameLONG(AlphaSettings):
     def __init__(self, algo) -> None:
         super().__init__(algo)
         self.Name = self.__class__.__name__
-        self.Open = dt.time(2, 0)
+        self.Open = dt.time(4, 0)
         self.Close = dt.time(9, 0)
         self.Algo = algo
         self.Symbol = self.Algo.EURUSD
         self.Direction = InsightDirection.Up
+        self.Confidence = 3
 
     def scheduleAlpha(self, Schedule: pd.DataFrame, monthsToCheck=[11]):
 
@@ -608,11 +638,12 @@ class TaxGameSHORT(AlphaSettings):
     def __init__(self, algo) -> None:
         super().__init__(algo)
         self.Name = self.__class__.__name__
-        self.Open = dt.time(2, 0)
+        self.Open = dt.time(6, 0)  # 2
         self.Close = dt.time(9, 0)
         self.Algo = algo
         self.Symbol = self.Algo.EURUSD
         self.Direction = InsightDirection.Down
+        self.Confidence = 3
 
     def scheduleAlpha(self, Schedule: pd.DataFrame, monthsToCheck=[12]):
 
@@ -622,8 +653,8 @@ class TaxGameSHORT(AlphaSettings):
 
                 # start = dt.date(self.Algo.Time.year+1, 1, 2)
                 # end = dt.date(self.Algo.Time.year+1, 1, 17)
-                start = dt.date(y + 1, 1, 2)
-                end = dt.date(y + 1, 1, 17)
+                start = dt.date(y + 1, 1, 2)  # 2
+                end = dt.date(y + 1, 1, 17)  # 17
                 o = Schedule.index.slice_indexer(start, start + rd(days=10))
                 c = Schedule.index.slice_indexer(end, end + rd(days=5))
 
@@ -648,6 +679,7 @@ class XMasRally(AlphaSettings):
         self.Algo = algo
         self.Symbol = self.Algo.SPX500USD
         self.Direction = InsightDirection.Up
+        self.Confidence = 3
 
     def scheduleAlpha(self, Schedule: pd.DataFrame, monthsToCheck=[11]):
 
