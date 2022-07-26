@@ -4,7 +4,7 @@ FROM quantconnect/lean:latest
 RUN add-apt-repository ppa:git-core/ppa && apt update && apt install -y git
 
 RUN git clone \
-  -b 13461 \
+  -b 13286 \
   --depth 1  \
   --filter=blob:none  \
   --sparse \
