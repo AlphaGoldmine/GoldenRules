@@ -1,10 +1,7 @@
-from QCImports import *
-import Config
+from AlgorithmImports import *
 from typing import Dict
-
-from pathlib import Path
-import json
 import numpy as np
+import api
 
 
 class Trade:
@@ -30,7 +27,7 @@ class Trade:
 
     @property
     def isOpen(self) -> bool:
-        return Config.isTraded(self.alpha)
+        return api.tradeExists(self.alpha)
 
     def symbolToString(self):
         self.symbol = self.symbol.ToString()
@@ -46,18 +43,6 @@ class TradeBook:
 
     def addTrade(self, symbol, alpha):
         self.book[alpha] = Trade(symbol, alpha)
-        try:
-            Config.addTrade(alpha)
-        except Exception as e:
-            self.algorithm.Debug(e)
-
-    # def addTrade(self, alpha, trade):
-    #     self.book[alpha] = trade
-
-    # def cleanBook(self):
-    #     for alpha in self.book.keys():
-    #         if self.book[alpha] == InsightDirection.Flat:
-    #             self.dropTrade(alpha)
 
     def updateBook(self, trade: Trade):
         self.book[trade.alpha] = trade
@@ -66,20 +51,14 @@ class TradeBook:
         return self.book[alpha]
 
     def dropTrade(self, alpha):
-        Config.clearTrade(alpha)
-        if self.tradeExists(alpha):
+        api.closeTrade(alpha)
+        if alpha in self.book.keys():
             self.book.pop(alpha)
-
-    def tradeExists(self, alpha):
-        return alpha in self.book.keys()
-
-    def bookExists(self):
-        return Path.is_file(Config.TRADEBOOK_PATH)
 
     def cleanBook(self):
         alphasToClean = []
         for alpha in self.book.keys():
-            if not Config.isTraded(alpha):
+            if self.tradeExists(alpha) == False:
                 alphasToClean.append(alpha)
 
         if alphasToClean:
@@ -89,28 +68,29 @@ class TradeBook:
                     f"{a} cleared from the book due to manual intervention"
                 )
 
+    def tradeExists(self, alpha):
+        return alpha in self.book.keys()
+
     def dump(self):
         self.cleanBook()
-        book = {}
         for alpha in self.book.keys():
-            trade = self.getTrade(alpha)
-            orderId = trade.stopTicket.OrderId
-            trade.brokerId = self.algorithm.Transactions.GetOrderById(orderId).BrokerId
-            for brokerId in trade.brokerId:
-                book[brokerId] = alpha
+            self.openTrade(alpha)
 
-        with open(Config.TRADEBOOK_PATH, "w") as f:
-            json.dump(book, f)
+    def openTrade(self, alpha):
+        trade = self.getTrade(alpha)
+        orderId = trade.stopTicket.OrderId
+        ids = self.algorithm.Transactions.GetOrderById(orderId).BrokerId
+        if len(ids) > 0:
+            trade.brokerId = ids[0]
+            api.openTrade(trade)
 
     def load(self) -> bool:
-        if not self.bookExists:
-            self.algorithm.Debug(f"{Config.TRADEBOOK_PATH} does not exist")
-        else:
-            with open(Config.TRADEBOOK_PATH, "r") as f:
-                jsonLoad = json.load(f)
-                self.algorithm.Debug(f"TradeBook loaded: {jsonLoad}")
-                self.reconsructBook(jsonLoad)
-            return True
+        trades = api.getAllOpenTrades().json()
+        book = {}
+        for t in trades:
+            book[t["brokerId"]] = t["alpha"]
+        self.reconsructBook(book)
+        return True
 
     def reconsructBook(self, jsonLoad):
         invested = [x.Symbol for x in self.algorithm.Portfolio.Values if x.Invested]

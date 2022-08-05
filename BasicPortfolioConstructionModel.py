@@ -1,4 +1,4 @@
-from QCImports import *
+from AlgorithmImports import *
 import numpy as np
 import Config
 from tradeBook import Trade, TradeBook
@@ -12,7 +12,6 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
 
     def OnSecuritiesChanged(self, algorithm: QCAlgorithm, changes: SecurityChanges):
         self.tradeBook.load()
-        self.algorithm.cleanLeftOversIfPresent()
         return super().OnSecuritiesChanged(algorithm, changes)
 
     def CreateTargets(self, algorithm: QCAlgorithm, insights):
@@ -64,7 +63,15 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
             trade = self.tradeBook.getTrade(alpha)
 
             trade.stop = Config.STOP_LOSSES[alpha]
-            qty = (Config.POSITION_RISK * tpv) / trade.stop
+            trade.stop *= Config.VOLATILITY_MULTIPLIER
+
+            monthlyWeight = Config.MONTHLY_WEIGHTS[self.algorithm.Time.month - 1] / 100
+            alphaWeight = insight.Confidence / 100
+
+            positionRisk = (monthlyWeight + alphaWeight) / 2
+
+            # qty = (Config.POSITION_RISK * tpv) / trade.stop
+            qty = (positionRisk * tpv) / trade.stop
             qty = self.quantityRoundingRule(qty, symbol)
 
             # Close the trade
@@ -136,13 +143,10 @@ class OrdersManager:
 
     def processTrades(self, trades):
         for trade in trades:
-            self.processTrade(trade)
-
-    def processTrade(self, trade: Trade):
-        if trade.direction == InsightDirection.Flat:
-            self.closeTrade(trade)
-        else:
-            self.openTrade(trade)
+            if trade.direction == InsightDirection.Flat:
+                self.closeTrade(trade)
+            else:
+                self.openTrade(trade)
 
     def openTrade(self, trade: Trade):
         trade.entryTicket = self.algorithm.MarketOrder(
