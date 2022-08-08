@@ -84,7 +84,6 @@ class GoldenRules(QCAlgorithm):
             if action in ["Liquidated", "StoppedOut", "PartiallyOut"]:
                 self.tradeBook.dropTrade(alpha)
             elif action == "Entry":
-                time.sleep(5)
                 self.tradeBook.openTrade(alpha)
 
     def dumpTradeBook(self):

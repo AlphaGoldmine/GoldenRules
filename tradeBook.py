@@ -79,7 +79,7 @@ class TradeBook:
     def openTrade(self, alpha):
         trade = self.getTrade(alpha)
         orderId = trade.stopTicket.OrderId
-        ids = self.algorithm.Transactions.GetOrderById(orderId).BrokerId
+        ids = self.algorithm.Transactions.GetOrderById(orderId)
         if len(ids) > 0:
             trade.brokerId = ids[0]
             api.openTrade(trade)
