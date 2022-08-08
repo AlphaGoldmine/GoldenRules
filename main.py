@@ -1,23 +1,21 @@
 from datetime import timedelta
 from System import DayOfWeek
-from QCImports import *
+from AlgorithmImports import *
 
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
-
+from RiskManager import RiskManager
 import Config
 
 from AlphaTradingCalendar import TradingCalendar
 from Alphas import AlphaSettings
 from tradeBook import TradeBook
 
-import os
 from dateutil.relativedelta import relativedelta as rd
 import random
 
 
 class GoldenRules(QCAlgorithm):
-    debugMode = os.getenv("DEBUG")
-    # debugMode = "tradeSlow"
+    debugMode = "trade"
 
     def Initialize(self):
         self.SetTimeZone(TimeZones.NewYork)
@@ -35,7 +33,7 @@ class GoldenRules(QCAlgorithm):
 
         # Necessary to calculate position sizes through out the algorithm
         self.tradeBook = TradeBook(self)
-        self.tradeBookLoaded = False
+        self.tradeBook.load()
 
         self.alphaSymbolMap = self.getAlphaSymbolMap()
         self.symbolRounding = self.getSymbolRounding()
@@ -46,6 +44,7 @@ class GoldenRules(QCAlgorithm):
 
         self.SetExecution(ImmediateExecutionModel())
 
+        self.riskManager = RiskManager(self, self.tradeBook)
         # SMA with warmUp for TurnaroundTuesday, as the abbriviation TTSMA suggests
         self.TTSMA = Sma(self, self.SPX500USD, 34, Resolution.Daily)
 
@@ -60,56 +59,17 @@ class GoldenRules(QCAlgorithm):
             self.scheduleAlphaEvents,
         )
 
-        # Maintaining HardDisk Flag Database. Just in case, removing leftovers,
-        # to avoid useless exit insights
-        self.Schedule.On(
-            "cleanLeftOversIfPresent",
-            self.DateRules.EveryDay(),
-            self.TimeRules.At(hour=17, minute=0),
-            self.cleanLeftOversIfPresent,
-        )
+    def OnData(self, data: Slice) -> None:
+        self.riskManager.onData(data)
 
-        # self.Schedule.On(
-        #     "cancelNakedOrders",
-        #     self.DateRules.EveryDay(),
-        #     # self.TimeRules.Every(timedelta(minutes=66)),
-        #     self.TimeRules.Every(timedelta(minutes=3)),
-        #     self.cancelNakedOrders,
-        # )
-
-        self.Schedule.On(
-            "dumpTradeBook",
-            self.DateRules.EveryDay(),
-            self.TimeRules.Every(timedelta(minutes=66)),
-            # self.TimeRules.Every(timedelta(minutes=3)),
-            self.dumpTradeBook,
-        )
-
-        if self.debugMode:
-            self.Debug(f"debugMode: {self.debugMode}")
-
-            self.Schedule.On(
-                "dumpTradeBook",
-                self.DateRules.EveryDay(),
-                self.TimeRules.Every(timedelta(minutes=3)),
-                self.dumpTradeBook,
-            )
-
-    # def cancelNakedOrders(self):
-    #     invested = [x.Symbol for x in self.Portfolio.Values if x.Invested]
-    #     openOrders = [o for s in invested for o in self.Transactions.GetOpenOrders(s)]
-    #     for order in openOrders:
-    #         if order.Symbol not in invested:
-    #             self.Debug(
-    #                 f"Naked Order found and will be canceled: {order.ToString()}"
-    #             )
-    #             self.Transactions.CancelOpenOrders(order.Symbol, "CancelNakedOrder")
-    #         else:
-    #             self.Debug(f"Naked Order not found for SYMBOL: {order.Symbol}")
-
-    def dumpTradeBook(self):
-        self.tradeBook.dump()
-        self.Debug(self.tradeBook)
+    def OnOrderEvent(self, orderEvent):
+        if orderEvent.Status == OrderStatus.Filled:
+            order = self.Transactions.GetOrderById(orderEvent.OrderId)
+            action, alpha = Config.splitTag(order.Tag)
+            if action in ["Liquidated", "StoppedOut", "PartiallyOut"]:
+                self.tradeBook.closeTrade(alpha)
+            elif action == "Entry":
+                self.tradeBook.openTrade(alpha)
 
     def getAlphaSymbolMap(self):
         return {
@@ -143,22 +103,6 @@ class GoldenRules(QCAlgorithm):
         self.AlphaTradingCalendar = TradingCalendar(self, t0=self.Time)
         self.AlphaTradingCalendar.scheduleAlphas()
 
-    def cleanLeftOversIfPresent(self):
-        # Symbols Invested
-        symbolsInvested = [x.Symbol for x in self.Portfolio.Values if x.Invested]
-        # All tradable Symbols
-        symbolAlphaMap = Config.reverseDict(self.alphaSymbolMap)
-        dif = set(symbolAlphaMap.keys()) - set(symbolsInvested)
-
-        leftovers = []
-        for symbol in dif:
-            for alpha in symbolAlphaMap[symbol]:
-                # self.Debug(f"{alpha} -- {symbol.ToString()}")
-                Config.clearTrade(alpha)
-                leftovers.append(alpha)
-
-        self.Debug(f"Leftovers cleaned: {leftovers}")
-
     def killAllScheduledEvents(self):
         if self.scheduledEvents:
             for alpha in self.scheduledEvents.keys():
@@ -183,24 +127,24 @@ class GoldenRules(QCAlgorithm):
                 self.scheduledEvents[alpha] = []
 
             instance: AlphaSettings = self.AlphaTradingCalendar.AlphaInstances[alpha]
-            for frm, to in instance.holdFromTo:
+            for start, end in instance.holdFromTo:
 
-                if frm > self.Time:
+                if start > self.Time:
 
                     entryEvent: ScheduledEvent = self.Schedule.On(
                         f"Entry{alpha}",
-                        self.DateRules.On(frm),
-                        self.TimeRules.At(frm.hour, frm.minute),
+                        self.DateRules.On(start),
+                        self.TimeRules.At(start.hour, start.minute),
                         instance.emitEntryInsight,
                     )
                     self.scheduledEvents[alpha].append(entryEvent)
 
-                if to > self.Time:
+                if end > self.Time:
 
                     exitEvent: ScheduledEvent = self.Schedule.On(
                         f"Exit{alpha}",
-                        self.DateRules.On(to),
-                        self.TimeRules.At(to.hour, to.minute),
+                        self.DateRules.On(end),
+                        self.TimeRules.At(end.hour, end.minute),
                         instance.emitExitInsight,
                     )
                     self.scheduledEvents[alpha].append(exitEvent)

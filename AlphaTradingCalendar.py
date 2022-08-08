@@ -1,17 +1,24 @@
-from QCImports import *
+from AlgorithmImports import *
 from Alphas import *
 import Config
 
 from typing import Dict
 from dateutil.relativedelta import relativedelta as rd
 import pandas as pd
+import api
 
 
 class TradingCalendar:
-    def __init__(self, algo: QCAlgorithm, t0=None, t_1=1, t1=1,) -> None:
+    def __init__(
+        self,
+        algo: QCAlgorithm,
+        t0=None,
+        t_1=1,
+        t1=1,
+    ) -> None:
 
         self.Algo = algo
-        self.alphas = Config.STRATS
+        self.alphas = Config.ALPHAS
 
         self.t0 = self.Algo.Time if t0 is None else t0
         self.t1 = self.t0 + rd(months=t1)
@@ -26,7 +33,7 @@ class TradingCalendar:
             TradingDayType.BusinessDay, self.t_1, self.t1
         )
         rIdx = pd.Index([i.Date.date() for i in calendar])
-        cIdx = pd.MultiIndex.from_product([self.alphas, ["from", "to", "direction"]])
+        cIdx = pd.MultiIndex.from_product([self.alphas, ["start", "end", "direction"]])
         schedule = pd.DataFrame(index=rIdx, columns=cIdx)
         self.Algo.Debug(
             f"Schedule initialized from {self.t_1.date()} to {self.t1.date()}"
@@ -34,7 +41,8 @@ class TradingCalendar:
         return schedule
 
     def scheduleAlphas(self):
-        alphasAdded = []
+        alphasAdded = {}
+        missingAlphas = []
         for alpha in self.alphas:
             instance: AlphaSettings = globals()[alpha](self.Algo)
             instance.scheduleAlpha(self.Schedule)
@@ -42,24 +50,27 @@ class TradingCalendar:
             self.AlphaInstances[alpha] = instance
 
             if self.Schedule[alpha].dropna().shape[0] > 0:
-                alphasAdded.append(alpha)
+                alphasAdded[alpha] = self.Schedule[alpha].dropna().shape[0]
+            else:
+                missingAlphas.append(alpha)
 
         self.Algo.Debug(f"{len(alphasAdded)} from {len(self.alphas)} Alphas scheduled")
-
-        self.Algo.Debug(
-            f"Missing Alphas: {list(sorted(set(self.alphas)-set(alphasAdded)))}"
-        )
-
-        result = {}
-        for alpha in self.alphas:
-            result[alpha] = self.Schedule[alpha].dropna().shape[0]
-        self.Algo.Debug(result)
+        self.Algo.Debug(alphasAdded)
+        self.Algo.Debug(f"Missing Alphas: {missingAlphas}")
 
     def saveSchedule(self):
-        self.Schedule.to_hdf(Config.CALENDAR_PATH, "cal")
+        res = {}
 
-    def loadSchedule(self):
-        return pd.read_hdf(Config.CALENDAR_PATH, "cal")
+        for alpha in self.Schedule.columns.get_level_values(0).unique():
+            tmp = self.Schedule[alpha].dropna()
+            if tmp.empty:
+                continue
 
-    def getScheduledAlpha(self, alpha):
-        return self.Schedule[alpha].dropna()
+            tmp = tmp[tmp["start"].dt.date >= dt.datetime.now().date()]
+            tmp = tmp.dropna(axis=1)[["start", "end"]].reset_index(drop=True)
+            if tmp.empty:
+                continue
+
+            res[alpha] = tmp.astype(str).to_dict("records")
+
+        api.pushTradingCalendar(res)

@@ -9,5 +9,5 @@
         "/home/xetra/Programming/Lean/"
     ],
     "python.linting.flake8Enabled": true,
-    "python.linting.enabled": true,
+    "python.linting.enabled": false,
 }
