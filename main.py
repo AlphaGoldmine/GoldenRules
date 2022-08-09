@@ -74,13 +74,12 @@ class GoldenRules(QCAlgorithm):
                 self.tradeBook.openTrade(alpha)
 
     def getStopPrice(self, fillPrice, trade):
-        fillPrice + np.sign(-1 * trade.quantity) * trade.stop
+        stopPrice = fillPrice + np.sign(-1 * trade.quantity) * trade.stop
         try:
             n = len(str(self.Securities[trade.symbol].Close).split(".")[1])
         except (IndexError):
             n = 0
-        stopPrice = round(stopPrice, n)
-        return stopPrice
+        return round(stopPrice, n)
 
     def getAlphaSymbolMap(self):
         return {

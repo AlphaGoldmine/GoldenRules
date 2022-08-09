@@ -18,7 +18,7 @@ class RiskManager:
         for symbol in data.Keys:
             alpha = self.alphaSymbolMapReversed[symbol]
 
-            if alpha not in self.tradeBook.book.keys():
+            if alpha not in list(self.tradeBook.book.keys()):
                 continue
 
             trade: Trade = self.tradebook.getTrade(alpha)
