@@ -17,6 +17,8 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
             alpha = insight.SourceModel
             symbol = insight.Symbol
 
+            self.tradeBook.cleanBook()
+
             # check if invested and reversed trade, and append to trades to kill first
             if self.isReverseTrade(symbol, insight.Direction):
                 self.algo.Debug(f"Reverse Trade Logic for {alpha}-{symbol}")

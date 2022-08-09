@@ -164,9 +164,9 @@ class GoldenRules(QCAlgorithm):
 
     def debug(self):
         newHoldingRange = []
-        for i in range(20):
+        for i in range(2):
             o = self.Time + rd(minutes=i + 1)
-            c = self.Time + rd(minutes=i + 2)
+            c = self.Time + rd(minutes=i + 3)
 
             newHoldingRange.append((o.replace(microsecond=0), c.replace(microsecond=0)))
 

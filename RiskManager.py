@@ -32,15 +32,14 @@ class RiskManager:
                     self.emitExitInsight(trade)
 
     def emitExitInsight(self, trade):
-        if api.tradeExists(trade.alpha):
-            self.algo.EmitInsights(
-                [
-                    Insight.Price(
-                        trade.symbol,
-                        dt.timedelta(days=1),
-                        InsightDirection.Flat,
-                        sourceModel=trade.alpha,
-                        confidence=1,
-                    )
-                ]
-            )
+        self.algo.EmitInsights(
+            [
+                Insight.Price(
+                    trade.symbol,
+                    dt.timedelta(days=1),
+                    InsightDirection.Flat,
+                    sourceModel=trade.alpha,
+                    confidence=1,
+                )
+            ]
+        )

@@ -44,6 +44,11 @@ class TradeBook:
         api.closeTrade(alpha)
         if alpha in self.book.keys():
             self.book.pop(alpha)
+    
+    def cleanBook(self):
+        for alpha in self.book.keys():
+            if not api.tradeExists(alpha):
+                self.book.pop(alpha)
 
     def openTrade(self, alpha):
         api.openTrade(self.book[alpha])
