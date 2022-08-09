@@ -6,11 +6,18 @@ import api
 
 class Trade:
     def __init__(
-        self, symbol, alpha, quantity: float = 0, direction=None, stopLoss=None
+        self,
+        symbol,
+        alpha,
+        quantity: float = 0,
+        stop=None,
+        direction=None,
+        stopLoss=None,
     ) -> None:
         self.symbol: Symbol = symbol
         self.alpha = alpha
         self.quantity = quantity
+        self.stop = stop
         self.direction = direction
         self.stopLoss = stopLoss
 
@@ -44,7 +51,8 @@ class TradeBook:
     def load(self) -> bool:
         trades = api.getAllOpenTrades().json()
         if trades:
-            for t in trades.keys():
+            self.algorithm.Debug(trades)
+            for t in trades:
                 trade = Trade(
                     symbol=self.algorithm.alphaSymbolMap[t["alpha"]],
                     alpha=t["alpha"],

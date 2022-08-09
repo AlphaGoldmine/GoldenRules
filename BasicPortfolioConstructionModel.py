@@ -46,7 +46,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
                     trades.append(tradeToKill)
 
             # Creating new trade
-            if alpha in self.tradeBook.book.keys():
+            if alpha not in self.tradeBook.book.keys():
                 self.tradeBook.addTrade(symbol, alpha)
 
             # preventing same alpha firing twice
@@ -75,7 +75,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
             else:
                 trade.quantity = insight.Direction * qty
                 trade.direction = insight.Direction
-                self.calcStopLoss(trade)
+                # self.calcStopLoss(trade)
 
             # self.algorithm.Debug(f"{alpha}:{str(insight.Symbol)}: ORDER SIZE: {qty}, ACCOUNT SIZE: {tpv}")
             trades.append(trade)
@@ -133,7 +133,7 @@ class OrdersManager:
         self.algo.Debug(f"ENTRYORDER {trade.entryTicket.ToString()}")
 
         # if trade.entryTicket.Status == OrderStatus.Filled:
-        #     stopPrice = self.calcStopPrice(
+        #     trade.stopLoss = self.calcStopPrice(
         #         trade.entryTicket, trade.quantity, trade.stop, trade.symbol
         #     )
         #     trade.stopTicket = self.algorithm.StopMarketOrder(

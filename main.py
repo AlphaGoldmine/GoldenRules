@@ -1,4 +1,3 @@
-from datetime import timedelta
 from System import DayOfWeek
 from AlgorithmImports import *
 
@@ -12,10 +11,11 @@ from tradeBook import TradeBook
 
 from dateutil.relativedelta import relativedelta as rd
 import random
+import numpy as np
 
 
 class GoldenRules(QCAlgorithm):
-    debugMode = "trade"
+    debugMode = "tradeSlow"
 
     def Initialize(self):
         self.SetTimeZone(TimeZones.NewYork)
@@ -31,12 +31,12 @@ class GoldenRules(QCAlgorithm):
         # Add Forex
         self.EURUSD = self.AddForex("EURUSD").Symbol
 
+        self.alphaSymbolMap = self.getAlphaSymbolMap()
+        self.symbolRounding = self.getSymbolRounding()
+
         # Necessary to calculate position sizes through out the algorithm
         self.tradeBook = TradeBook(self)
         self.tradeBook.load()
-
-        self.alphaSymbolMap = self.getAlphaSymbolMap()
-        self.symbolRounding = self.getSymbolRounding()
 
         self.SetPortfolioConstruction(
             BasicPortfolioConstructionModel(self, self.tradeBook)
@@ -69,7 +69,18 @@ class GoldenRules(QCAlgorithm):
             if action in ["Liquidated", "StoppedOut", "PartiallyOut"]:
                 self.tradeBook.closeTrade(alpha)
             elif action == "Entry":
+                trade = self.tradeBook.getTrade(alpha)
+                trade.stopLoss = self.getStopPrice(orderEvent.FillPrice, trade)
                 self.tradeBook.openTrade(alpha)
+
+    def getStopPrice(self, fillPrice, trade):
+        fillPrice + np.sign(-1 * trade.quantity) * trade.stop
+        try:
+            n = len(str(self.algo.Securities[trade.symbol].Close).split(".")[1])
+        except (IndexError):
+            n = 0
+        stopPrice = round(stopPrice, n)
+        return stopPrice
 
     def getAlphaSymbolMap(self):
         return {
