@@ -76,7 +76,7 @@ class GoldenRules(QCAlgorithm):
     def getStopPrice(self, fillPrice, trade):
         fillPrice + np.sign(-1 * trade.quantity) * trade.stop
         try:
-            n = len(str(self.algo.Securities[trade.symbol].Close).split(".")[1])
+            n = len(str(self.Securities[trade.symbol].Close).split(".")[1])
         except (IndexError):
             n = 0
         stopPrice = round(stopPrice, n)
