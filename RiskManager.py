@@ -1,35 +1,38 @@
 from AlgorithmImports import *
-from tradeBook import TradeBook, Trade
+from tradeBook import Trade, getOpenTrades
 import Config
 import api
 import datetime as dt
 
 
 class RiskManager:
-    def __init__(self, algo: QCAlgorithm, tradeBook: TradeBook):
+    def __init__(self, algo: QCAlgorithm):
         self.algo = algo
-        self.tradeBook = tradeBook
         self.alphaSymbolMapReversed = Config.reverseDict(self.algo.alphaSymbolMap)
 
     def onData(self, data: Slice):
-        if not self.tradeBook.book.keys():
+        tradeBook = getOpenTrades()
+
+        if not tradeBook.keys():
             return
 
         for symbol in data.Keys:
-            alpha = self.alphaSymbolMapReversed[symbol]
+            alphas = self.alphaSymbolMapReversed[symbol]
 
-            if alpha not in list(self.tradeBook.book.keys()):
-                continue
+            for alpha in alphas:
 
-            trade: Trade = self.tradebook.getTrade(alpha)
+                if alpha not in tradeBook.keys():
+                    continue
 
-            if trade.direction == InsightDirection.Up:
-                if data[trade.symbol].Close >= trade.stopLoss:
-                    self.emitExitInsight(trade)
+                trade: Trade = tradeBook[alpha]
 
-            elif trade.direction == InsightDirection.Down:
-                if data[trade.symbol].Close < trade.stopLoss:
-                    self.emitExitInsight(trade)
+                if trade.direction == InsightDirection.Up:
+                    if data[trade.symbol].Close >= trade.stopLoss:
+                        self.emitExitInsight(trade)
+
+                elif trade.direction == InsightDirection.Down:
+                    if data[trade.symbol].Close <= trade.stopLoss:
+                        self.emitExitInsight(trade)
 
     def emitExitInsight(self, trade):
         self.algo.EmitInsights(

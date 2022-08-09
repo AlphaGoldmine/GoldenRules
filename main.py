@@ -7,11 +7,11 @@ import Config
 
 from AlphaTradingCalendar import TradingCalendar
 from Alphas import AlphaSettings
-from tradeBook import TradeBook
 
 from dateutil.relativedelta import relativedelta as rd
 import random
 import numpy as np
+import api
 
 
 class GoldenRules(QCAlgorithm):
@@ -34,17 +34,11 @@ class GoldenRules(QCAlgorithm):
         self.alphaSymbolMap = self.getAlphaSymbolMap()
         self.symbolRounding = self.getSymbolRounding()
 
-        # Necessary to calculate position sizes through out the algorithm
-        self.tradeBook = TradeBook(self)
-        self.tradeBook.load()
-
-        self.SetPortfolioConstruction(
-            BasicPortfolioConstructionModel(self, self.tradeBook)
-        )
+        self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self))
 
         self.SetExecution(ImmediateExecutionModel())
 
-        self.riskManager = RiskManager(self, self.tradeBook)
+        self.riskManager = RiskManager(self)
         # SMA with warmUp for TurnaroundTuesday, as the abbriviation TTSMA suggests
         self.TTSMA = Sma(self, self.SPX500USD, 34, Resolution.Daily)
 
@@ -67,16 +61,21 @@ class GoldenRules(QCAlgorithm):
             order = self.Transactions.GetOrderById(orderEvent.OrderId)
             action, alpha = Config.splitTag(order.Tag)
             if action in ["Liquidated", "StoppedOut", "PartiallyOut"]:
-                self.tradeBook.closeTrade(alpha)
+                api.closeTrade(alpha)
             elif action == "Entry":
-                trade = self.tradeBook.getTrade(alpha)
-                trade.stopLoss = self.getStopPrice(orderEvent.FillPrice, trade)
-                self.tradeBook.openTrade(alpha)
+                risk = Config.STOP_LOSSES[alpha] * Config.VOLATILITY_MULTIPLIER
+                trade = api.TradeRequest(
+                    alpha=alpha,
+                    quantity=orderEvent.Quantity,
+                    stopLoss=self.getStopPrice(orderEvent, risk),
+                )
+                api.openTrade(trade)
+                self.Debug(trade.__dict__)
 
-    def getStopPrice(self, fillPrice, trade):
-        stopPrice = fillPrice + np.sign(-1 * trade.quantity) * trade.stop
+    def getStopPrice(self, event, risk):
+        stopPrice = event.FillPrice + np.sign(-1 * event.Quantity) * risk
         try:
-            n = len(str(self.Securities[trade.symbol].Close).split(".")[1])
+            n = len(str(self.Securities[event.Symbol].Close).split(".")[1])
         except (IndexError):
             n = 0
         return round(stopPrice, n)

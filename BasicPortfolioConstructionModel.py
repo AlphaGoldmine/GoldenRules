@@ -1,29 +1,28 @@
 from AlgorithmImports import *
 import numpy as np
 import Config
-from tradeBook import Trade, TradeBook
+from tradeBook import Trade, getOpenTrades
 
 
 class BasicPortfolioConstructionModel(PortfolioConstructionModel):
-    def __init__(self, algo, tradeBook):
+    def __init__(self, algo):
         self.algo = algo
         self.ordersManager = OrdersManager(self.algo)
-        self.tradeBook: TradeBook = tradeBook
 
     def CreateTargets(self, algorithm: QCAlgorithm, insights):
         tpv = self.algo.Portfolio.TotalPortfolioValue
         trades = []
+
+        tradeBook = getOpenTrades()
         for insight in insights:
             alpha = insight.SourceModel
             symbol = insight.Symbol
 
-            self.tradeBook.cleanBook()
-
             # check if invested and reversed trade, and append to trades to kill first
             if self.isReverseTrade(symbol, insight.Direction):
                 self.algo.Debug(f"Reverse Trade Logic for {alpha}-{symbol}")
-                for k in self.tradeBook.book.keys():
-                    tradeToKill = self.tradeBook.getTrade(k)
+                for k in tradeBook.keys():
+                    tradeToKill = tradeBook[k]
                     if symbol == tradeToKill.symbol:
                         tradeToKill.direction = InsightDirection.Flat
                         tradeToKill.quantity *= -1
@@ -39,8 +38,8 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
                         f"Quantity of {symbol} doesnt match trades to kill quantity"
                     )
                     self.algo.Debug("Create an order to close the rest")
-                    self.tradeBook.addTrade(symbol, "KillTheRest")
-                    tradeToKill = self.tradeBook.getTrade("KillTheRest")
+                    # tradeBook.addTrade(symbol, "KillTheRest")
+                    tradeToKill = Trade(alpha="KillTheRest", symbol=symbol)
                     tradeToKill.direction = InsightDirection.Flat
                     tradeToKill.quantity = (
                         tradesQty - self.algo.Portfolio[symbol].Quantity
@@ -48,14 +47,14 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
                     trades.append(tradeToKill)
 
             # Creating new trade
-            if alpha not in self.tradeBook.book.keys():
-                self.tradeBook.addTrade(symbol, alpha)
+            if alpha not in tradeBook.keys():
+                trade = Trade(symbol, alpha)
+            else:
+                trade = tradeBook[alpha]
 
             # preventing same alpha firing twice
-            elif self.sameDirection(alpha, insight.Direction):
-                return []
-
-            trade = self.tradeBook.getTrade(alpha)
+            if trade.direction == insight.Direction:
+                continue
 
             trade.stop = Config.STOP_LOSSES[alpha]
             trade.stop *= Config.VOLATILITY_MULTIPLIER
@@ -81,8 +80,8 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
 
             # self.algorithm.Debug(f"{alpha}:{str(insight.Symbol)}: ORDER SIZE: {qty}, ACCOUNT SIZE: {tpv}")
             trades.append(trade)
-            self.ordersManager.processTrades(trades)
 
+        self.ordersManager.processTrades(trades)
         return []
 
     def calcStopLoss(self, trade):
@@ -102,9 +101,6 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
         isOpposite = np.sign(security.Quantity) != direction
         isNotExitOrder = direction != InsightDirection.Flat
         return isOpposite and security.Invested and isNotExitOrder
-
-    def sameDirection(self, alpha, direction):
-        return self.tradeBook.book[alpha].direction == direction
 
     def quantityRoundingRule(self, qty, symbol):
         if symbol in [

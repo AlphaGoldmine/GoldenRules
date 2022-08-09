@@ -5,10 +5,11 @@ API_URL = "http://host.docker.internal:80/goldenRules"
 
 
 class TradeRequest:
+    user: str = USER
     alpha: str
     quantity: float
     stopLoss: float
-    active: bool
+    # active: bool
 
 
 def tradeExists(alpha):
@@ -21,13 +22,7 @@ def getAllOpenTrades():
 
 
 def openTrade(trade):
-    body = {
-        "user": USER,
-        "alpha": trade.alpha,
-        "stopLoss": trade.stopLoss,
-        "quantity": trade.quantity,
-    }
-    return requests.post(f"{API_URL}/openTrade", json=body)
+    return requests.post(f"{API_URL}/openTrade", json=trade.__dict__)
 
 
 def closeTrade(alpha):

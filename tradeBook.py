@@ -29,6 +29,32 @@ class Trade:
         return f"{self.alpha} is holding {self.quantity} units of {self.symbol}"
 
 
+def getOpenTrades(algo):
+    trades = api.getAllOpenTrades().json()
+    res = {}
+    if trades:
+        for t in trades:
+            trade = Trade(
+                symbol=algo.alphaSymbolMap[t["alpha"]],
+                alpha=t["alpha"],
+                quantity=t["quantity"],
+                direction=getDirection(np.sign(-1 * t["quantity"])),
+                stopLoss=t["stopLoss"],
+            )
+            res[trade.alpha] = trade
+    return res
+
+
+def getDirection(direction):
+    return (
+        InsightDirection.Up
+        if direction > 0
+        else InsightDirection.Down
+        if direction < 0
+        else InsightDirection.Flat
+    )
+
+
 class TradeBook:
     def __init__(self, algorithm) -> None:
         self.book: Dict[str, Trade] = {}
@@ -44,7 +70,7 @@ class TradeBook:
         api.closeTrade(alpha)
         if alpha in self.book.keys():
             self.book.pop(alpha)
-    
+
     def cleanBook(self):
         for alpha in self.book.keys():
             if not api.tradeExists(alpha):
