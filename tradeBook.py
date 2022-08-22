@@ -9,6 +9,7 @@ class Trade:
         self,
         symbol,
         alpha,
+        action="",
         quantity: float = 0,
         stop=None,
         direction=None,
@@ -16,6 +17,7 @@ class Trade:
     ) -> None:
         self.symbol: Symbol = symbol
         self.alpha = alpha
+        self.action = action
         self.quantity = quantity
         self.stop = stop
         self.direction = direction
@@ -55,63 +57,63 @@ def getDirection(direction):
     )
 
 
-class TradeBook:
-    def __init__(self, algorithm) -> None:
-        self.book: Dict[str, Trade] = {}
-        self.algorithm = algorithm
+# class TradeBook:
+#     def __init__(self, algorithm) -> None:
+#         self.book: Dict[str, Trade] = {}
+#         self.algorithm = algorithm
 
-    def addTrade(self, symbol, alpha):
-        self.book[alpha] = Trade(symbol, alpha)
+#     def addTrade(self, symbol, alpha):
+#         self.book[alpha] = Trade(symbol, alpha)
 
-    def getTrade(self, alpha) -> Trade:
-        return self.book[alpha]
+#     def getTrade(self, alpha) -> Trade:
+#         return self.book[alpha]
 
-    def closeTrade(self, alpha):
-        api.closeTrade(alpha)
-        if alpha in self.book.keys():
-            self.book.pop(alpha)
+#     def closeTrade(self, alpha):
+#         api.closeTrade(alpha)
+#         if alpha in self.book.keys():
+#             self.book.pop(alpha)
 
-    def cleanBook(self):
-        for alpha in self.book.keys():
-            if not api.tradeExists(alpha):
-                self.book.pop(alpha)
+#     def cleanBook(self):
+#         for alpha in self.book.keys():
+#             if not api.tradeExists(alpha):
+#                 self.book.pop(alpha)
 
-    def openTrade(self, alpha):
-        api.openTrade(self.book[alpha])
+#     def openTrade(self, alpha):
+#         api.openTrade(self.book[alpha])
 
-    def load(self) -> bool:
-        trades = api.getAllOpenTrades().json()
-        if trades:
-            self.algorithm.Debug(trades)
-            for t in trades:
-                trade = Trade(
-                    symbol=self.algorithm.alphaSymbolMap[t["alpha"]],
-                    alpha=t["alpha"],
-                    quantity=t["quantity"],
-                    direction=self.getDirection(np.sign(-1 * t["quantity"])),
-                    stopLoss=t["stopLoss"],
-                )
-                self.book[t["alpha"]] = trade
-            return True
-        else:
-            return False
+#     def load(self) -> bool:
+#         trades = api.getAllOpenTrades().json()
+#         if trades:
+#             self.algorithm.Debug(trades)
+#             for t in trades:
+#                 trade = Trade(
+#                     symbol=self.algorithm.alphaSymbolMap[t["alpha"]],
+#                     alpha=t["alpha"],
+#                     quantity=t["quantity"],
+#                     direction=self.getDirection(np.sign(-1 * t["quantity"])),
+#                     stopLoss=t["stopLoss"],
+#                 )
+#                 self.book[t["alpha"]] = trade
+#             return True
+#         else:
+#             return False
 
-    def getDirection(self, direction):
-        return (
-            InsightDirection.Up
-            if direction > 0
-            else InsightDirection.Down
-            if direction < 0
-            else InsightDirection.Flat
-        )
+#     def getDirection(self, direction):
+#         return (
+#             InsightDirection.Up
+#             if direction > 0
+#             else InsightDirection.Down
+#             if direction < 0
+#             else InsightDirection.Flat
+#         )
 
-    def __str__(self):
-        compStr = ""
-        if self.book:
-            compStr = "\n==============TRADES IN THE BOOK===================\n"
-            for k in self.book.keys():
-                compStr += f"{self.book[k]}\n"
-            compStr += "==================================================="
-        else:
-            compStr = "TradeBook is empty"
-        return compStr
+#     def __str__(self):
+#         compStr = ""
+#         if self.book:
+#             compStr = "\n==============TRADES IN THE BOOK===================\n"
+#             for k in self.book.keys():
+#                 compStr += f"{self.book[k]}\n"
+#             compStr += "==================================================="
+#         else:
+#             compStr = "TradeBook is empty"
+#         return compStr

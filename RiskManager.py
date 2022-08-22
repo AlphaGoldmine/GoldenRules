@@ -11,7 +11,7 @@ class RiskManager:
         self.alphaSymbolMapReversed = Config.reverseDict(self.algo.alphaSymbolMap)
 
     def onData(self, data: Slice):
-        tradeBook = getOpenTrades()
+        tradeBook = getOpenTrades(self.algo)
 
         if not tradeBook.keys():
             return
@@ -35,13 +35,15 @@ class RiskManager:
                         self.emitExitInsight(trade)
 
     def emitExitInsight(self, trade):
+        if not api.tradeExists(trade.alpha):
+            return
         self.algo.EmitInsights(
             [
                 Insight.Price(
                     trade.symbol,
                     dt.timedelta(days=1),
                     InsightDirection.Flat,
-                    sourceModel=trade.alpha,
+                    sourceModel=f"#STOP#{trade.alpha}",
                     confidence=1,
                 )
             ]

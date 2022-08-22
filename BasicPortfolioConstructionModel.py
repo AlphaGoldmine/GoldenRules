@@ -12,39 +12,19 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
     def CreateTargets(self, algorithm: QCAlgorithm, insights):
         tpv = self.algo.Portfolio.TotalPortfolioValue
         trades = []
+        tradeBook = getOpenTrades(self.algo)
 
-        tradeBook = getOpenTrades()
         for insight in insights:
-            alpha = insight.SourceModel
+            action, alpha = Config.splitTag(insight.SourceModel)
             symbol = insight.Symbol
 
             # check if invested and reversed trade, and append to trades to kill first
             if self.isReverseTrade(symbol, insight.Direction):
-                self.algo.Debug(f"Reverse Trade Logic for {alpha}-{symbol}")
-                for k in tradeBook.keys():
-                    tradeToKill = tradeBook[k]
-                    if symbol == tradeToKill.symbol:
-                        tradeToKill.direction = InsightDirection.Flat
-                        tradeToKill.quantity *= -1
-                        trades.append(tradeToKill)
-
-                tradesQty = sum([-1 * t.quantity for t in trades])
-                self.algo.Debug(
-                    f"Will kill that amount {tradesQty} holding {self.algo.Portfolio[symbol].Quantity}"
+                trades.extend(
+                    self.closeTradeBeforeReverse(
+                        insight, tradeBook, action, alpha, symbol
+                    )
                 )
-                # if untracked positions are in the market, kill them too
-                if self.algo.Portfolio[symbol].Quantity != tradesQty:
-                    self.algo.Debug(
-                        f"Quantity of {symbol} doesnt match trades to kill quantity"
-                    )
-                    self.algo.Debug("Create an order to close the rest")
-                    # tradeBook.addTrade(symbol, "KillTheRest")
-                    tradeToKill = Trade(alpha="KillTheRest", symbol=symbol)
-                    tradeToKill.direction = InsightDirection.Flat
-                    tradeToKill.quantity = (
-                        tradesQty - self.algo.Portfolio[symbol].Quantity
-                    )
-                    trades.append(tradeToKill)
 
             # Creating new trade
             if alpha not in tradeBook.keys():
@@ -52,10 +32,7 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
             else:
                 trade = tradeBook[alpha]
 
-            # preventing same alpha firing twice
-            if trade.direction == insight.Direction:
-                continue
-
+            trade.action = action
             trade.stop = Config.STOP_LOSSES[alpha]
             trade.stop *= Config.VOLATILITY_MULTIPLIER
 
@@ -83,6 +60,34 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
 
         self.ordersManager.processTrades(trades)
         return []
+
+    def closeTradeBeforeReverse(self, insight, tradeBook, action, alpha, symbol):
+        trades = []
+        self.algo.Debug(f"Reverse Trade Logic for {alpha}-{symbol}")
+        for k in tradeBook.keys():
+            tradeToKill = tradeBook[k]
+            if symbol == tradeToKill.symbol:
+                tradeToKill.direction = InsightDirection.Flat
+                tradeToKill.quantity *= -1
+                tradeToKill.action = "EXIT"
+                trades.append(tradeToKill)
+
+        tradesQty = sum([-1 * t.quantity for t in trades])
+        self.algo.Debug(
+            f"Will kill that amount {tradesQty} holding {self.algo.Portfolio[symbol].Quantity}"
+        )
+        # if untracked positions are in the market, kill them too
+        if self.algo.Portfolio[symbol].Quantity != tradesQty:
+            self.algo.Debug(
+                f"Quantity of {symbol} doesnt match trades to kill quantity"
+            )
+            self.algo.Debug("Create an order to close the rest")
+            tradeToKill = Trade(alpha="KillTheRest", symbol=symbol)
+            tradeToKill.direction = InsightDirection.Flat
+            tradeToKill.quantity = tradesQty - self.algo.Portfolio[symbol].Quantity
+            tradeToKill.action = "EXIT"
+            trades.append(tradeToKill)
+        return trades
 
     def calcStopLoss(self, trade):
         close = self.algo.Securities[trade.symbol].Close
@@ -126,21 +131,8 @@ class OrdersManager:
 
     def openTrade(self, trade: Trade):
         trade.entryTicket = self.algo.MarketOrder(
-            trade.symbol, trade.quantity, False, f"#Entry#{trade.alpha}"
+            trade.symbol, trade.quantity, False, f"#{trade.action}#{trade.alpha}"
         )
-        self.algo.Debug(f"ENTRYORDER {trade.entryTicket.ToString()}")
-
-        # if trade.entryTicket.Status == OrderStatus.Filled:
-        #     trade.stopLoss = self.calcStopPrice(
-        #         trade.entryTicket, trade.quantity, trade.stop, trade.symbol
-        #     )
-        #     trade.stopTicket = self.algorithm.StopMarketOrder(
-        #         trade.symbol,
-        #         -1 * trade.quantity,
-        #         stopPrice,
-        #         f"#StoppedOut#{trade.alpha}",
-        #     )
-        #     self.algorithm.Debug(f"STOPORDER {trade.stopTicket.ToString()}")
 
     def calcStopPrice(self, marketTicket, qty, stop, symbol):
         stopPrice = marketTicket.AverageFillPrice + np.sign(-1 * qty) * stop
@@ -153,5 +145,5 @@ class OrdersManager:
 
     def closeTrade(self, trade: Trade):
         self.algo.MarketOrder(
-            trade.symbol, trade.quantity, False, f"#Liquidated#{trade.alpha}"
+            trade.symbol, trade.quantity, False, f"#{trade.action}#{trade.alpha}"
         )

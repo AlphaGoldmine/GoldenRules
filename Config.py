@@ -1,20 +1,20 @@
-import pytz, re
+import pytz, re, json
 
 ALPHAS = [
-    "TurnaroundTuesday",
-    "FridayGoldRush",
-    # "InterestsOverWeekEnd",
-    "ShortSummer",
-    # "EuroBoost",
-    "EuroBust",
-    "PreFOMCAnnouncementDrift",
-    "BuyTripleWitching",
-    # "WindowDressing",
-    "SellTripleWitching",
-    # "ShortSuperstar",
+    # "TurnaroundTuesday",
+    # "FridayGoldRush",
+    # # "InterestsOverWeekEnd",
+    # "ShortSummer",
+    # # "EuroBoost",
+    # "EuroBust",
+    # "PreFOMCAnnouncementDrift",
+    # "BuyTripleWitching",
+    # # "WindowDressing",
+    # "SellTripleWitching",
+    # # "ShortSuperstar",
     "TaxGameLONG",
     "TaxGameSHORT",
-    "XMasRally",
+    # "XMasRally",
 ]
 
 
@@ -34,6 +34,20 @@ def reverseDict(dct):
             symbolAlphaMap[v] = [k]
     return symbolAlphaMap
 
+
+def loadConfJson(confJsonPath):
+    return json.loads(
+        re.sub(
+            "\s//.*",
+            "",
+            "".join(line for line in open(confJsonPath, "r")),
+            flags=re.MULTILINE,
+        )
+    )
+
+
+confJsonPath = "/Lean/Launcher/bin/Debug/config.json"
+CONFIG_FILE = loadConfJson(confJsonPath)
 
 # ====================================
 EU_TZ = pytz.timezone("Europe/Berlin")

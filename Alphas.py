@@ -50,7 +50,7 @@ class AlphaSettings:
                     self.Symbol,
                     dt.timedelta(days=1),
                     self.Direction,
-                    sourceModel=self.Name,
+                    sourceModel=f"#ENTRY#{self.Name}",
                     confidence=self.Confidence,
                 )
             ]
@@ -64,7 +64,7 @@ class AlphaSettings:
                         self.Symbol,
                         dt.timedelta(days=1),
                         InsightDirection.Flat,
-                        sourceModel=self.Name,
+                        sourceModel=f"#EXIT#{self.Name}",
                         confidence=self.Confidence,
                     )
                 ]

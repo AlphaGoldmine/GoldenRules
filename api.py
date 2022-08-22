@@ -1,16 +1,25 @@
 import requests
+import Config
 
-USER = "dummy"
-API_URL = "http://host.docker.internal:80/goldenRules"
+USER = Config.CONFIG_FILE["USER"]
+API_URL = Config.CONFIG_FILE["API_URL"]
+API_TOKEN = Config.CONFIG_FILE["API_TOKEN"]
+
 
 
 class TradeRequest:
-    user: str = USER
-    alpha: str
-    quantity: float
-    stopLoss: float
-    # active: bool
+    def __init__(self, alpha: str, quantity: float, stopLoss: float):
+        self.alpha = alpha
+        self.quantity = quantity
+        self.stopLoss = stopLoss
 
+    def __dict__(self):
+        return {
+            "user": USER,
+            "alpha": self.alpha,
+            "quantity": self.quantity,
+            "stopLoss": self.stopLoss,
+        }
 
 def tradeExists(alpha):
     body = {"user": USER, "alpha": alpha}
@@ -22,7 +31,7 @@ def getAllOpenTrades():
 
 
 def openTrade(trade):
-    return requests.post(f"{API_URL}/openTrade", json=trade.__dict__)
+    return requests.post(f"{API_URL}/openTrade", json=trade.__dict__())
 
 
 def closeTrade(alpha):
@@ -36,10 +45,9 @@ def pushTradingCalendar(calendar):
     for alpha in calendar.keys():
         for entries in calendar[alpha]:
             entry = {
-                "user": USER,
                 "alpha": alpha,
                 "start": entries["start"],
                 "end": entries["end"],
             }
             body.append(entry)
-    return requests.post(f"{API_URL}/tradingCalendar/push", json=body)
+    return requests.post(f"{API_URL}/tradingCalendar/push/{USER}", json=body)

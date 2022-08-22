@@ -3,6 +3,7 @@ from AlgorithmImports import *
 
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
 from RiskManager import RiskManager
+from RiskManagementModel import StopLossRiskManagementModel
 import Config
 
 from AlphaTradingCalendar import TradingCalendar
@@ -15,7 +16,7 @@ import api
 
 
 class GoldenRules(QCAlgorithm):
-    debugMode = "tradeSlow"
+    debugMode = "tradeReverse"
 
     def Initialize(self):
         self.SetTimeZone(TimeZones.NewYork)
@@ -35,10 +36,10 @@ class GoldenRules(QCAlgorithm):
         self.symbolRounding = self.getSymbolRounding()
 
         self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self))
-
         self.SetExecution(ImmediateExecutionModel())
+        self.AddRiskManagement(StopLossRiskManagementModel(self))
 
-        self.riskManager = RiskManager(self)
+        # self.riskManager = RiskManager(self)
         # SMA with warmUp for TurnaroundTuesday, as the abbriviation TTSMA suggests
         self.TTSMA = Sma(self, self.SPX500USD, 34, Resolution.Daily)
 
@@ -56,21 +57,20 @@ class GoldenRules(QCAlgorithm):
     def OnData(self, data: Slice) -> None:
         self.riskManager.onData(data)
 
-    def OnOrderEvent(self, orderEvent):
-        if orderEvent.Status == OrderStatus.Filled:
-            order = self.Transactions.GetOrderById(orderEvent.OrderId)
+    def OnOrderEvent(self, event: OrderEvent):
+        if event.Status == OrderStatus.Filled:
+            order = self.Transactions.GetOrderById(event.OrderId)
             action, alpha = Config.splitTag(order.Tag)
-            if action in ["Liquidated", "StoppedOut", "PartiallyOut"]:
+            if action in ["STOP", "EXIT"]:
                 api.closeTrade(alpha)
-            elif action == "Entry":
+            elif action == "ENTRY":
                 risk = Config.STOP_LOSSES[alpha] * Config.VOLATILITY_MULTIPLIER
+                stopLoss = self.getStopPrice(event, risk)
                 trade = api.TradeRequest(
-                    alpha=alpha,
-                    quantity=orderEvent.Quantity,
-                    stopLoss=self.getStopPrice(orderEvent, risk),
+                    alpha=alpha, quantity=event.Quantity, stopLoss=stopLoss
                 )
                 api.openTrade(trade)
-                self.Debug(trade.__dict__)
+                self.Debug(f"fillPrice: {event.FillPrice}, {trade.__dict__}")
 
     def getStopPrice(self, event, risk):
         stopPrice = event.FillPrice + np.sign(-1 * event.Quantity) * risk
@@ -128,6 +128,8 @@ class GoldenRules(QCAlgorithm):
             self.debug()
         if self.debugMode == "tradeSlow":
             self.debugSlow()
+        if self.debugMode == "tradeReverse":
+            self.debugReverse()
 
         for alpha in self.AlphaTradingCalendar.AlphaInstances.keys():
 
@@ -185,6 +187,22 @@ class GoldenRules(QCAlgorithm):
         alphas = list(self.AlphaTradingCalendar.AlphaInstances.keys())
         alphas = random.sample(alphas, 3)
         for alpha in alphas:
+            instance: AlphaSettings = self.AlphaTradingCalendar.AlphaInstances[alpha]
+            instance._holdFromTo.extend(newHoldingRange)
+
+    def debugReverse(self):
+        newHoldingRange = []
+        o = self.Time + rd(minutes=1)
+        c = self.Time + rd(minutes=10)
+
+        newHoldingRange.append([o.replace(microsecond=0), c.replace(microsecond=0)])
+
+        alphas = list(self.AlphaTradingCalendar.AlphaInstances.keys())
+
+        for alpha in alphas:
+            if alpha == "TaxGameSHORT":
+                newHoldingRange[0][0] += rd(minutes=1)
+                newHoldingRange[0][1] += rd(minutes=1)
             instance: AlphaSettings = self.AlphaTradingCalendar.AlphaInstances[alpha]
             instance._holdFromTo.extend(newHoldingRange)
 
