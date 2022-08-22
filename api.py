@@ -5,7 +5,7 @@ USER = Config.CONFIG_FILE["USER"]
 API_URL = Config.CONFIG_FILE["API_URL"]
 API_TOKEN = Config.CONFIG_FILE["API_TOKEN"]
 
-header = {"Authorization": API_TOKEN}
+header = {"Authorization": "Bearer " + API_TOKEN}
 
 
 class TradeRequest:
