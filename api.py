@@ -47,6 +47,7 @@ def pushTradingCalendar(calendar):
     for alpha in calendar.keys():
         for entries in calendar[alpha]:
             entry = {
+                "user": USER,
                 "alpha": alpha,
                 "start": entries["start"],
                 "end": entries["end"],

@@ -2,7 +2,6 @@ from System import DayOfWeek
 from AlgorithmImports import *
 
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
-from RiskManager import RiskManager
 from RiskManagementModel import StopLossRiskManagementModel
 import Config
 
@@ -16,7 +15,7 @@ import api
 
 
 class GoldenRules(QCAlgorithm):
-    debugMode = "tradeReverse"
+    debugMode = None
 
     def Initialize(self):
         self.SetTimeZone(TimeZones.NewYork)
@@ -39,7 +38,6 @@ class GoldenRules(QCAlgorithm):
         self.SetExecution(ImmediateExecutionModel())
         self.AddRiskManagement(StopLossRiskManagementModel(self))
 
-        # self.riskManager = RiskManager(self)
         # SMA with warmUp for TurnaroundTuesday, as the abbriviation TTSMA suggests
         self.TTSMA = Sma(self, self.SPX500USD, 34, Resolution.Daily)
 
@@ -54,9 +52,6 @@ class GoldenRules(QCAlgorithm):
             self.scheduleAlphaEvents,
         )
 
-    # def OnData(self, data: Slice) -> None:
-    #     self.riskManager.onData(data)
-
     def OnOrderEvent(self, event: OrderEvent):
         if event.Status == OrderStatus.Filled:
             order = self.Transactions.GetOrderById(event.OrderId)
@@ -70,7 +65,7 @@ class GoldenRules(QCAlgorithm):
                     alpha=alpha, quantity=event.Quantity, stopLoss=stopLoss
                 )
                 api.openTrade(trade)
-                self.Debug(f"fillPrice: {event.FillPrice}, {trade.__dict__}")
+                self.Debug(f"fillPrice: {event.FillPrice}, {trade.__dict__()}")
 
     def getStopPrice(self, event, risk):
         stopPrice = event.FillPrice + np.sign(-1 * event.Quantity) * risk

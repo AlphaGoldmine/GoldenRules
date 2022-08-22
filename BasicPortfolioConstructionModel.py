@@ -33,14 +33,16 @@ class BasicPortfolioConstructionModel(PortfolioConstructionModel):
                 trade = tradeBook[alpha]
 
             trade.action = action
+
             trade.stop = Config.STOP_LOSSES[alpha]
             trade.stop *= Config.VOLATILITY_MULTIPLIER
 
-            monthlyWeight = Config.MONTHLY_WEIGHTS[self.algo.Time.month - 1] / 100
-            alphaWeight = insight.Confidence / 100
+            # monthlyWeight = Config.MONTHLY_WEIGHTS[self.algo.Time.month - 1] / 100
+            # alphaWeight = insight.Confidence / 100
 
-            positionRisk = (monthlyWeight + alphaWeight) / 2
+            # positionRisk = (monthlyWeight + alphaWeight) / 2
 
+            positionRisk = Config.POSITION_RISK
             qty = (positionRisk * tpv) / trade.stop
             qty = self.quantityRoundingRule(qty, symbol)
 

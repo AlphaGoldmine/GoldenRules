@@ -1,20 +1,20 @@
 import pytz, re, json
 
 ALPHAS = [
-    # "TurnaroundTuesday",
-    # "FridayGoldRush",
-    # # "InterestsOverWeekEnd",
-    # "ShortSummer",
-    # # "EuroBoost",
-    # "EuroBust",
-    # "PreFOMCAnnouncementDrift",
-    # "BuyTripleWitching",
-    # # "WindowDressing",
-    # "SellTripleWitching",
-    # # "ShortSuperstar",
+    "TurnaroundTuesday",
+    "FridayGoldRush",
+    # "InterestsOverWeekEnd",
+    "ShortSummer",
+    # "EuroBoost",
+    "EuroBust",
+    "PreFOMCAnnouncementDrift",
+    "BuyTripleWitching",
+    # "WindowDressing",
+    "SellTripleWitching",
+    # "ShortSuperstar",
     "TaxGameLONG",
     "TaxGameSHORT",
-    # "XMasRally",
+    "XMasRally",
 ]
 
 
