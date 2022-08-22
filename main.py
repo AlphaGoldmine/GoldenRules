@@ -54,8 +54,8 @@ class GoldenRules(QCAlgorithm):
             self.scheduleAlphaEvents,
         )
 
-    def OnData(self, data: Slice) -> None:
-        self.riskManager.onData(data)
+    # def OnData(self, data: Slice) -> None:
+    #     self.riskManager.onData(data)
 
     def OnOrderEvent(self, event: OrderEvent):
         if event.Status == OrderStatus.Filled:
