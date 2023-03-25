@@ -1,2 +1,2 @@
-/__pycache__/
-/AlphaModels/__pycache__/
+__pycache__/
+*.py[cod]

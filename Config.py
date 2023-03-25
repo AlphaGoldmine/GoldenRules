@@ -1,44 +1,21 @@
 import pytz, re, json
-from pathlib import Path
 
-
-def pathTo(alpha):
-    return Path(f"{ALPHA_IN_USE}/{alpha}/True")
-
-
-def initializeAlphasInUse(alphaPath):
-    for alpha in STRATS:
-        Path.mkdir(alphaPath / alpha, exist_ok=True, parents=True)
-
-
-def isTraded(alpha):
-    return Path.is_file(pathTo(alpha))
-
-
-def clearTrade(alpha):
-    """Deletes a file if an open position existed
-
-    Args:
-        alpha (str): Alpha
-
-    Returns:
-        bool: Returns False, needed for boolean flag in Alphas
-    """
-    if isTraded(alpha):
-        Path.unlink(pathTo(alpha))
-
-
-def addTrade(alpha):
-    """Creates a file if a position was opened.
-
-    Args:
-        alpha (str): Alpha
-
-    Returns:
-        bool: Returns True, needed for boolean flag in Alphas
-    """
-    if not isTraded(alpha):
-        Path.touch(pathTo(alpha))
+ALPHAS = [
+    "TurnaroundTuesday",
+    "FridayGoldRush",
+    # "InterestsOverWeekEnd",
+    "ShortSummer",
+    # "EuroBoost",
+    "EuroBust",
+    "PreFOMCAnnouncementDrift",
+    "BuyTripleWitching",
+    # "WindowDressing",
+    "SellTripleWitching",
+    # "ShortSuperstar",
+    "TaxGameLONG",
+    "TaxGameSHORT",
+    "XMasRally",
+]
 
 
 def splitTag(tag):
@@ -69,50 +46,12 @@ def loadConfJson(confJsonPath):
     )
 
 
-WORK_DIR = Path("/Lean")
-if WORK_DIR.exists():
-    ALPHA_IN_USE = Path("/Lean/Algorithm.Python/AlphasInUse")
-    confJsonPath = "/Lean/Launcher/bin/Debug/config.json"
-else:
-    ALPHA_IN_USE = Path("/home/xetra/AlphaGoldmine/Lean/Algorithm.Python/AlphasInUse")
-    confJsonPath = "/home/xetra/AlphaGoldmine/Lean/Launcher/bin/Debug/config.json"
-
-# ====================================
-# read config.json
-confJson = loadConfJson(confJsonPath)
-apiKey = confJson["AG_APIKEY"]
-oandaToken = "Bearer " + confJson["oanda-access-token"]
-apiURL = confJson["AG_APIURL"]
-oandaUrl = confJson["oandaUrl"]
-accId = confJson["oanda-account-id"]
-
-# ====================================
-# ALPHAS
-STRATS = confJson["strats"]
-
-# ====================================
-# Postions Risk Per Trade
-if "positionRisk" not in confJson:
-    POSITION_RISK = 0.02
-else:
-    POSITION_RISK = confJson["positionRisk"]
-
-# ====================================
-# push or pull to/from DB
-cbstatementsUrl = f"https://{apiURL}/market/alternative/cbstatements"
-insightsUrl = f"https://{apiURL}/algo/insights"
-fillEventsUrl = f"https://{apiURL}/algo/fillcancelevents"
-updateTradeUrl = f"https://{apiURL}/algo/updateTrade"
-getTradebookUrl = f"https://{apiURL}/algo/getTradebook"
+confJsonPath = "/Lean/Launcher/bin/Debug/config.json"
+CONFIG_FILE = loadConfJson(confJsonPath)
 
 # ====================================
 EU_TZ = pytz.timezone("Europe/Berlin")
 NY_TZ = pytz.timezone("America/New_York")
-
-# ====================================
-# ALPHA_IN_USE = "/Lean/Algorithm.Python/AlphasInUse"
-CALENDAR_PATH = ALPHA_IN_USE / "TradingCalendar.h5"
-TRADEBOOK_PATH = ALPHA_IN_USE / "tradeBook.json"
 
 # ====================================
 # RISK CONTROL
@@ -133,8 +72,7 @@ STOP_LOSSES = {
     "XMasRally": 100,
 }
 
-
-initializeAlphasInUse(ALPHA_IN_USE)
+POSITION_RISK = 0.05
 
 VOLATILITY_MULTIPLIER = 1.5
 
@@ -152,6 +90,7 @@ MONTHLY_WEIGHTS = {
     10: 2.35,
     11: 5.0,
 }
+
 
 ################################################################
 # IMPORTANT NOTE. Therse Values were used to calculate perforamnceByMonth

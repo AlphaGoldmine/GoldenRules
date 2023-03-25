@@ -1,4 +1,4 @@
-from QCImports import *
+from AlgorithmImports import *
 
 import datetime as dt
 import pytz
@@ -11,7 +11,7 @@ import math
 from abc import abstractmethod
 
 from FOMCMeatings import dates
-import Config
+import api
 
 
 class AlphaSettings:
@@ -50,21 +50,21 @@ class AlphaSettings:
                     self.Symbol,
                     dt.timedelta(days=1),
                     self.Direction,
-                    sourceModel=self.Name,
+                    sourceModel=f"#ENTRY#{self.Name}",
                     confidence=self.Confidence,
                 )
             ]
         )
 
     def emitExitInsight(self):
-        if Config.isTraded(self.Name):
+        if api.tradeExists(self.Name):
             self.Algo.EmitInsights(
                 [
                     Insight.Price(
                         self.Symbol,
                         dt.timedelta(days=1),
                         InsightDirection.Flat,
-                        sourceModel=self.Name,
+                        sourceModel=f"#EXIT#{self.Name}",
                         confidence=self.Confidence,
                     )
                 ]
@@ -178,8 +178,8 @@ class TurnaroundTuesday(AlphaSettings):
                             Schedule.index[holdingPeriod][-1],
                         )
 
-                        Schedule.loc[start.date(), (self.Name, "from")] = start
-                        Schedule.loc[start.date(), (self.Name, "to")] = end
+                        Schedule.loc[start.date(), (self.Name, "start")] = start
+                        Schedule.loc[start.date(), (self.Name, "end")] = end
                         Schedule.loc[
                             start.date(), (self.Name, "direction")
                         ] = self.Direction
@@ -220,8 +220,8 @@ class FridayGoldRush(AlphaSettings):
                             Schedule.index[holdingPeriod][-1],
                         )
 
-                        Schedule.loc[start.date(), (self.Name, "from")] = start
-                        Schedule.loc[start.date(), (self.Name, "to")] = end
+                        Schedule.loc[start.date(), (self.Name, "start")] = start
+                        Schedule.loc[start.date(), (self.Name, "end")] = end
                         Schedule.loc[
                             start.date(), (self.Name, "direction")
                         ] = self.Direction
@@ -253,8 +253,8 @@ class InterestsOverWeekEnd(AlphaSettings):
                         Schedule.index[o][0], Schedule.index[c][0]
                     )
 
-                    Schedule.loc[start.date(), (self.Name, "from")] = start
-                    Schedule.loc[start.date(), (self.Name, "to")] = end
+                    Schedule.loc[start.date(), (self.Name, "start")] = start
+                    Schedule.loc[start.date(), (self.Name, "end")] = end
                     Schedule.loc[
                         start.date(), (self.Name, "direction")
                     ] = self.Direction
@@ -288,8 +288,8 @@ class ShortSummer(AlphaSettings):
                         Schedule.index[holdingPeriod][-1],
                     )
 
-                    Schedule.loc[start.date(), (self.Name, "from")] = start
-                    Schedule.loc[start.date(), (self.Name, "to")] = end
+                    Schedule.loc[start.date(), (self.Name, "start")] = start
+                    Schedule.loc[start.date(), (self.Name, "end")] = end
                     Schedule.loc[
                         start.date(), (self.Name, "direction")
                     ] = self.Direction
@@ -312,9 +312,11 @@ class EuroBoost(AlphaSettings):
     def scheduleAlpha(self, Schedule: pd.DataFrame):
         for f in self.getFedStatements():
             try:
-                d = f - rd(days=5)
+                d = f - rd(days=1)
+                # entryFix = 2
                 holdingPeriod = Schedule.index.slice_indexer(d, f)
 
+                # idx = len(Schedule.index[holdingPeriod]) - entryFix
                 if len(Schedule.index[holdingPeriod]) > 1:
 
                     start, end = self.getHoldingPeriodRange(
@@ -322,8 +324,8 @@ class EuroBoost(AlphaSettings):
                         Schedule.index[holdingPeriod][-1],
                     )
 
-                    Schedule.loc[start.date(), (self.Name, "from")] = start
-                    Schedule.loc[start.date(), (self.Name, "to")] = end
+                    Schedule.loc[start.date(), (self.Name, "start")] = start
+                    Schedule.loc[start.date(), (self.Name, "end")] = end
                     Schedule.loc[
                         start.date(), (self.Name, "direction")
                     ] = self.Direction
@@ -355,8 +357,8 @@ class EuroBust(AlphaSettings):
                         Schedule.index[holdingPeriod][-1],
                     )
 
-                    Schedule.loc[start.date(), (self.Name, "from")] = start
-                    Schedule.loc[start.date(), (self.Name, "to")] = end
+                    Schedule.loc[start.date(), (self.Name, "start")] = start
+                    Schedule.loc[start.date(), (self.Name, "end")] = end
                     Schedule.loc[
                         start.date(), (self.Name, "direction")
                     ] = self.Direction
@@ -388,8 +390,8 @@ class PreFOMCAnnouncementDrift(AlphaSettings):
                         Schedule.index[holdingPeriod][-1],
                     )
 
-                    Schedule.loc[start.date(), (self.Name, "from")] = start
-                    Schedule.loc[start.date(), (self.Name, "to")] = end
+                    Schedule.loc[start.date(), (self.Name, "start")] = start
+                    Schedule.loc[start.date(), (self.Name, "end")] = end
                     Schedule.loc[
                         start.date(), (self.Name, "direction")
                     ] = self.Direction
@@ -426,8 +428,8 @@ class BuyTripleWitching(AlphaSettings):
                             Schedule.index[holdingPeriod][-1],
                         )
 
-                        Schedule.loc[start.date(), (self.Name, "from")] = start
-                        Schedule.loc[start.date(), (self.Name, "to")] = end
+                        Schedule.loc[start.date(), (self.Name, "start")] = start
+                        Schedule.loc[start.date(), (self.Name, "end")] = end
                         Schedule.loc[
                             start.date(), (self.Name, "direction")
                         ] = self.Direction
@@ -464,8 +466,8 @@ class WindowDressing(AlphaSettings):
                             Schedule.index[holdingPeriod][-1],
                         )
 
-                        Schedule.loc[start.date(), (self.Name, "from")] = start
-                        Schedule.loc[start.date(), (self.Name, "to")] = end
+                        Schedule.loc[start.date(), (self.Name, "start")] = start
+                        Schedule.loc[start.date(), (self.Name, "end")] = end
                         Schedule.loc[
                             start.date(), (self.Name, "direction")
                         ] = self.Direction
@@ -503,8 +505,8 @@ class SellTripleWitching(AlphaSettings):
                             Schedule.index[holdingPeriod][-1],
                         )
 
-                        Schedule.loc[start.date(), (self.Name, "from")] = start
-                        Schedule.loc[start.date(), (self.Name, "to")] = end
+                        Schedule.loc[start.date(), (self.Name, "start")] = start
+                        Schedule.loc[start.date(), (self.Name, "end")] = end
                         Schedule.loc[
                             start.date(), (self.Name, "direction")
                         ] = self.Direction
@@ -610,8 +612,8 @@ class TaxGameLONG(AlphaSettings):
                     Schedule.index[o][0], Schedule.index[c][0]
                 )
 
-                Schedule.loc[start.date(), (self.Name, "from")] = start
-                Schedule.loc[start.date(), (self.Name, "to")] = end
+                Schedule.loc[start.date(), (self.Name, "start")] = start
+                Schedule.loc[start.date(), (self.Name, "end")] = end
                 Schedule.loc[start.date(), (self.Name, "direction")] = self.Direction
                 self.holdFromTo.append((start, end))
             except (IndexError):
@@ -646,8 +648,8 @@ class TaxGameSHORT(AlphaSettings):
                     Schedule.index[o][0], Schedule.index[c][0]
                 )
 
-                Schedule.loc[start.date(), (self.Name, "from")] = start
-                Schedule.loc[start.date(), (self.Name, "to")] = end
+                Schedule.loc[start.date(), (self.Name, "start")] = start
+                Schedule.loc[start.date(), (self.Name, "end")] = end
                 Schedule.loc[start.date(), (self.Name, "direction")] = self.Direction
                 self.holdFromTo.append((start, end))
             except (IndexError):
@@ -681,10 +683,9 @@ class XMasRally(AlphaSettings):
                     Schedule.index[o][0], Schedule.index[c][0]
                 )
 
-                Schedule.loc[start.date(), (self.Name, "from")] = start
-                Schedule.loc[start.date(), (self.Name, "to")] = end
+                Schedule.loc[start.date(), (self.Name, "start")] = start
+                Schedule.loc[start.date(), (self.Name, "end")] = end
                 Schedule.loc[start.date(), (self.Name, "direction")] = self.Direction
                 self.holdFromTo.append((start, end))
             except (IndexError):
                 pass
-

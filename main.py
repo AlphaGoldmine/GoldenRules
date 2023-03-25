@@ -1,23 +1,21 @@
-from datetime import timedelta
 from System import DayOfWeek
-from QCImports import *
+from AlgorithmImports import *
 
 from BasicPortfolioConstructionModel import BasicPortfolioConstructionModel
-
+from RiskManagementModel import StopLossRiskManagementModel
 import Config
 
 from AlphaTradingCalendar import TradingCalendar
 from Alphas import AlphaSettings
-from tradeBook import TradeBook
 
-import os
 from dateutil.relativedelta import relativedelta as rd
 import random
+import numpy as np
+import api
 
 
 class GoldenRules(QCAlgorithm):
-    debugMode = os.getenv("DEBUG")
-    # debugMode = "tradeSlow"
+    debugMode = None
 
     def Initialize(self):
         self.SetTimeZone(TimeZones.NewYork)
@@ -33,18 +31,12 @@ class GoldenRules(QCAlgorithm):
         # Add Forex
         self.EURUSD = self.AddForex("EURUSD").Symbol
 
-        # Necessary to calculate position sizes through out the algorithm
-        self.tradeBook = TradeBook(self)
-        self.tradeBookLoaded = False
-
         self.alphaSymbolMap = self.getAlphaSymbolMap()
         self.symbolRounding = self.getSymbolRounding()
 
-        self.SetPortfolioConstruction(
-            BasicPortfolioConstructionModel(self, self.tradeBook)
-        )
-
+        self.SetPortfolioConstruction(BasicPortfolioConstructionModel(self))
         self.SetExecution(ImmediateExecutionModel())
+        self.AddRiskManagement(StopLossRiskManagementModel(self))
 
         # SMA with warmUp for TurnaroundTuesday, as the abbriviation TTSMA suggests
         self.TTSMA = Sma(self, self.SPX500USD, 34, Resolution.Daily)
@@ -60,56 +52,28 @@ class GoldenRules(QCAlgorithm):
             self.scheduleAlphaEvents,
         )
 
-        # Maintaining HardDisk Flag Database. Just in case, removing leftovers,
-        # to avoid useless exit insights
-        self.Schedule.On(
-            "cleanLeftOversIfPresent",
-            self.DateRules.EveryDay(),
-            self.TimeRules.At(hour=17, minute=0),
-            self.cleanLeftOversIfPresent,
-        )
+    def OnOrderEvent(self, event: OrderEvent):
+        if event.Status == OrderStatus.Filled:
+            order = self.Transactions.GetOrderById(event.OrderId)
+            action, alpha = Config.splitTag(order.Tag)
+            if action in ["STOP", "EXIT"]:
+                api.closeTrade(alpha)
+            elif action == "ENTRY":
+                risk = Config.STOP_LOSSES[alpha] * Config.VOLATILITY_MULTIPLIER
+                stopLoss = self.getStopPrice(event, risk)
+                trade = api.TradeRequest(
+                    alpha=alpha, quantity=event.Quantity, stopLoss=stopLoss
+                )
+                api.openTrade(trade)
+                self.Debug(f"fillPrice: {event.FillPrice}, {trade.__dict__()}")
 
-        # self.Schedule.On(
-        #     "cancelNakedOrders",
-        #     self.DateRules.EveryDay(),
-        #     # self.TimeRules.Every(timedelta(minutes=66)),
-        #     self.TimeRules.Every(timedelta(minutes=3)),
-        #     self.cancelNakedOrders,
-        # )
-
-        self.Schedule.On(
-            "dumpTradeBook",
-            self.DateRules.EveryDay(),
-            self.TimeRules.Every(timedelta(minutes=66)),
-            # self.TimeRules.Every(timedelta(minutes=3)),
-            self.dumpTradeBook,
-        )
-
-        if self.debugMode:
-            self.Debug(f"debugMode: {self.debugMode}")
-
-            self.Schedule.On(
-                "dumpTradeBook",
-                self.DateRules.EveryDay(),
-                self.TimeRules.Every(timedelta(minutes=3)),
-                self.dumpTradeBook,
-            )
-
-    # def cancelNakedOrders(self):
-    #     invested = [x.Symbol for x in self.Portfolio.Values if x.Invested]
-    #     openOrders = [o for s in invested for o in self.Transactions.GetOpenOrders(s)]
-    #     for order in openOrders:
-    #         if order.Symbol not in invested:
-    #             self.Debug(
-    #                 f"Naked Order found and will be canceled: {order.ToString()}"
-    #             )
-    #             self.Transactions.CancelOpenOrders(order.Symbol, "CancelNakedOrder")
-    #         else:
-    #             self.Debug(f"Naked Order not found for SYMBOL: {order.Symbol}")
-
-    def dumpTradeBook(self):
-        self.tradeBook.dump()
-        self.Debug(self.tradeBook)
+    def getStopPrice(self, event, risk):
+        stopPrice = event.FillPrice + np.sign(-1 * event.Quantity) * risk
+        try:
+            n = len(str(self.Securities[event.Symbol].Close).split(".")[1])
+        except (IndexError):
+            n = 0
+        return round(stopPrice, n)
 
     def getAlphaSymbolMap(self):
         return {
@@ -143,22 +107,6 @@ class GoldenRules(QCAlgorithm):
         self.AlphaTradingCalendar = TradingCalendar(self, t0=self.Time)
         self.AlphaTradingCalendar.scheduleAlphas()
 
-    def cleanLeftOversIfPresent(self):
-        # Symbols Invested
-        symbolsInvested = [x.Symbol for x in self.Portfolio.Values if x.Invested]
-        # All tradable Symbols
-        symbolAlphaMap = Config.reverseDict(self.alphaSymbolMap)
-        dif = set(symbolAlphaMap.keys()) - set(symbolsInvested)
-
-        leftovers = []
-        for symbol in dif:
-            for alpha in symbolAlphaMap[symbol]:
-                # self.Debug(f"{alpha} -- {symbol.ToString()}")
-                Config.clearTrade(alpha)
-                leftovers.append(alpha)
-
-        self.Debug(f"Leftovers cleaned: {leftovers}")
-
     def killAllScheduledEvents(self):
         if self.scheduledEvents:
             for alpha in self.scheduledEvents.keys():
@@ -175,6 +123,8 @@ class GoldenRules(QCAlgorithm):
             self.debug()
         if self.debugMode == "tradeSlow":
             self.debugSlow()
+        if self.debugMode == "tradeReverse":
+            self.debugReverse()
 
         for alpha in self.AlphaTradingCalendar.AlphaInstances.keys():
 
@@ -183,24 +133,24 @@ class GoldenRules(QCAlgorithm):
                 self.scheduledEvents[alpha] = []
 
             instance: AlphaSettings = self.AlphaTradingCalendar.AlphaInstances[alpha]
-            for frm, to in instance.holdFromTo:
+            for start, end in instance.holdFromTo:
 
-                if frm > self.Time:
+                if start > self.Time:
 
                     entryEvent: ScheduledEvent = self.Schedule.On(
                         f"Entry{alpha}",
-                        self.DateRules.On(frm),
-                        self.TimeRules.At(frm.hour, frm.minute),
+                        self.DateRules.On(start),
+                        self.TimeRules.At(start.hour, start.minute),
                         instance.emitEntryInsight,
                     )
                     self.scheduledEvents[alpha].append(entryEvent)
 
-                if to > self.Time:
+                if end > self.Time:
 
                     exitEvent: ScheduledEvent = self.Schedule.On(
                         f"Exit{alpha}",
-                        self.DateRules.On(to),
-                        self.TimeRules.At(to.hour, to.minute),
+                        self.DateRules.On(end),
+                        self.TimeRules.At(end.hour, end.minute),
                         instance.emitExitInsight,
                     )
                     self.scheduledEvents[alpha].append(exitEvent)
@@ -210,9 +160,9 @@ class GoldenRules(QCAlgorithm):
 
     def debug(self):
         newHoldingRange = []
-        for i in range(20):
+        for i in range(2):
             o = self.Time + rd(minutes=i + 1)
-            c = self.Time + rd(minutes=i + 2)
+            c = self.Time + rd(minutes=i + 3)
 
             newHoldingRange.append((o.replace(microsecond=0), c.replace(microsecond=0)))
 
@@ -232,6 +182,22 @@ class GoldenRules(QCAlgorithm):
         alphas = list(self.AlphaTradingCalendar.AlphaInstances.keys())
         alphas = random.sample(alphas, 3)
         for alpha in alphas:
+            instance: AlphaSettings = self.AlphaTradingCalendar.AlphaInstances[alpha]
+            instance._holdFromTo.extend(newHoldingRange)
+
+    def debugReverse(self):
+        newHoldingRange = []
+        o = self.Time + rd(minutes=1)
+        c = self.Time + rd(minutes=10)
+
+        newHoldingRange.append([o.replace(microsecond=0), c.replace(microsecond=0)])
+
+        alphas = list(self.AlphaTradingCalendar.AlphaInstances.keys())
+
+        for alpha in alphas:
+            if alpha == "TaxGameSHORT":
+                newHoldingRange[0][0] += rd(minutes=1)
+                newHoldingRange[0][1] += rd(minutes=1)
             instance: AlphaSettings = self.AlphaTradingCalendar.AlphaInstances[alpha]
             instance._holdFromTo.extend(newHoldingRange)
 
